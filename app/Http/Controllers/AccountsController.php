@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\DB;
+use \App\Models\Account;
+
+class AccountsController
+{
+    public function all()
+    {
+        $accounts = Account::all();
+        return view('accounts', compact('accounts'));
+    }
+
+    public function save(Request $request)
+    {
+        $data = json_decode($request->getContent(), true);
+        try {
+            $findedByData = Account::where(["email" => $data['email'], "passport" => $data['passport']])->first();
+            if ($findedByData && $findedByData['id'] != $data['id']) {
+                return json_encode(["error" => true, "message" => "An account with the same data was created earlier. His id = " . $findedByData['id']]);
+            } else if ($findedByData && $findedByData['id'] == $data['id']) {
+                return json_encode(["error" => false, "message" => ""]);
+            }
+
+            $account = Account::firstOrNew(['id' => $data['id']]);
+            $account->email = $data['email'];
+            $account->passport = $data['passport'];
+            $account->save();
+
+            return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $account]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong"]);
+        }
+    }
+
+    public function delete(Request $request)
+    {
+        $data = json_decode($request->getContent(), true);
+
+        try {
+            $account = Account::where(['id' => $data['id']])->first();
+            if (!$account) {
+                return json_encode(["error" => true, "message" => "Account not found"]);
+            }
+            $account->delete();
+            return json_encode(["error" => false, "message" => "Account deleted successfully"]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong"]);
+        }
+    }
+}
