@@ -11,12 +11,17 @@ class AccountsController
 {
     public function all()
     {
+
+        if(!auth()->check())
+            return redirect()->to('/login');
         $accounts = Account::all();
         return view('accounts', compact('accounts'));
     }
 
     public function save(Request $request)
     {
+        if(!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+
         $data = json_decode($request->getContent(), true);
         try {
             $findedByData = Account::where(["email" => $data['email'], "passport" => $data['passport']])->first();
@@ -40,6 +45,8 @@ class AccountsController
 
     public function delete(Request $request)
     {
+        if(!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+
         $data = json_decode($request->getContent(), true);
 
         try {

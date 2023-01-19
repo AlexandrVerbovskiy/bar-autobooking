@@ -1,7 +1,6 @@
-@extends('layouts.header')
-<body class="antialiased">
+@include('layouts.header')
 <div
-    class="relative items-top min-h-screen bg-gray-100 dark:bg-gray-900 py-4 sm:pt-0"
+    class="relative items-top min-h-screen py-4 sm:pt-0"
 >
     <div class="container">
         <div>
@@ -61,21 +60,22 @@
     }
 
     function formHtml(id = null) {
-        let form = `<form id="account_form">`;
+        let form = `<form id="account_form" style="border:1px solid #b5b5b5; padding:20px; border-radius: 10px; position:relative;">
+            <span id="close_form" style="position: absolute; right:30px;top:15px; cursor: pointer; color: gray">X</span>`;
 
         if (id) {
-            form += `<div class="form-group">
+            form += `<div class="form-group mb-3">
                     <label for="exampleInputPassword1">Id</label>
                     <input name="id" type="text" class="form-control" placeholder="Id" readonly>
                   </div>`;
         }
 
         form += `
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label for="exampleInputEmail1">Email address</label>
                 <input name="email" type="email" class="form-control" placeholder="Enter email">
             </div>
-            <div class="form-group">
+            <div class="form-group mb-1">
                 <label for="exampleInputPassword1">Passport</label>
                 <input name="passport" type="text" class="form-control" placeholder="Enter passport">
             </div>
@@ -85,6 +85,10 @@
         </form>
     `;
         return form;
+    }
+
+    function closeFormBtnInit() {
+        document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
     }
 
     function fillInputs(btn) {
@@ -145,6 +149,7 @@
 
             const id = btn.dataset.id;
             document.querySelector("#form_place").innerHTML = formHtml(id);
+            closeFormBtnInit();
             fillInputs(btn)
             document.querySelector("#save").addEventListener("click", () => saveFetch(callback));
         })
@@ -152,9 +157,9 @@
 
     function initDeleteEvent(btn) {
         const callback = (data) => {
-            if(data["error"]){
+            if (data["error"]) {
                 showError(data["message"])
-            }else{
+            } else {
                 showSuccess(data["message"]);
                 btn.parentElement.parentElement.remove();
             }
@@ -184,6 +189,7 @@
         }
 
         document.querySelector("#form_place").innerHTML = formHtml();
+        closeFormBtnInit();
         document.querySelector("#save").addEventListener("click", () => saveFetch(callback));
     });
 
@@ -191,6 +197,4 @@
 
     document.querySelectorAll(".delete-account").forEach(initDeleteEvent);
 </script>
-
-</body>
-@extends('layouts.footer')
+@include('layouts.footer')
