@@ -20,11 +20,11 @@ class AccountsController
 
     public function save(Request $request)
     {
-        if(!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        if(!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
         $data = json_decode($request->getContent(), true);
         try {
-            $findedByData = Account::where(["email" => $data['email'], "passport" => $data['passport']])->first();
+            $findedByData = Account::where(["email" => $data['email'], "password" => $data['password'], "date" => $data['date']])->first();
             if ($findedByData && $findedByData['id'] != $data['id']) {
                 return json_encode(["error" => true, "message" => "An account with the same data was created earlier. His id = " . $findedByData['id']]);
             } else if ($findedByData && $findedByData['id'] == $data['id']) {
@@ -33,10 +33,27 @@ class AccountsController
 
             $account = Account::firstOrNew(['id' => $data['id']]);
             $account->email = $data['email'];
-            $account->passport = $data['passport'];
+            $account->password = $data['password'];
+            $account->date = $data['date'];
             $account->save();
 
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $account]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong"]);
+        }
+    }
+
+    public function rewriteAll(Request $request)
+    {
+
+        if(!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
+
+        $accounts = json_decode($request->getContent(), true);
+        try {
+            Account::truncate();
+            Account::insert($accounts);
+            return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => Account::all()]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong"]);

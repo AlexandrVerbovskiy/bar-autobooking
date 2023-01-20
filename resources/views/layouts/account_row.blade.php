@@ -1,7 +1,8 @@
 <tr style="height: 50px;">
     <td>{{$id}}</td>
     <td>{{$email}}</td>
-    <td>{{$passport}}</td>
+    <td>{{$password}}</td>
+    <td>{{$date}}</td>
     <td>
         <button class="btn btn-success edit-account" data-id="{{$id}}">Edit</button>
         <button style="margin-left: 2px;" class="btn btn-danger delete-account" data-id="{{$id}}">Delete</button>

@@ -27,3 +27,7 @@ Route::post('/register', [RegistrationController::class, 'store']);
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
 Route::get('/logout', [SessionsController::class, 'destroy']);
+
+Route::post('/save', [AccountsController::class, 'save']);
+Route::post('/delete', [AccountsController::class, 'delete']);
+Route::post('/rewrite-all', [AccountsController::class, 'rewriteAll']);

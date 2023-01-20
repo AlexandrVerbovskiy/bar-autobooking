@@ -17,7 +17,6 @@ class SessionsController
 
         if (auth()->check()) return redirect()->to('/accounts');
         if (auth()->attempt(request(['email', 'password'])) == false) {
-            return back()->withErrors(json_encode(User::where(request(['email', 'password']))->first()));
             return back()->withErrors([
                 'message' => 'The email or password is incorrect, please try again'
             ]);

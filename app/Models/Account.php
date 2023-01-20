@@ -17,6 +17,7 @@ class Account extends Model
 
     protected $fillable = [
         'email',
-        'passport'
+        'password',
+        'date'
     ];
 }

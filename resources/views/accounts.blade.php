@@ -1,4 +1,5 @@
 @include('layouts.header')
+<meta name="csrf-token" content="{{ csrf_token() }}"/>
 <div
     class="relative items-top min-h-screen py-4 sm:pt-0"
 >
@@ -7,34 +8,46 @@
             <div id="form_place"></div>
 
             <div style="display: flex; justify-content: flex-end;">
+                <button id="rewrite_all_accounts" class="btn btn-secondary rewrite"
+                        style="margin-right: 5px;">Rewrite by files
+                </button>
+                <input accept=".txt" style="display: none;" type="file" id="rewrite_all_accounts_input"/>
                 <button id="add_account" class="btn btn-primary">Add account</button>
             </div>
         </div>
 
         <div class="d-flex justify-content-center">
             <table class="table">
+                <thead>
                 <tr style="height: 50px;">
                     <th>Id</th>
                     <th>Email</th>
-                    <th>Passport</th>
+                    <th>Password</th>
+                    <th>Date</th>
                     <th>Actions</th>
                 </tr>
+                </thead>
+                <tbody>
                 @foreach ($accounts as $account)
-                    @include('layouts.account_row', ['id' => $account['id'], 'email'=>$account['email'], 'passport'=>$account['passport']])
+                    @include('layouts.account_row', ['id' => $account['id'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
                 @endforeach
+                </tbody>
             </table>
         </div>
     </div>
 </div>
 
 <script>
+
     function trElement(data) {
         const tr = document.createElement("TR");
         tr.style.height = "50px";
         tr.innerHTML =
             `<td>${data['id']}</td>
              <td>${data['email']}</td>
-             <td>${data['passport']}</td>`;
+             <td>${data['password']}</td>
+             <td>${data['date']}</td>
+`;
 
         const actionTd = document.createElement("TD");
 
@@ -60,7 +73,7 @@
     }
 
     function formHtml(id = null) {
-        let form = `<form id="account_form" style="border:1px solid #b5b5b5; padding:20px; border-radius: 10px; position:relative;">
+        let form = `<form id="account_form" style="margin-bottom:20px; border:1px solid #b5b5b5; padding:20px; border-radius: 10px; position:relative;">
             <span id="close_form" style="position: absolute; right:30px;top:15px; cursor: pointer; color: gray">X</span>`;
 
         if (id) {
@@ -76,8 +89,12 @@
                 <input name="email" type="email" class="form-control" placeholder="Enter email">
             </div>
             <div class="form-group mb-1">
-                <label for="exampleInputPassword1">Passport</label>
-                <input name="passport" type="text" class="form-control" placeholder="Enter passport">
+                <label for="exampleInputPassword1">Password</label>
+                <input name="password" type="text" class="form-control" placeholder="Enter password">
+            </div>
+            <div class="form-group mb-3">
+                    <label for="exampleInputDate1">Date</label>
+                    <input name="date" type="text" class="form-control" placeholder="Date">
             </div>
             <div style="display: flex; justify-content: flex-end;">
                 <button id="save" type="button" class="btn btn-primary">Save</button>
@@ -94,40 +111,57 @@
     function fillInputs(btn) {
         const row = btn.parentElement.parentElement;
         const email = row.querySelectorAll("td")[1].innerText;
-        const passport = row.querySelectorAll("td")[2].innerText;
+        const password = row.querySelectorAll("td")[2].innerText;
+        const date = row.querySelectorAll("td")[3].innerText;
         const id = row.querySelectorAll("td")[0].innerText;
         document.querySelector("#account_form input[name=id]").value = id;
         document.querySelector("#account_form input[name=email]").value = email;
-        document.querySelector("#account_form input[name=passport]").value = passport;
+        document.querySelector("#account_form input[name=password]").value = password;
+        document.querySelector("#account_form input[name=date]").value = date;
     }
 
     function saveFetch(callback) {
         const email = document.querySelector("#account_form input[name=email]").value;
-        const passport = document.querySelector("#account_form input[name=passport]").value;
+        const password = document.querySelector("#account_form input[name=password]").value;
+        const date = document.querySelector("#account_form input[name=date]").value;
         let id = null;
 
         if (document.querySelector("#account_form input[name=id]")) {
             id = document.querySelector("#account_form input[name=id]").value;
         }
 
-        fetch(<?=json_encode(url('api/save'))?>, {
+        fetch(<?=json_encode(url('save'))?>, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json'
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             },
             body: JSON.stringify({
-                email, passport, id
+                email, password, id, date
             })
         }).then(res => res.json()).then(callback).catch(e => console.log(e.message))
     }
 
-    function deleteFetch(id, callback) {
-        fetch(<?=json_encode(url('api/delete'))?>, {
+    function rewriteFetch(data, callback) {
+        fetch(<?=json_encode(url('rewrite-all'))?>, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json'
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(data)
+        }).then(res => res.json()).then(callback).catch(e => console.log(e.message))
+    }
+
+    function deleteFetch(id, callback) {
+        fetch(<?=json_encode(url('delete'))?>, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             },
             body: JSON.stringify({id})
         }).then(res => res.json()).then(callback).catch(e => console.log(e.message))
@@ -136,13 +170,14 @@
     function initEditEvent(btn) {
         btn.addEventListener("click", () => {
             const callback = data => {
+                console.log(data)
                 if (data["error"]) {
                     showError(data["message"])
                 } else {
                     if (data["message"]) {
                         showSuccess(data["message"]);
                         btn.parentElement.parentElement.replaceWith(trElement(data["data"]));
-                        document.querySelector("#account_form").innerHTML = "";
+                        document.querySelector("#form_place").innerHTML = "";
                     }
                 }
             }
@@ -174,6 +209,52 @@
     function showSuccess(message) {
         alert("Success: " + message)
     }
+
+    function handleChangeFile(e) {
+        const file = e.target.files[0];
+
+        const fr = new FileReader();
+        fr.onload = function () {
+            const accounts = [];
+            let actualElem = {};
+            fr.result.split("\n").forEach((elem, index) => {
+                if (index % 4 === 0) {
+                    actualElem['email'] = elem;
+                } else if (index % 4 === 1) {
+                    actualElem['password'] = elem;
+                } else if (index % 4 === 2) {
+                    actualElem['date'] = elem;
+                    accounts.push({...actualElem})
+                    actualElem = {};
+                }
+            });
+
+            console.log(accounts);
+
+            const callback = data => {
+                e.target.value='';
+                if (data["error"]) {
+                    showError(data["message"])
+                } else {
+                    if (data["message"]) {
+                        document.querySelector("table tbody").innerHTML = "";
+                        data['data'].forEach(account =>
+                            document.querySelector("table tbody").appendChild(trElement(account)));
+                    }
+                }
+            }
+
+            rewriteFetch(accounts, callback)
+        }
+
+        fr.readAsText(file);
+    }
+
+    document.querySelector("#rewrite_all_accounts").addEventListener("click",
+        () => document.querySelector("#rewrite_all_accounts_input").click()
+    )
+
+    document.querySelector("#rewrite_all_accounts_input").addEventListener("change", handleChangeFile);
 
     document.querySelector("#add_account").addEventListener("click", () => {
         const callback = data => {

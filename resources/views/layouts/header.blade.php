@@ -386,6 +386,15 @@
         body {
             font-family: 'Nunito', sans-serif;
         }
+
+        .btn-secondary.rewrite{
+            background-color: #86888b;
+            transition: all 0.2s linear;
+        }
+
+        .btn-secondary.rewrite:hover{
+            background-color: #606060;
+        }
     </style>
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>

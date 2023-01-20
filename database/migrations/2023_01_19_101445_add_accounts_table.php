@@ -16,7 +16,8 @@ return new class extends Migration
         Schema::create('accounts', function (Blueprint $table) {
             $table->id();
             $table->string('email');
-            $table->string('passport');
+            $table->string('password');
+            $table->string('date');
             $table->timestamps();
         });
     }

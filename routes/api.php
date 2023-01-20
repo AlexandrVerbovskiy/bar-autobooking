@@ -18,6 +18,3 @@ use App\Http\Controllers\AccountsController;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
-
-Route::post('/save', [AccountsController::class, 'save']);
-Route::post('/delete', [AccountsController::class, 'delete']);
