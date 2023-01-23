@@ -23,6 +23,7 @@ class TestCommand extends Command
 
     public $curlHeaders = [];
     public $cutlToken = "";
+    public $site_link = "https://ais.usvisa-info.com";
 
     public function curlResponseHeaderCallback($ch, $headerLine)
     {
@@ -61,36 +62,68 @@ class TestCommand extends Command
         }
     }
 
-    public function task1()
+    private function parseToken($response)
     {
+        $token = explode('<meta name="csrf-token" content="', $response)[1];
+        $token = explode('" />', $token)[0];
+        $this->cutlToken = $token;
+        return $token;
+    }
+
+    private function dateFromDateObj($date){
+        $res = str_replace('-', '/',$date);
+        $res = strtotime($res);
+        return $res;
+    }
+
+    private function getFirstFreeDate($days){
+        $res = $days[0]->date;
+        $res = $this->dateFromDateObj($res);
+
+        foreach ($days as $day){
+            if($day->business_day){
+                $actual_day = $this->dateFromDateObj($day->date);
+                $res = $res>$actual_day?$actual_day:$res;
+            }
+        }
+
+        return $res;
+    }
+
+    private function curl_get($url, $cookie = null)
+    {
+
+        $headers = [];
+        $headers[] = "User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
+
+        if (isset($cookie)) $headers[] = "Cookie: $cookie";
+
         $curl = curl_init();
         $this->curlHeaders = [];
+
         curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://ais.usvisa-info.com/en-il/niv/users/sign_in',
+            CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
             CURLOPT_TIMEOUT => 0,
             CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_HEADERFUNCTION => array($this, "curlResponseHeaderCallback"),
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'GET',
-            CURLOPT_FOLLOWLOCATION => 0,
-            CURLOPT_HEADERFUNCTION => array($this, "curlResponseHeaderCallback"),
-            CURLOPT_HTTPHEADER => array(
-                'Content-Type: application/json',
-            ),
+            CURLOPT_HTTPHEADER => $headers
         ));
 
         $response = curl_exec($curl);
-
-        $token = explode('<meta name="csrf-token" content="', $response)[1];
-        $token = explode('" />', $token)[0];
-        $this->cutlToken = $token;
         curl_close($curl);
+        return $response;
+    }
 
-        if ($this->hasCookie() && isset($token)) {
-            return ['cookie' => $this->curlHeaders['Set-Cookie'], 'token' => $token];
-        }
+    public function task1()
+    {
+        $response = $this->curl_get('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
+        $token = $this->parseToken($response);
+        if ($this->hasCookie() && isset($token)) return ['cookie' => $this->curlHeaders['Set-Cookie'], 'token' => $token];
         return false;
     }
 
@@ -99,6 +132,7 @@ class TestCommand extends Command
         $password = '0544347444';
         $email = 'Omerkahana15%40gmail.com';
         $curl = curl_init();
+        $this->curlHeaders = [];
 
         curl_setopt_array($curl, array(
             CURLOPT_URL => 'https://ais.usvisa-info.com/en-il/niv/users/sign_in',
@@ -117,14 +151,13 @@ class TestCommand extends Command
             CURLOPT_HEADER => 1,
             CURLOPT_HTTPHEADER => array(
                 "Cookie: $cookie",
-                'x-csrf-token: '.$token,
-                'Connection: keep-alive'
+                'x-csrf-token: ' . $token,
+                'Connection: keep-alive',
+                'User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36',
             )
         ));
 
         $response = curl_exec($curl);
-
-        var_dump($response);
 
         curl_close($curl);
 
@@ -134,14 +167,59 @@ class TestCommand extends Command
         return false;
     }
 
+    public function task3($cookie)
+    {
+        $response = $this->curl_get('https://ais.usvisa-info.com/en-il/niv/account', $cookie);
+        $link = explode('">Continue', $response)[0];
+        $link = explode('<a class="button primary small" href="', $link)[1];
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "link" => $link];
+        return false;
+    }
+
+    public function task4($cookie, $link)
+    {
+        $response = $this->curl_get($this->site_link . $link, $cookie);
+        $link = explode('">Reschedule Appointment</a>', $response)[0];
+        $link = explode('<p>Change the date and/or time of any existing appointments.</p>', $link)[1];
+        $link = explode('href="', $link)[1];
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "link" => $link];
+        return false;
+    }
+
+    public function task5($cookie, $link)
+    {
+        $response = $this->curl_get($this->site_link . $link, $cookie);
+        $country_id = explode('id="appointments_consulate_appointment_facility_id" class="required">', $response)[1];
+        $country_id = explode('selected="selected" value="', $country_id)[1];
+        $country_id = explode('"', $country_id)[0];
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "country_id" => $country_id];
+        return false;
+    }
+
+    public function task6($cookie, $parent_link, $id)
+    {
+        $url = $this->site_link . $parent_link . '/days/'.$id.'.json?appointments[expedite]=false';
+        $response = $this->curl_get($url, $cookie);
+        $days = json_decode($response);
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "days" => $days];
+        return false;
+    }
 
     public function action_aisAuth()
     {
         $firstResult = $this->task1();
         if (!$firstResult) return;
-        var_dump($firstResult);
         $secondResult = $this->task2($firstResult['cookie'], $firstResult['token']);
-        var_dump($secondResult);
+        if (!$secondResult) return;
+        $thirdResult = $this->task3($secondResult['cookie']);
+        if (!$thirdResult) return;
+        $fourthResult = $this->task4($thirdResult['cookie'], $thirdResult['link']);
+        if (!$fourthResult) return;
+        $fifthResult = $this->task5($fourthResult['cookie'], $fourthResult['link']);
+        if (!$fifthResult) return;
+        $sixthResult = $this->task6($fifthResult['cookie'], $fourthResult['link'], $fifthResult['country_id']);
+        $first_day = $this->getFirstFreeDate($sixthResult['days']);
+        var_dump(date('Y-m-d',$first_day));
     }
 
     /**
