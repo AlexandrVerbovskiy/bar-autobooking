@@ -18,6 +18,10 @@ return new class extends Migration
             $table->string('email');
             $table->string('password');
             $table->string('date');
+            $table->dateTime('start_activity')->nullable()->default(null);
+            $table->dateTime('finish_activity')->nullable()->default(null);
+            $table->boolean('active_now')->default(false);
+            $table->boolean('fetching_now')->default(false);
             $table->timestamps();
         });
     }

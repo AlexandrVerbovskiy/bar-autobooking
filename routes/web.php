@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AccountsController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SessionsController;
+use App\Http\Controllers\StaticController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -31,3 +32,6 @@ Route::get('/logout', [SessionsController::class, 'destroy']);
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);
 Route::post('/rewrite-all', [AccountsController::class, 'rewriteAll']);
+
+Route::get('/static', [StaticController::class, 'all']);
+Route::post('/static', [StaticController::class, 'save']);

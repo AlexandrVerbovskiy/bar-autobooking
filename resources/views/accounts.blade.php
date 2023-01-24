@@ -218,6 +218,9 @@
             const accounts = [];
             let actualElem = {};
             fr.result.split("\n").forEach((elem, index) => {
+                elem = elem.split("\n")[0];
+                elem = elem.split("\r")[0];
+                console.log(elem);
                 if (index % 4 === 0) {
                     actualElem['email'] = elem;
                 } else if (index % 4 === 1) {
@@ -228,8 +231,6 @@
                     actualElem = {};
                 }
             });
-
-            console.log(accounts);
 
             const callback = data => {
                 e.target.value='';

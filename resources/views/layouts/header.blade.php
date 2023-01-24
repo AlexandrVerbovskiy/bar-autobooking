@@ -424,6 +424,10 @@
                         <a class="nav-link @if(Request::segment(1) == 'accounts') active @endif"
                            href="{{url("/accounts")}}">Accounts</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link @if(Request::segment(1) == 'static') active @endif"
+                           href="{{url("/static")}}">Static</a>
+                    </li>
                 @endif
             </ul>
 

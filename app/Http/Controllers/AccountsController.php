@@ -11,7 +11,6 @@ class AccountsController
 {
     public function all()
     {
-
         if(!auth()->check())
             return redirect()->to('/login');
         $accounts = Account::all();
