@@ -3,6 +3,7 @@
     <td>{{$email}}</td>
     <td>{{$password}}</td>
     <td>{{$date}}</td>
+    <td style="color: {{$active==1?'lightgreen':'lightcoral'}}">{{$start}} - {{$end}}</td>
     <td>
         <button class="btn btn-success edit-account" data-id="{{$id}}">Edit</button>
         <button style="margin-left: 2px;" class="btn btn-danger delete-account" data-id="{{$id}}">Delete</button>

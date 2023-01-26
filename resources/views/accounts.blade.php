@@ -24,12 +24,14 @@
                     <th>Email</th>
                     <th>Password</th>
                     <th>Date</th>
+                    <th>Status</th>
                     <th>Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 @foreach ($accounts as $account)
-                    @include('layouts.account_row', ['id' => $account['id'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
+                    <script>console.log(<?=json_encode($account)?>)</script>
+                    @include('layouts.account_row', ['end'=>$account['finish_activity'], 'start'=>$account['start_activity'], 'id' => $account['id'],'active'=>$account['active_now'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
                 @endforeach
                 </tbody>
             </table>

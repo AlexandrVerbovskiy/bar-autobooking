@@ -11,6 +11,26 @@ trait FindDateTrait
     public $cutlToken = "";
     public $site_link = "https://ais.usvisa-info.com";
 
+    private function send_message_bot($message){
+        $chat_id = '-1001530246231';
+        $curl = curl_init();
+
+        curl_setopt_array($curl, array(
+            CURLOPT_URL => "https://api.telegram.org/bot5878051876:AAFPUbc21So8OP7HFhqYagLadizacrCBSzc/sendMessage?chat_id=$chat_id&text=$message",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => '',
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 0,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => 'GET',
+        ));
+
+        $response = curl_exec($curl);
+
+        curl_close($curl);
+    }
+
     public function curlResponseHeaderCallback($ch, $headerLine)
     {
         if (strpos($headerLine, ': ') !== false) {
@@ -89,12 +109,20 @@ trait FindDateTrait
 
         $response = curl_exec($curl);
         curl_close($curl);
+
+        if (!$response) {
+            var_dump(curl_error($curl), curl_errno($curl));
+        }
+
         return $response;
     }
 
     public function sign_up_form_info()
     {
         $response = $this->curl_get('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
+
+        if (!str_contains($response, '<meta name="csrf-token" content="')) return false;
+
         $token = $this->parseToken($response);
         if ($this->hasCookie() && isset($token)) return ['cookie' => $this->curlHeaders['Set-Cookie'], 'token' => $token];
         return false;
@@ -102,25 +130,6 @@ trait FindDateTrait
 
     public function sign_up($cookie, $token, $email, $password)
     {
-        //$password = '21249384';
-        //$email = 'anael5342%40gmail.com';
-        //$password = '0544347444';
-        //$email = 'Omerkahana15@gmail.com';
-        //$email = 'ek@efi-kohani.co.il';
-        //$password = '313547176';
-        //$email = 'lincohen240701@gmail.com';
-        //$password = '211539564';
-        //$email = 'malidayan2512@gmail.com';
-        //$password = '033356387';
-        //$email = 'shellymoalem@gmail.com';
-        //$password = 'Shelly1999';
-        //$email = 'tamarunger111@gmail.com';
-        //$password = 'Aa123456!';
-        //$email = 'timor@shalem-law.co.il';
-        //$password = '031698863';
-        //$email = 'yuval.shushan@gmail.com';
-        //$password = '029352325';
-
         $curl = curl_init();
         $this->curlHeaders = [];
 
@@ -162,25 +171,52 @@ trait FindDateTrait
     public function account_page_info($cookie)
     {
         $response = $this->curl_get('https://ais.usvisa-info.com/en-il/niv/account', $cookie);
+
+        if (!str_contains($response, '">Continue')) return false;
+
         $link = explode('">Continue', $response)[0];
         $link = explode('<a class="button primary small" href="', $link)[1];
-        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "link" => $link];
+
+        $paid = true;
+        if (str_contains($response, 'Pay Visa Fee')) {
+            $paid = false;
+        }
+
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "link" => $link, "paid" => $paid];
         return false;
     }
 
     public function continue_action_info($cookie, $link)
     {
         $response = $this->curl_get($this->site_link . $link, $cookie);
+
+        if (!str_contains($response, '">Reschedule Appointment</a>')) return false;
+
         $link = explode('">Reschedule Appointment</a>', $response)[0];
         $link = explode('<p>Change the date and/or time of any existing appointments.</p>', $link)[1];
         $link = explode('href="', $link)[1];
+
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "link" => $link];
+        return false;
+    }
+
+    public function unpaid_continue_action_info($cookie, $link)
+    {
+        $response = $this->curl_get($this->site_link . $link, $cookie);
+
+        if (!str_contains($response, '">Pay Visa Fee</a>')) return false;
+
+        $link = explode('">Pay Visa Fee</a>', $response)[0];
+        $link = explode('<p>Pay the required visa application fee.</p>', $link)[1];
+        $link = explode('href="', $link)[1];
+
         if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "link" => $link];
         return false;
     }
 
     public function preappointment_form($response, $cookie)
     {
-        if (!$cookie) return false;
+        if (!$cookie || !str_contains($response, 'form action="')) return false;
 
         $link = explode('form action="', $response)[1];
         $link = explode('"', $link)[0];
@@ -205,16 +241,73 @@ trait FindDateTrait
     public function appointment_page_info($cookie, $link)
     {
         $response = $this->curl_get($this->site_link . $link, $cookie);
+
         if (str_contains($response, 'method="get"')) {
             $response = $this->preappointment_form($response, $this->curlHeaders["Set-Cookie"]);
             if (!$response) return false;
         }
+
+        if (!str_contains($response, 'id="appointments_consulate_appointment_facility_id" class="required">')) {
+            return false;
+        }
+
+        if (!str_contains($response, 'id="appointments_consulate_appointment_facility_id" class="required">')) return false;
+
         $country_id = explode('id="appointments_consulate_appointment_facility_id" class="required">', $response)[1];
         $country_id = explode('selected="selected" value="', $country_id)[1];
         $country_id = explode('"', $country_id)[0];
         $token = explode('name="authenticity_token" value="', $response)[1];
         $token = explode('"', $token)[0];
         if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "country_id" => $country_id, 'token' => $token];
+        return false;
+    }
+
+    public function payment_page_info($cookie, $link)
+    {
+        $response = $this->curl_get($this->site_link . $link, $cookie);
+
+        if (!str_contains($response, "First Available Appointments")) return false;
+
+        $dates = explode("First Available Appointments", $response)[1];
+        $dates = explode("<table class='for-layout'>", $dates)[1];
+        $dates = explode("</table>", $dates)[0];
+        $dates = explode("</tr>", $dates);
+
+        $parsed_dates = [];
+        foreach ($dates as $date) {
+            if (str_contains($date, "<tr>")) {
+                $date = explode("<tr>", $date)[1];
+                $date = explode("</tr>", $date)[0];
+
+                $tds = explode("</td>", $date);
+                $td_key = explode('>', $tds[0])[1];
+                $td_value = explode('>', $tds[1])[1];
+                $td_value = trim($td_value);
+
+                if ($td_value != 'No Appointments Available') {
+                    $parsed_dates[$td_key] = date("Y-m-d", strtotime($td_value));
+                }
+            }
+        }
+
+        $keys = array_keys($parsed_dates);
+        if (count($keys) < 1) return "banned";
+
+        $base_city = 'Tel Aviv';
+        if (in_array($base_city, $keys) && strtotime($parsed_dates[$base_city]) < strtotime("+1 month")) {
+            $first_date = $parsed_dates[$base_city];
+        } else {
+            $temp = array();
+            foreach ($parsed_dates as $key => $value) {
+                $temp[$key] = date(strtotime($value));
+            }
+            array_multisort($temp, SORT_ASC, $parsed_dates);
+
+            $new_keys = array_keys($parsed_dates);
+            $first_date = $parsed_dates[$new_keys[0]];
+        }
+
+        if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], 'date' => $first_date];
         return false;
     }
 
@@ -267,6 +360,7 @@ trait FindDateTrait
         return false;
     }
 
+    //need to test
     public function save_new_date($cookie, $link, $date, $time, $country_id, $token)
     {
         $curl = curl_init();
@@ -299,29 +393,33 @@ trait FindDateTrait
         curl_close($curl);
     }
 
-    public function action_aisAuth($account)
+    public function paid_users_algorithm($cookie, $link)
     {
-        $firstResult = $this->sign_up_form_info();
-        if (!$firstResult) return;
-        $secondResult = $this->sign_up($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-        if (!$secondResult) return;
-        $thirdResult = $this->account_page_info($secondResult['cookie']);
-        if (!$thirdResult) return;
-        $fourthResult = $this->continue_action_info($thirdResult['cookie'], $thirdResult['link']);
-        if (!$fourthResult) return;
+        $fourthResult = $this->continue_action_info($cookie, $link);
+        if (!$fourthResult) {
+            var_dump("continue_action_info error");
+            return false;
+        }
 
         $main_link = $fourthResult['link'];
         $fifthResult = $this->appointment_page_info($fourthResult['cookie'], $main_link);
-        if (!$fifthResult) return;
+        if (!$fifthResult) {
+            var_dump("appointment_page_info error");
+            return false;
+        }
+
         $actual_country_id = $fifthResult['country_id'];
         $sixthResult = $this->free_days($fifthResult['cookie'], $main_link, $actual_country_id);
-        if (!$sixthResult) return;
+        if (!$sixthResult) {
+            var_dump("free_days error");
+            return false;
+        }
 
         $finded = $this->find_first_free_day($fifthResult['cookie'], $main_link, $actual_country_id, $sixthResult['days']);
 
         if (!$finded) {
             var_dump("hasn't any");
-            return;
+            return "banned";
         } else {
             $lower_time = $finded['times'][0];
 
@@ -339,46 +437,120 @@ trait FindDateTrait
 
             $finded_date = $finded['day'] . " " . $lower_time;
 
-            if (strtotime($account['date']) > strtotime($finded_date)) {
-                var_dump($account['date'], $account['email'], $account['password']);
-                var_dump($finded['cookie']);
-                var_dump($main_link);
-                var_dump($finded['day']);
-                var_dump($lower_time);
-                var_dump($actual_country_id);
-                var_dump($fifthResult['token']);
-            } else {
-                var_dump("doen't need to update");
-            }
-
+            return $finded_date;
 
             //var_dump($lower_time);
             //$this->save_new_date($finded['cookie'], $main_link, $finded['day'], $lower_time, $actual_country_id, $fifthResult['token']);
         }
     }
 
+    public function unpaid_users_algorithm($cookie, $link)
+    {
+        $fourthResult = $this->unpaid_continue_action_info($cookie, $link);
+        if (!$fourthResult) {
+            var_dump("unpaid_continue_action_info error");
+            return false;
+        }
+
+        $fifthResult = $this->payment_page_info($fourthResult['cookie'], $fourthResult['link']);
+        if (!$fifthResult) {
+            var_dump("payment_page_info error");
+            return false;
+        }
+
+        if ($fifthResult == "banned") {
+            var_dump("banned");
+            return "banned";
+        }
+
+        return $fifthResult['date'];
+    }
+
+    private function get_first_account()
+    {
+        $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+        return Account::whereRaw("finish_activity is NULL or date_add(finish_activity,interval $block_time hour)<now()")->first();
+    }
+
+    private function set_active_account($account)
+    {
+        $session_time = StaticModel::where("key", "Session time")->first()->value;
+        $account->active_now = true;
+        $account->start_activity = date("Y-m-d H:i:s");
+        $account->finish_activity = date('Y-m-d H:i:s', strtotime("+$session_time minutes"));
+        $account->save();
+    }
+
+    private function change_active_account($account){
+        $account->active_now = false;
+        $account->save();
+        $next_account = Account::where("id", '>', $account->id)->first();
+
+        if (!$next_account) {
+            $next_account =  $this->get_first_account();
+            if (!$next_account) return false;
+        }
+
+        $this->set_active_account($next_account);
+    }
+
+    public function on_find_new_date($account, $date)
+    {
+        var_dump("ok");
+        $account->date=$date;
+        $account->save();
+    }
+
+    public function action_aisAuth($account)
+    {
+        $firstResult = $this->sign_up_form_info();
+        if (!$firstResult) {
+            var_dump("sign_up_form_info error");
+            return false;
+        }
+        $secondResult = $this->sign_up($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
+        if (!$secondResult) {
+            var_dump("sign_up error");
+            return false;
+        }
+        $thirdResult = $this->account_page_info($secondResult['cookie']);
+        if (!$thirdResult) {
+            var_dump("account_page_info error");
+            return false;
+        }
+
+        if ($thirdResult['paid']) {
+            var_dump("paid");
+            $finded_date = $this->paid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
+        } else {
+            $finded_date = $this->unpaid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
+        }
+
+        if (!$finded_date) return false;
+
+        if ($finded_date == "banned") {
+            var_dump("banned");
+            //$this->change_active_account($account);
+            return "User with email $account->email was banned!";
+        }
+
+        if (strtotime($account->date) > strtotime($finded_date)) {
+            $this->on_find_new_date($account, $finded_date);
+            return "A new date of \"$finded_date\" was found for user with email \"$$account->email\". Previous: $account->date";
+        } else {
+            var_dump($account->date,$finded_date);
+            var_dump("doen't need to update");
+        }
+        return false;
+    }
+
     public function main()
     {
-        function get_first_account()
-        {
-            $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-            return Account::whereRaw("finish_activity is NULL or date_add(finish_activity,interval $block_time hour)<now()")->first();
-        }
-
-        function set_active_account($account)
-        {
-            $session_time = StaticModel::where("key", "Session time")->first()->value;
-            $account->active_now = true;
-            $account->start_activity = date("Y-m-d H:i:s");
-            $account->finish_activity = date('Y-m-d H:i:s', strtotime("+$session_time minutes"));
-            $account->save();
-        }
-
         $account = Account::where("active_now", true)->first();
         if (!$account) {
-            $account = get_first_account();
+            $account = $this->get_first_account();
             if (!$account) return false;
-            set_active_account($account);
+            $this->set_active_account($account);
         }
 
         var_dump($account->id);
@@ -386,24 +558,17 @@ trait FindDateTrait
         if (!$account->fetching_now) {
             $account->fetching_now = true;
             $account->save();
-            // $this->action_aisAuth($account)
-            //$account->fetching_now=false;
-            //send message to bot
-        }
-
-        $repeated_request = StaticModel::where("key", "Interval of sending requests")->first()->value;
-        if ($account->finish_activity < date('Y-m-d H:i:s', strtotime("+$repeated_request minutes"))) {
-
-            $account->active_now = false;
+            $res = $this->action_aisAuth($account);
+            $account->fetching_now=false;
             $account->save();
-            $next_account = Account::where("id", '>', $account->id)->first();
-
-            if (!$next_account) {
-                $next_account = get_first_account();
-                if (!$next_account) return false;
+            if($res){
+                $this->send_message_bot($res);
             }
-
-            set_active_account($next_account);
         }
+
+        if ($account->finish_activity < date('Y-m-d H:i:s', strtotime("+15 second"))) {
+            $this->change_active_account($account);
+        }
+        return true;
     }
 }
