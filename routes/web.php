@@ -22,8 +22,8 @@ Route::get('/', function () {
 
 Route::get('/accounts',  [AccountsController::class, 'all']);
 
-Route::get('/register', [RegistrationController::class, 'create']);
-Route::post('/register', [RegistrationController::class, 'store']);
+//Route::get('/register', [RegistrationController::class, 'create']);
+//Route::post('/register', [RegistrationController::class, 'store']);
 
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);

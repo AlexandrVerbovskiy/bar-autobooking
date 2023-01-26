@@ -49,6 +49,7 @@
              <td>${data['email']}</td>
              <td>${data['password']}</td>
              <td>${data['date']}</td>
+             <td style="color: ${data['active_now']==1?'lightgreen':'lightcoral'}">${data['start_activity']} - ${data['finish_activity']}</td>
 `;
 
         const actionTd = document.createElement("TD");
