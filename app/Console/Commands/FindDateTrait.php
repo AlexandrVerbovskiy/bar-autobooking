@@ -497,8 +497,10 @@ trait FindDateTrait
     public function on_find_new_date($account, $date)
     {
         var_dump("ok");
+        $prev_date = $account->date;
         $account->date=$date;
         $account->save();
+        return $prev_date;
     }
 
     public function action_aisAuth($account)
@@ -535,8 +537,8 @@ trait FindDateTrait
         }
 
         if (strtotime($account->date) > strtotime($finded_date)) {
-            $this->on_find_new_date($account, $finded_date);
-            return "A new date of \"$finded_date\" was found for user with email \"$$account->email\". Previous: $account->date";
+            $date = $this->on_find_new_date($account, $finded_date);
+            return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date";
         } else {
             var_dump($account->date,$finded_date);
             var_dump("doen't need to update");
