@@ -518,17 +518,17 @@ trait FindDateTrait
         $firstResult = $this->sign_up_form_info();
         if (!$firstResult) {
             var_dump("sign_up_form_info error");
-            return "Problem with accessing the site (make sure the site is working)";
+            return "Problem with accessing the site (make sure the site is working). User: $account->email";
         }
         $secondResult = $this->sign_up($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
         if (!$secondResult) {
             var_dump("sign_up error");
-            return "Problem with accessing the account (make sure that the login and password match)";
+            return "Problem with accessing the account (make sure that the login and password match). User: $account->email";
         }
         $thirdResult = $this->account_page_info($secondResult['cookie']);
         if (!$thirdResult) {
             var_dump("account_page_info error");
-            return "Problem with accessing the site (make sure the site is working)";
+            return "Problem with accessing the site (make sure the site is working). User: $account->email";
         }
 
         if ($thirdResult['paid']) {
