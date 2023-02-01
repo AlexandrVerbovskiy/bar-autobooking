@@ -37,7 +37,7 @@ trait FindDateTrait
         $chat_id_dev = "-877391707";
         $chat_id_main = '-1001530246231';
         $this->send_message_bot_base($message, $chat_id_dev);
-        $this->send_message_bot_base($message, $chat_id_main);
+        //$this->send_message_bot_base($message, $chat_id_main);
     }
 
     public function curlResponseHeaderCallback($ch, $headerLine)
@@ -486,7 +486,8 @@ trait FindDateTrait
         $session_time = StaticModel::where("key", "Session time")->first()->value;
         $account->active_now = true;
         $account->start_activity = date("Y-m-d H:i:s");
-        $account->finish_activity = date('Y-m-d H:i:s', strtotime("+$session_time minutes"));
+        //$account->finish_activity = date('Y-m-d H:i:s', strtotime("+$session_time minutes"));
+        $account->finish_activity = date('Y-m-d H:i:s', strtotime("+2 minutes"));
         $account->save();
     }
 
