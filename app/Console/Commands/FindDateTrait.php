@@ -37,7 +37,7 @@ trait FindDateTrait
         $chat_id_dev = "-877391707";
         $chat_id_main = '-1001530246231';
         $this->send_message_bot_base($message, $chat_id_dev);
-        $this->send_message_bot_base($message, $chat_id_main);
+        //$this->send_message_bot_base($message, $chat_id_main);
     }
 
     public function curlResponseHeaderCallback($ch, $headerLine)
@@ -536,6 +536,10 @@ trait FindDateTrait
             $finded_date = $this->paid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
         } else {
             $finded_date = $this->unpaid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
+            if($finded_date == "banned"){
+                var_dump("user unpaid hasn't any dates");
+                $finded_date=false;
+            }
         }
 
         if (!$finded_date) return false;
@@ -543,7 +547,7 @@ trait FindDateTrait
         if ($finded_date == "banned") {
             var_dump("banned");
             //$this->change_active_account($account);
-            return "User with email $account->email was banned!";
+            return "There is an error with user $account->email!";
         }
 
         if (strtotime($account->date) > strtotime($finded_date)) {
@@ -586,7 +590,7 @@ trait FindDateTrait
                         $this->send_message_bot("It looks like the site is down, if not please report the error to the developer");
                     }
                 }else{
-                    if(!str_contains($res, "was banned")) {
+                    if(!str_contains($res, "is an error with")) {
                         $statistic->count_blocked = 0;
                     }else{
                         $this->change_active_account($account);
