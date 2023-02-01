@@ -583,6 +583,8 @@ trait FindDateTrait
                 }else{
                     if(!str_contains($res, "was banned")) {
                         $statistic->count_blocked = 0;
+                    }else{
+                        $this->change_active_account($account);
                     }
                 }
                 if(!$this->suspicion_ban){
