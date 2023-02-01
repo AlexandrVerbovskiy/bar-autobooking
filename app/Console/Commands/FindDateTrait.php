@@ -13,10 +13,7 @@ trait FindDateTrait
     public $site_link = "https://ais.usvisa-info.com";
     public $suspicion_ban = false;
 
-    private function send_message_bot($message)
-    {
-        $chat_id = "-877391707";
-        //$chat_id = '-1001530246231';
+    private function send_message_bot_base($message, $chat_id){
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
@@ -33,6 +30,14 @@ trait FindDateTrait
         $response = curl_exec($curl);
 
         curl_close($curl);
+    }
+
+    private function send_message_bot($message)
+    {
+        $chat_id_dev = "-877391707";
+        $chat_id_main = '-1001530246231';
+        $this->send_message_bot_base($message, $chat_id_dev);
+        $this->send_message_bot_base($message, $chat_id_main);
     }
 
     public function curlResponseHeaderCallback($ch, $headerLine)
