@@ -4,15 +4,19 @@ namespace App\Console\Commands;
 
 use App\Models\Account;
 use App\Models\StaticModel;
+use App\Models\Statistic;
 
 trait FindDateTrait
 {
     public $curlHeaders = [];
     public $cutlToken = "";
     public $site_link = "https://ais.usvisa-info.com";
+    public $suspicion_ban = false;
 
-    private function send_message_bot($message){
-        $chat_id = '-1001530246231';
+    private function send_message_bot($message)
+    {
+        $chat_id = "-877391707";
+        //$chat_id = '-1001530246231';
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
@@ -481,13 +485,14 @@ trait FindDateTrait
         $account->save();
     }
 
-    private function change_active_account($account){
+    private function change_active_account($account)
+    {
         $account->active_now = false;
         $account->save();
         $next_account = Account::where("id", '>', $account->id)->first();
 
         if (!$next_account) {
-            $next_account =  $this->get_first_account();
+            $next_account = $this->get_first_account();
             if (!$next_account) return false;
         }
 
@@ -498,7 +503,7 @@ trait FindDateTrait
     {
         var_dump("ok");
         $prev_date = $account->date;
-        $account->date=$date;
+        $account->date = $date;
         $account->save();
         return $prev_date;
     }
@@ -508,17 +513,17 @@ trait FindDateTrait
         $firstResult = $this->sign_up_form_info();
         if (!$firstResult) {
             var_dump("sign_up_form_info error");
-            return false;
+            return "Problem with accessing the site (make sure the site is working)";
         }
         $secondResult = $this->sign_up($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
         if (!$secondResult) {
             var_dump("sign_up error");
-            return false;
+            return "Problem with accessing the account (make sure that the login and password match)";
         }
         $thirdResult = $this->account_page_info($secondResult['cookie']);
         if (!$thirdResult) {
             var_dump("account_page_info error");
-            return false;
+            return "Problem with accessing the site (make sure the site is working)";
         }
 
         if ($thirdResult['paid']) {
@@ -540,19 +545,21 @@ trait FindDateTrait
             $date = $this->on_find_new_date($account, $finded_date);
             return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date";
         } else {
-            var_dump($account->date,$finded_date);
+            var_dump($account->date, $finded_date);
             var_dump("doen't need to update");
         }
         return false;
     }
 
-    public function main()
+    public function main($account = null)
     {
-        $account = Account::where("active_now", true)->first();
-        if (!$account) {
-            $account = $this->get_first_account();
-            if (!$account) return false;
-            $this->set_active_account($account);
+        if(is_null($account)) {
+            $account = Account::where("active_now", true)->first();
+            if (!$account) {
+                $account = $this->get_first_account();
+                if (!$account) return false;
+                $this->set_active_account($account);
+            }
         }
 
         var_dump($account->id);
@@ -561,11 +568,30 @@ trait FindDateTrait
             $account->fetching_now = true;
             $account->save();
             $res = $this->action_aisAuth($account);
-            $account->fetching_now=false;
+            $account->fetching_now = false;
             $account->save();
+
+            $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
             if($res){
-                $this->send_message_bot($res);
+                if(str_contains($res, "Problem with accessing the")){
+                    $this->change_active_account($account);
+                    $statistic->count_blocked = $statistic->count_blocked+1;
+                    if($statistic->count_blocked>=10){
+                        $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+1 hour'));
+                        $this->send_message_bot("It looks like the site is down, if not please report the error to the developer");
+                    }
+                }else{
+                    if(!str_contains($res, "was banned")) {
+                        $statistic->count_blocked = 0;
+                    }
+                }
+                if(!$this->suspicion_ban){
+                    $this->send_message_bot($res);
+                }
+            }else{
+                $statistic->count_blocked = 0;
             }
+            $statistic->save();
         }
 
         if ($account->finish_activity < date('Y-m-d H:i:s', strtotime("+15 second"))) {

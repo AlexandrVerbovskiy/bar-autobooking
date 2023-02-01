@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Models\Account;
+use App\Models\Statistic;
 use Illuminate\Console\Command;
+use Telegram\Bot\Laravel\Facades\Telegram;
 
 class Worker extends Command
 {
@@ -32,6 +34,22 @@ class Worker extends Command
     {
         $seconds = intval($this->argument('seconds'));
         if ($seconds > 0) sleep($seconds);
+
+        $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
+
+        if ($statistic->unblocked_time > date('Y-m-d H:i:s')) {
+            return Command::SUCCESS;
+        }
+
+        $account = null;
+        if ($statistic->count_blocked > 0) {
+            $this->suspicion_ban = true;
+            if($statistic->count_blocked > 10){
+                Account::where("id", ">", "-1")->update(['start_activity' => null, 'finish_activity' => null]);
+                $account = Account::inRandomOrder()->first();
+            }
+        }
+
         //$account = Account::where("id", "3")->first();
         /*$account=["email"=>"michalmalka2@gmail.com", "password"=>"040763724", "date"=>"2024-02-02"];
         $account = (object)$account;
@@ -62,7 +80,10 @@ class Worker extends Command
             }
         }*/
 
-        $this->main();
-        //return Command::SUCCESS;
+        //$updates = Telegram::getUpdates();
+        //dd($updates);
+
+        $this->main($account);
+        return Command::SUCCESS;
     }
 }

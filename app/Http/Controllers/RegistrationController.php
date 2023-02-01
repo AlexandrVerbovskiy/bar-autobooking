@@ -18,9 +18,9 @@ class RegistrationController extends Controller
         if (auth()->check()) return redirect()->to('/accounts');
 
         $this->validate(request(), [
-            'name' => 'required',
             'email' => 'required|email',
-            'password' => 'required|confirmed|min:8'
+            'password' => 'required|confirmed|min:8',
+            'name'=> 'required',
         ]);
 
         User::create(request(['name', 'email', 'password']));
