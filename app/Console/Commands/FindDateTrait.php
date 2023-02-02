@@ -586,7 +586,7 @@ trait FindDateTrait
                 if(str_contains($res, "Problem with accessing the")){
                     $this->change_active_account($account);
                     $statistic->count_blocked = $statistic->count_blocked+1;
-                    if($statistic->count_blocked>=10){
+                    if($statistic->count_blocked>=10||$statistic->count_blocked>=Account::where("id", ">", "-1")->count()){
                         $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+1 hour'));
                         $this->send_message_bot("It looks like the site is down, if not please report the error to the developer");
                     }
