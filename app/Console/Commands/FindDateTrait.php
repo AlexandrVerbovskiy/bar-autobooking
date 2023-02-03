@@ -520,7 +520,6 @@ trait FindDateTrait
 
     public function action_aisAuth($account)
     {
-        return "There is an error with user $account->email!";
         $firstResult = $this->sign_up_form_info();
         if (!$firstResult) {
             var_dump("sign_up_form_info error");
