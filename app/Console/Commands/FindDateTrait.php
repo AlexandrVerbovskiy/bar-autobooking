@@ -488,11 +488,10 @@ trait FindDateTrait
 
     private function change_active_account($account, $next_time=null)
     {
-        $accounts_count = Account::where("id", ">", "-1")->count();
-        $session_time = StaticModel::where("key", "Session time")->first()->value;
-        $blocked_account_duration = ($accounts_count-1)*$session_time;
-
         if(is_null($next_time)){
+            $accounts_count = Account::where("id", ">", "-1")->count();
+            $session_time = StaticModel::where("key", "Session time")->first()->value;
+            $blocked_account_duration = ($accounts_count-1)*$session_time;
             $next_time = strtotime("+$blocked_account_duration minutes");
         }
 
@@ -521,6 +520,7 @@ trait FindDateTrait
 
     public function action_aisAuth($account)
     {
+        return "There is an error with user $account->email!";
         $firstResult = $this->sign_up_form_info();
         if (!$firstResult) {
             var_dump("sign_up_form_info error");
