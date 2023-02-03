@@ -37,7 +37,7 @@ trait FindDateTrait
         $chat_id_dev = "-877391707";
         $chat_id_main = '-1001530246231';
         $this->send_message_bot_base($message, $chat_id_dev);
-        $this->send_message_bot_base($message, $chat_id_main);
+        //$this->send_message_bot_base($message, $chat_id_main);
     }
 
     public function curlResponseHeaderCallback($ch, $headerLine)
@@ -499,7 +499,7 @@ trait FindDateTrait
 
         $account->active_now = false;
         $account->save();
-        $next_account = Account::where("id", '>', $account->id)->first();
+        $next_account = Account::whereRaw("next_start_time is NULL OR next_start_time<now() AND id>$account->id")->first();
 
         if (!$next_account) {
             $next_account = $this->get_first_account();
