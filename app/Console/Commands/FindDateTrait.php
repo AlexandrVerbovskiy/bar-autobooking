@@ -13,7 +13,8 @@ trait FindDateTrait
     public $site_link = "https://ais.usvisa-info.com";
     public $suspicion_ban = false;
 
-    private function send_message_bot_base($message, $chat_id){
+    private function send_message_bot_base($message, $chat_id)
+    {
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
@@ -37,7 +38,13 @@ trait FindDateTrait
         $chat_id_dev = "-877391707";
         $chat_id_main = '-1001530246231';
         $this->send_message_bot_base($message, $chat_id_dev);
-        $this->send_message_bot_base($message, $chat_id_main);
+        //$this->send_message_bot_base($message, $chat_id_main);
+    }
+
+    private function send_message_dev_bot($message)
+    {
+        $chat_id_dev = "-877391707";
+        $this->send_message_bot_base($message, $chat_id_dev);
     }
 
     public function curlResponseHeaderCallback($ch, $headerLine)
@@ -403,6 +410,7 @@ trait FindDateTrait
         $fourthResult = $this->continue_action_info($cookie, $link);
         if (!$fourthResult) {
             var_dump("continue_action_info error");
+            $this->send_message_dev_bot("continue_action_info error");
             return false;
         }
 
@@ -410,6 +418,7 @@ trait FindDateTrait
         $fifthResult = $this->appointment_page_info($fourthResult['cookie'], $main_link);
         if (!$fifthResult) {
             var_dump("appointment_page_info error");
+            $this->send_message_dev_bot("appointment_page_info error");
             return false;
         }
 
@@ -417,6 +426,7 @@ trait FindDateTrait
         $sixthResult = $this->free_days($fifthResult['cookie'], $main_link, $actual_country_id);
         if (!$sixthResult) {
             var_dump("free_days error");
+            $this->send_message_dev_bot("free_days error");
             return false;
         }
 
@@ -473,7 +483,7 @@ trait FindDateTrait
 
     private function get_first_account()
     {
-        return Account::whereRaw("next_start_time is NULL or next_start_time<now()")->first();
+        return Account::whereRaw("next_start_time is NULL or next_start_time < '".date('Y-m-d H:i:s')."'")->first();
     }
 
     private function set_active_account($account)
@@ -486,12 +496,12 @@ trait FindDateTrait
         $account->save();
     }
 
-    private function change_active_account($account, $next_time=null)
+    private function change_active_account($account, $next_time = null)
     {
-        if(is_null($next_time)){
+        if (is_null($next_time)) {
             $accounts_count = Account::where("id", ">", "-1")->count();
             $session_time = StaticModel::where("key", "Session time")->first()->value;
-            $blocked_account_duration = ($accounts_count-1)*$session_time;
+            $blocked_account_duration = ($accounts_count - 1) * $session_time;
             $next_time = strtotime("+$blocked_account_duration minutes");
         }
 
@@ -499,7 +509,7 @@ trait FindDateTrait
 
         $account->active_now = false;
         $account->save();
-        $next_account = Account::whereRaw("next_start_time is NULL OR next_start_time<now() AND id>$account->id")->first();
+        $next_account = Account::whereRaw("next_start_time is NULL OR next_start_time < '".date('Y-m-d H:i:s')."' AND id>$account->id")->first();
 
         if (!$next_account) {
             $next_account = $this->get_first_account();
@@ -518,34 +528,40 @@ trait FindDateTrait
         return $prev_date;
     }
 
-    public function action_aisAuth($account)
+    public function action_aisAuth($account, $statistic)
     {
         $firstResult = $this->sign_up_form_info();
         if (!$firstResult) {
             var_dump("sign_up_form_info error");
+            $this->send_message_dev_bot("sign_up_form_info error. Email: $account->email");
             return "Problem with accessing the site (make sure the site is working). User: $account->email";
         }
 
         $secondResult = $this->sign_up($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
         if (!$secondResult) {
             var_dump("sign_up error");
+            $this->send_message_dev_bot("sign_up error. Email: $account->email");
             return "Problem with accessing the account (make sure that the login and password match). User: $account->email";
         }
 
         $thirdResult = $this->account_page_info($secondResult['cookie']);
         if (!$thirdResult) {
             var_dump("account_page_info error");
+            $this->send_message_dev_bot("account_page_info error. Email: $account->email");
             return "Problem with accessing the site (make sure the site is working). User: $account->email";
         }
 
+        $type="paid";
         if ($thirdResult['paid']) {
             var_dump("paid");
             $finded_date = $this->paid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
         } else {
             $finded_date = $this->unpaid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
-            if($finded_date == "banned"){
+            $type="unpaid";
+            if ($finded_date == "banned") {
                 var_dump("user unpaid hasn't any dates");
-                $finded_date=false;
+                $this->send_message_dev_bot("user unpaid hasn't any dates. Email: $account->email");
+                //$finded_date = false;
             }
         }
 
@@ -554,7 +570,14 @@ trait FindDateTrait
         if ($finded_date == "banned") {
             var_dump("banned");
             //$this->change_active_account($account);
-            return "There is an error with user $account->email!";
+            $hours = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+            if($type=="unpaid"){
+                $this->send_message_bot("For unpaid user $account->email no data available");
+                return "For user $account->email no data available - 2nd time. User will wait for $hours hours!";
+            }else{
+                $this->send_message_bot("Paid user $account->email is blocked");
+                return "User $account->email is blocked - 2nd time. User will wait for $hours hours!";
+            }
         }
 
         if (strtotime($account->date) > strtotime($finded_date)) {
@@ -569,7 +592,7 @@ trait FindDateTrait
 
     public function main($account = null)
     {
-        if(is_null($account)) {
+        if (is_null($account)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) {
                 $account = $this->get_first_account();
@@ -582,34 +605,56 @@ trait FindDateTrait
 
         if (!$account->fetching_now) {
             $account->fetching_now = true;
-            $account->save();
-            $res = $this->action_aisAuth($account);
-            $account->fetching_now = false;
-            $account->save();
+
+            if (is_null($account->time_prev_reset_request_count)) {
+                $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+            }
 
             $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
-            if($res){
-                if(str_contains($res, "Problem with accessing the")){
+            $account->save();
+            $res = $this->action_aisAuth($account, $statistic);
+            $account->fetching_now = false;
+
+            if ($res) {
+                if (str_contains($res, "Problem with accessing the")) {
                     $this->change_active_account($account);
-                    $statistic->count_blocked = $statistic->count_blocked+1;
-                    if($statistic->count_blocked>=10||$statistic->count_blocked>=Account::where("id", ">", "-1")->count()){
+                    $statistic->count_blocked = $statistic->count_blocked + 1;
+                    if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                         $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                         $this->send_message_bot("It looks like the site is down, if not please report the error to the developer");
                     }
-                }else{
-                    if(!str_contains($res, "is an error with")) {
+                } else {
+                    if (!str_contains($res, "User will wait for")) {
                         $statistic->count_blocked = 0;
-                    }else{
+                        $account->count_blocked = 0;
+                    } else {
                         $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-                        $this->change_active_account($account, strtotime("+$block_time hour"));
+                        $account->count_blocked++;
+
+                        if ($account->count_blocked >= 2) {
+                            $this->change_active_account($account, strtotime("+$block_time hour"));
+                        }else{
+                            $this->suspicion_ban = true;
+                        }
                     }
                 }
-                if(!$this->suspicion_ban){
+                if (!$this->suspicion_ban) {
                     $this->send_message_bot($res);
                 }
-            }else{
+            } else {
+                $account->count_blocked = 0;
                 $statistic->count_blocked = 0;
             }
+
+            $account->count_requests++;
+
+            if (!$res && $account->count_requests >= 20) {
+                $block_time = random_int(1, 3);
+                $this->send_message_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
+                $this->change_active_account($account, strtotime("+$block_time hour"));
+            }
+
+            $account->save();
             $statistic->save();
         }
 

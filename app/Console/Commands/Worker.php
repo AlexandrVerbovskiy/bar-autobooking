@@ -35,6 +35,8 @@ class Worker extends Command
         $seconds = intval($this->argument('seconds'));
         if ($seconds > 0) sleep($seconds);
 
+        Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 1 HOUR) < '".date('Y-m-d H:i:s')."'")->update(['count_requests' =>0, 'time_prev_reset_request_count'=>null]);
+
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 
         if ($statistic->unblocked_time > date('Y-m-d H:i:s')) {
