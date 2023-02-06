@@ -572,8 +572,8 @@ trait FindDateTrait
             //$this->change_active_account($account);
             $hours = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
             if($type=="unpaid"){
-                $this->send_message_bot("For unpaid user $account->email no data available");
-                return "For user $account->email no data available - 2nd time. User will wait for $hours hours!";
+                $this->send_message_bot("For unpaid user $account->email no dates available");
+                return "For user $account->email no dates available - 2nd time. User will wait for $hours hours!";
             }else{
                 $this->send_message_bot("Paid user $account->email is blocked");
                 return "User $account->email is blocked - 2nd time. User will wait for $hours hours!";
