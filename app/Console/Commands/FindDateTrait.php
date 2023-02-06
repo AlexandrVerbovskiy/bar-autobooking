@@ -648,7 +648,7 @@ trait FindDateTrait
 
             $account->count_requests++;
 
-            if (!$res && $account->count_requests >= 20) {
+            if (!$res && $account->count_requests >= 11) {
                 $block_time = random_int(1, 3);
                 $this->send_message_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $this->change_active_account($account, strtotime("+$block_time hour"));
