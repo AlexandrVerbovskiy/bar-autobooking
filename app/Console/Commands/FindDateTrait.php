@@ -35,15 +35,15 @@ trait FindDateTrait
 
     private function send_message_bot($message)
     {
-        $chat_id_dev = "-877391707";
+        $chat_id_dev = "-1001716757706";
         $chat_id_main = '-1001530246231';
         $this->send_message_bot_base($message, $chat_id_dev);
-        $this->send_message_bot_base($message, $chat_id_main);
+        //$this->send_message_bot_base($message, $chat_id_main);
     }
 
     private function send_message_dev_bot($message)
     {
-        $chat_id_dev = "-877391707";
+        $chat_id_dev = "-1001716757706";
         $this->send_message_bot_base($message, $chat_id_dev);
     }
 
@@ -654,9 +654,8 @@ trait FindDateTrait
 
             var_dump('res', $account->count_requests);
 
-            if (!$res && $account->count_requests >= 2) {
-                //$block_time = random_int(1, 3);
-                $block_time = 3;
+            if (!$res && $account->count_requests >= intval(StaticModel::where("key", "Max count requests")->first()->value)) {
+                $block_time = random_int(1, 3);
                 $this->send_message_dev_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $this->change_active_account($account, strtotime("+$block_time hour"));
             }

@@ -23,8 +23,9 @@ return new class extends Migration {
         // Insert some stuff
         DB::table('static')->insert(
             [
-                [ 'key' => 'Timeout for a blocked account', 'value' => '5'],
-                [ 'key' => 'Session time', 'value' => '10']
+                ['key' => 'Timeout for a blocked account', 'value' => '5'],
+                ['key' => 'Session time', 'value' => '10'],
+                ['key' => 'Max count requests', 'value' => '2']
             ]
         );
     }

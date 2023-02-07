@@ -49,14 +49,16 @@ class Worker extends Command
             if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                 Account::where("id", ">", "-1")->update(['next_start_time' => null, 'start_activity' => null, 'finish_activity' => null]);
                 $account = Account::inRandomOrder()->first();
-                $this->send_message_dev_bot("Banned site logic(first rnd account). Email: $account->email");
+
             }
         }
 
         //$account = Account::where("id", "2")->first();
 
-        //$updates = Telegram::getUpdates();
-        //dd($updates);
+       /* $this->send_message_dev_bot("Test");
+        $updates = Telegram::getUpdates();
+        dd($updates);
+        die;*/
 
         $this->main($account);
 
