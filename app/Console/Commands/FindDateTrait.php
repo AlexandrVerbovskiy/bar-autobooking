@@ -573,10 +573,10 @@ trait FindDateTrait
             //$this->change_active_account($account);
             $hours = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
             if($type=="unpaid"){
-                $this->send_message_bot("For unpaid user $account->email no dates available");
+                $this->send_message_dev_bot("For unpaid user $account->email no dates available");
                 return "For user $account->email no dates available - 2nd time. User will wait for $hours hours!";
             }else{
-                $this->send_message_bot("Paid user $account->email is blocked");
+                $this->send_message_dev_bot("Paid user $account->email is blocked");
                 return "User $account->email is blocked - 2nd time. User will wait for $hours hours!";
             }
         }
@@ -622,12 +622,14 @@ trait FindDateTrait
                     $statistic->count_blocked = $statistic->count_blocked + 1;
                     if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                         $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
-                        $this->send_message_bot("It looks like the site is down, if not please report the error to the developer");
+                        $this->send_message_dev_bot("It looks like the site is down, if not please report the error to the developer");
                     }
                 } else {
                     if (!str_contains($res, "User will wait for")) {
                         $statistic->count_blocked = 0;
                         $account->count_blocked = 0;
+
+                        $this->send_message_bot($res);
                     } else {
                         $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
                         $account->count_blocked++;
@@ -637,10 +639,11 @@ trait FindDateTrait
                         }else{
                             $this->suspicion_ban = true;
                         }
+
                     }
                 }
                 if (!$this->suspicion_ban) {
-                    $this->send_message_bot($res);
+                    $this->send_message_dev_bot($res);
                 }
             } else {
                 $account->count_blocked = 0;
@@ -651,10 +654,10 @@ trait FindDateTrait
 
             var_dump('res', $account->count_requests);
 
-            if (!$res && $account->count_requests >= 2) {
+            if (!$res && $account->count_requests >= 10) {
                 //$block_time = random_int(1, 3);
-                $block_time = 1;
-                $this->send_message_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
+                $block_time = 2;
+                $this->send_message_dev_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $this->change_active_account($account, strtotime("+$block_time hour"));
             }
 
