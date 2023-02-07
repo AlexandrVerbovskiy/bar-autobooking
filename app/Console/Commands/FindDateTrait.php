@@ -38,7 +38,7 @@ trait FindDateTrait
         $chat_id_dev = "-877391707";
         $chat_id_main = '-1001530246231';
         $this->send_message_bot_base($message, $chat_id_dev);
-        //$this->send_message_bot_base($message, $chat_id_main);
+        $this->send_message_bot_base($message, $chat_id_main);
     }
 
     private function send_message_dev_bot($message)
