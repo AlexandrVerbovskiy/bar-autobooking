@@ -491,7 +491,6 @@ trait FindDateTrait
         $session_time = StaticModel::where("key", "Session time")->first()->value;
         $account->active_now = true;
         $account->start_activity = date("Y-m-d H:i:s");
-        //$account->finish_activity = date('Y-m-d H:i:s', strtotime("+$session_time minutes"));
         $account->finish_activity = date('Y-m-d H:i:s', strtotime("+$session_time minutes"));
         $account->save();
     }
@@ -517,6 +516,7 @@ trait FindDateTrait
             if (!$next_account) return false;
         }
 
+        $this->send_message_dev_bot("User changed from $account->email to $next_account->email");
         $this->set_active_account($next_account);
     }
 
@@ -656,7 +656,7 @@ trait FindDateTrait
 
             if (!$res && $account->count_requests >= 2) {
                 //$block_time = random_int(1, 3);
-                $block_time = 2;
+                $block_time = 3;
                 $this->send_message_dev_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $this->change_active_account($account, strtotime("+$block_time hour"));
             }
