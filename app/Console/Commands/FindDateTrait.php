@@ -483,7 +483,7 @@ trait FindDateTrait
 
     private function get_first_account()
     {
-        return Account::whereRaw("next_start_time is NULL or next_start_time < '".date('Y-m-d H:i:s')."'")->first();
+        return Account::whereRaw("next_start_time is NULL or next_start_time < now()")->first();
     }
 
     private function set_active_account($account)
@@ -506,10 +506,11 @@ trait FindDateTrait
         }
 
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
+        var_dump( date('Y-m-d H:i:s', $next_time));
 
         $account->active_now = false;
         $account->save();
-        $next_account = Account::whereRaw("next_start_time is NULL OR next_start_time < '".date('Y-m-d H:i:s')."' AND id>$account->id")->first();
+        $next_account = Account::whereRaw("next_start_time is NULL OR next_start_time < now() AND id>$account->id")->first();
 
         if (!$next_account) {
             $next_account = $this->get_first_account();
@@ -648,8 +649,11 @@ trait FindDateTrait
 
             $account->count_requests++;
 
-            if (!$res && $account->count_requests >= 11) {
-                $block_time = random_int(1, 3);
+            var_dump('res', $account->count_requests);
+
+            if (!$res && $account->count_requests >= 2) {
+                //$block_time = random_int(1, 3);
+                $block_time = 1;
                 $this->send_message_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $this->change_active_account($account, strtotime("+$block_time hour"));
             }
