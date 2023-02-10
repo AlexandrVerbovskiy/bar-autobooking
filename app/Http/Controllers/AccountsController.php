@@ -11,7 +11,7 @@ class AccountsController
 {
     public function all()
     {
-        if(!auth()->check())
+        if (!auth()->check())
             return redirect()->to('/login');
         $accounts = Account::all();
         return view('accounts', compact('accounts'));
@@ -19,7 +19,7 @@ class AccountsController
 
     public function save(Request $request)
     {
-        if(!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
+        if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
         $data = json_decode($request->getContent(), true);
         try {
@@ -34,6 +34,7 @@ class AccountsController
             $account->email = $data['email'];
             $account->password = $data['password'];
             $account->date = $data['date'];
+            $account->finded_date = $data['date'];
             $account->save();
 
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $account]);
@@ -46,22 +47,23 @@ class AccountsController
     public function rewriteAll(Request $request)
     {
 
-        if(!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
+        if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
         $accounts = json_decode($request->getContent(), true);
+
         try {
             Account::truncate();
             Account::insert($accounts);
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => Account::all()]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());
-            return json_encode(["error" => true, "message" => "Something went wrong"]);
+            return json_encode(["error" => true, "message" => $e->getMessage()]);
         }
     }
 
     public function delete(Request $request)
     {
-        if(!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
 
         $data = json_decode($request->getContent(), true);
 

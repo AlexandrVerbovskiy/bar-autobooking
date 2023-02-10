@@ -1,0 +1,1 @@
+SQLSTATE[HY000]: General error: 1364 Field 'finded_date' doesn't have a default value (SQL: insert into `accounts` (`date`, `email`, `password`) values (2024-06-26, thilaelkariv@gmail.com, 327863064), (2024-06-26, meirnc1407@gmail.com, 328488119), (2024-06-26, orenzisso@gmail.com, 214850760), (2024-06-26, tamarunger111@gmail.com, Aa123456!))

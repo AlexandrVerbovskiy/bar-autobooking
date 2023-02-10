@@ -419,12 +419,10 @@ trait FindDateTrait
 
         $response = curl_exec($curl);
 
-        var_dump($response);
-
         curl_close($curl);
     }
 
-    public function paid_users_algorithm($cookie, $link)
+    public function paid_users_algorithm($cookie, $link, $account)
     {
         $fourthResult = $this->continue_action_info($cookie, $link);
         if (!$fourthResult) {
@@ -449,8 +447,6 @@ trait FindDateTrait
             return false;
         }
 
-        var_dump($sixthResult['days']);
-
         $finded = $this->find_first_free_day($sixthResult['cookie'], $main_link, $actual_country_id, $sixthResult['days'], $fifthResult['token']);
         if (!$finded) {
             var_dump("hasn't any");
@@ -474,13 +470,10 @@ trait FindDateTrait
             var_dump($new_url);
 
             $finded_date = $finded['day'] . " " . $lower_time;
-            var_dump("Cookies: " . $finded['cookie']);
-            var_dump("Link: " . $this->site_link . $new_url);
-            var_dump("Day: " . $finded['day']);
-            var_dump("Time: " . $lower_time);
-            var_dump("Country: " . $actual_country_id);
-            var_dump("Token: " . $fifthResult['token']);
-            $this->save_new_date($finded['cookie'], $this->site_link . $new_url, $finded['day'], $lower_time, $actual_country_id, $fifthResult['token']);
+
+            if (!$account->booked) {
+                $this->save_new_date($finded['cookie'], $this->site_link . $new_url, $finded['day'], $lower_time, $actual_country_id, $fifthResult['token']);
+            }
 
             return $finded_date;
 
@@ -553,8 +546,8 @@ trait FindDateTrait
     public function on_find_new_date($account, $date)
     {
         var_dump("ok");
-        $prev_date = $account->date;
-        $account->date = $date;
+        $prev_date = $account->finded_date;
+        $account->finded_date = $date;
         $account->save();
         return $prev_date;
     }
@@ -585,7 +578,7 @@ trait FindDateTrait
         $type = "paid";
         if ($thirdResult['paid']) {
             var_dump("paid");
-            $finded_date = $this->paid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
+            $finded_date = $this->paid_users_algorithm($thirdResult['cookie'], $thirdResult['link'], $account);
         } else {
             $finded_date = $this->unpaid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
             $type = "unpaid";
@@ -596,27 +589,38 @@ trait FindDateTrait
             }
         }
 
-        if (!$finded_date) return false;
+
+        if (!$finded_date || (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date)))) return false;
 
         if ($finded_date == "banned") {
             var_dump("banned");
             //$this->change_active_account($account);
             $hours = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-            if($type=="unpaid"){
+            if ($type == "unpaid") {
                 $this->send_message_dev_bot("For unpaid user $account->email no dates available");
                 return "For user $account->email no dates available - 2nd time. User will wait for $hours hours!";
-            }else{
+            } else {
                 $this->send_message_dev_bot("Paid user $account->email is blocked");
                 return "User $account->email is blocked - 2nd time. User will wait for $hours hours!";
             }
         }
 
+
+
         if (strtotime($account->date) > strtotime($finded_date)) {
             $date = $this->on_find_new_date($account, $finded_date);
-            if($type=="unpaid"){
-                return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date";
-            }else{
-                return "For user \"$account->email\" the date has been changed from \"$date\" to \"$finded_date\"";
+            if ($type == "unpaid") {
+                if(!is_null($date)){
+                    return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date. Date: $account->date";
+                }else{
+                    return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Date: $account->date";
+                }
+            } else {
+                if(!is_null($date)) {
+                    return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date. Date: $account->date";
+                }else {
+                    return "For user \"$account->email\" the date has been changed to \"$finded_date\". Date: $account->date";
+                }
             }
         } else {
             var_dump($account->date, $finded_date);
@@ -662,7 +666,6 @@ trait FindDateTrait
                     if (!str_contains($res, "User will wait for")) {
                         $statistic->count_blocked = 0;
                         $account->count_blocked = 0;
-
                         $this->send_message_bot($res);
                     } else {
                         $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
@@ -732,9 +735,6 @@ trait FindDateTrait
         ));
 
         $response = curl_exec($curl);
-        var_dump($response);
-        var_dump($this->curlHeaders);
-
         curl_close($curl);
     }
 
@@ -766,9 +766,6 @@ trait FindDateTrait
         ));
 
         $response = curl_exec($curl);
-        var_dump($response);
-        var_dump($this->curlHeaders);
-
         curl_close($curl);
     }
 
@@ -813,10 +810,7 @@ trait FindDateTrait
         ));
 
         $response = curl_exec($curl);
-
         curl_close($curl);
-
-        var_dump($response);
 
     }
 }

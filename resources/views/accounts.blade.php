@@ -24,6 +24,7 @@
                     <th>Email</th>
                     <th>Password</th>
                     <th>Date</th>
+                    <th>Finded date</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -31,7 +32,7 @@
                 <tbody>
                 @foreach ($accounts as $account)
                     <script>console.log(<?=json_encode($account)?>)</script>
-                    @include('layouts.account_row', ['end'=>$account['finish_activity'], 'start'=>$account['start_activity'], 'id' => $account['id'],'active'=>$account['active_now'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
+                    @include('layouts.account_row', ['finded_date'=>$account['finded_date'],'end'=>$account['finish_activity'], 'start'=>$account['start_activity'], 'id' => $account['id'],'active'=>$account['active_now'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
                 @endforeach
                 </tbody>
             </table>
@@ -50,6 +51,7 @@
              <td>${data['password']}</td>
              <td>${data['date']}</td>
              <td style="color: ${data['active_now']==1?'lightgreen':'lightcoral'}">${data['start_activity']||""} - ${data['finish_activity']||""}</td>
+            <td>${data['finded_date']}</td>
 `;
 
         const actionTd = document.createElement("TD");
