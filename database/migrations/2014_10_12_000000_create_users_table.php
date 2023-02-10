@@ -22,6 +22,14 @@ return new class extends Migration
             $table->rememberToken();
             $table->timestamps();
         });
+
+        DB::table('users')->insert(
+            array(
+                'name'=>'admin',
+                'email' => 'admin@gmail.com',
+                'password' => bcrypt('qwer1234')
+            )
+        );
     }
 
     /**
