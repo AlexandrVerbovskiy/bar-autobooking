@@ -613,7 +613,11 @@ trait FindDateTrait
 
         if (strtotime($account->date) > strtotime($finded_date)) {
             $date = $this->on_find_new_date($account, $finded_date);
-            return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date";
+            if($type=="unpaid"){
+                return "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date";
+            }else{
+                return "For user \"$account->email\" the date has been changed from \"$date\" to \"$finded_date\"";
+            }
         } else {
             var_dump($account->date, $finded_date);
             var_dump("doen't need to update");
