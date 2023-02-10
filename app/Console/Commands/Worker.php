@@ -32,7 +32,7 @@ class Worker extends Command
      */
     public function handle()
     {
-        /*$seconds = intval($this->argument('seconds'));
+        $seconds = intval($this->argument('seconds'));
         if ($seconds > 0) sleep($seconds);
 
         Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 2 HOUR) < now()")->update(['count_requests' =>0, 'time_prev_reset_request_count'=>null]);
@@ -60,19 +60,7 @@ class Worker extends Command
         dd($updates);
         die;*/
 
-        /*$this->main($account);*/
-
-        $account = (object)['email'=>'tamarunger111@gmail.com', 'password'=>'Aa123456!'];
-
-        $finded_date = $this->action_aisAuth($account, null);
-        var_dump($finded_date);
-
-        $a=2;
-        $b=3;
-
-        //$this->getDays();
-        //$this->getFirstDayFreeTimes();
-        //$this->saveDate();
+        $this->main($account);
 
         return Command::SUCCESS;
     }
