@@ -67,6 +67,8 @@ class Worker extends Command
         $finded_date = $this->action_aisAuth($account, null);
         var_dump($finded_date);
 
+        $a=2;
+
         //$this->getDays();
         //$this->getFirstDayFreeTimes();
         //$this->saveDate();
