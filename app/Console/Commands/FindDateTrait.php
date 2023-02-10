@@ -12,7 +12,6 @@ trait FindDateTrait
     public $cutlToken = "";
     public $site_link = "https://ais.usvisa-info.com";
     public $suspicion_ban = false;
-    public $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
 
     private function send_message_bot_base($message, $chat_id)
     {
@@ -100,15 +99,12 @@ trait FindDateTrait
         return $res;
     }
 
-    private function curl_get($url, $cookie = null, $token = null)
+    private function curl_get($url, $cookie = null)
     {
         $headers = [];
-        $headers[] = $this->userAgent;
+        $headers[] = "User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
 
         if (isset($cookie)) $headers[] = "Cookie: $cookie";
-        if (isset($token)) $headers[] = "X-CSRF-Token: $token";
-
-        var_dump($url . ": " . $token);
 
         $curl = curl_init();
         $this->curlHeaders = [];
@@ -168,7 +164,7 @@ trait FindDateTrait
                 "Cookie: $cookie",
                 'x-csrf-token: ' . $token,
                 'Connection: keep-alive',
-                $this->userAgent
+                'User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36',
             )
         ));
 
@@ -327,27 +323,26 @@ trait FindDateTrait
         return false;
     }
 
-    public function free_days($cookie, $parent_link, $id, $token)
+    public function free_days($cookie, $parent_link, $id)
     {
         $url = $this->site_link . $parent_link . '/days/' . $id . '.json?appointments[expedite]=false';
-        $response = $this->curl_get($url, $cookie, $token);
+        $response = $this->curl_get($url, $cookie);
         $days = json_decode($response);
         if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "days" => $days];
         return false;
     }
 
-    public function free_day_free_times($cookie, $parent_link, $id, $day, $token)
+    public function free_day_free_times($cookie, $parent_link, $id, $day)
     {
         $url = $this->site_link . $parent_link . '/times/' . $id . '.json?date=' . $day . '&appointments[expedite]=false';
         var_dump($url);
-        $response = $this->curl_get($url, $cookie, $token);
-
+        $response = $this->curl_get($url, $cookie);
         $times = json_decode($response);
         if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "times" => $times];
         return false;
     }
 
-    public function find_first_free_day($cookie, $link, $country_id, $days, $token)
+    public function find_first_free_day($cookie, $link, $country_id, $days)
     {
         $i = 0;
         while (count($days) > 0) {
@@ -361,12 +356,11 @@ trait FindDateTrait
                 }
             }
 
-            $times_result = $this->free_day_free_times($cookie, $link, $country_id, date('Y-m-d', $res_day), $token);
+            $times_result = $this->free_day_free_times($cookie, $link, $country_id, date('Y-m-d', $res_day));
             $cookie = $times_result["cookie"];
             $free_times = $times_result["times"]->available_times;
 
             if (count($free_times) > 0) {
-                var_dump(date('Y-m-d', $res_day) . ": " . $cookie);
                 return ['day' => date('Y-m-d', $res_day), 'times' => $free_times, 'cookie' => $cookie];
             } else {
                 $days = array_flip($days);
@@ -384,19 +378,8 @@ trait FindDateTrait
         $curl = curl_init();
         $this->curlHeaders = [];
 
-        $data = array(
-            "utf8" => "%E2%9C%93",
-            "authenticity_token" => $token,
-            "confirmed_limit_message" => "1",
-            "use_consulate_appointment_capacity" => "true",
-            "appointments[consulate_appointment][facility_id]" => $country_id,
-            "appointments[consulate_appointment][date]" => $date,
-            "appointments[consulate_appointment][time]" => $time
-        );
-
-
         curl_setopt_array($curl, array(
-            CURLOPT_URL => $link,
+            CURLOPT_URL => $this->site_link . $link,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
@@ -404,22 +387,20 @@ trait FindDateTrait
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_POSTFIELDS => http_build_query($data),
+            CURLOPT_POSTFIELDS => "utf8=%E2%9C%93&authenticity_token=$token&confirmed_limit_message=1&use_consulate_appointment_capacity=true&appointments%5Bconsulate_appointment%5D%5Bfacility_id%5D=$country_id&appointments%5Bconsulate_appointment%5D%5Bdate%5D=$date&appointments%5Bconsulate_appointment%5D%5Btime%5D=$time",
             CURLOPT_HTTPHEADER => array(
                 'Content-Type: application/x-www-form-urlencoded; charset=UTF-8',
             ),
             CURLOPT_HEADER => 1,
             CURLOPT_HTTPHEADER => array(
-                "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9",
-                "Content-Type: application/x-www-form-urlencoded",
-                "Cookie: $cookie;",
-                $this->userAgent
+                "Cookie: $cookie",
+                'x-csrf-token: ' . $token,
+                'Connection: keep-alive',
+                'User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36',
             )
         ));
 
         $response = curl_exec($curl);
-
-        var_dump($response);
 
         curl_close($curl);
     }
@@ -442,16 +423,15 @@ trait FindDateTrait
         }
 
         $actual_country_id = $fifthResult['country_id'];
-        $sixthResult = $this->free_days($fifthResult['cookie'], $main_link, $actual_country_id, $fifthResult['token']);
+        $sixthResult = $this->free_days($fifthResult['cookie'], $main_link, $actual_country_id);
         if (!$sixthResult) {
             var_dump("free_days error");
             $this->send_message_dev_bot("free_days error");
             return false;
         }
 
-        var_dump($sixthResult['days']);
+        $finded = $this->find_first_free_day($fifthResult['cookie'], $main_link, $actual_country_id, $sixthResult['days']);
 
-        $finded = $this->find_first_free_day($sixthResult['cookie'], $main_link, $actual_country_id, $sixthResult['days'], $fifthResult['token']);
         if (!$finded) {
             var_dump("hasn't any");
             return "banned";
@@ -470,17 +450,7 @@ trait FindDateTrait
                 }
             }
 
-            $new_url = explode('/times', $main_link)[0];
-            var_dump($new_url);
-
             $finded_date = $finded['day'] . " " . $lower_time;
-            var_dump("Cookies: " . $finded['cookie']);
-            var_dump("Link: " . $this->site_link . $new_url);
-            var_dump("Day: " . $finded['day']);
-            var_dump("Time: " . $lower_time);
-            var_dump("Country: " . $actual_country_id);
-            var_dump("Token: " . $fifthResult['token']);
-            $this->save_new_date($finded['cookie'], $this->site_link . $new_url, $finded['day'], $lower_time, $actual_country_id, $fifthResult['token']);
 
             return $finded_date;
 
@@ -535,7 +505,7 @@ trait FindDateTrait
         }
 
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
-        var_dump(date('Y-m-d H:i:s', $next_time));
+        var_dump( date('Y-m-d H:i:s', $next_time));
 
         $account->active_now = false;
         $account->save();
@@ -582,13 +552,13 @@ trait FindDateTrait
             return "Problem with accessing the site (make sure the site is working). User: $account->email";
         }
 
-        $type = "paid";
+        $type="paid";
         if ($thirdResult['paid']) {
             var_dump("paid");
             $finded_date = $this->paid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
         } else {
             $finded_date = $this->unpaid_users_algorithm($thirdResult['cookie'], $thirdResult['link']);
-            $type = "unpaid";
+            $type="unpaid";
             if ($finded_date == "banned") {
                 var_dump("user unpaid hasn't any dates");
                 $this->send_message_dev_bot("user unpaid hasn't any dates. Email: $account->email");
@@ -598,7 +568,7 @@ trait FindDateTrait
 
         if (!$finded_date) return false;
 
-        /*if ($finded_date == "banned") {
+        if ($finded_date == "banned") {
             var_dump("banned");
             //$this->change_active_account($account);
             $hours = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
@@ -617,7 +587,7 @@ trait FindDateTrait
         } else {
             var_dump($account->date, $finded_date);
             var_dump("doen't need to update");
-        }*/
+        }
         return false;
     }
 
@@ -666,7 +636,7 @@ trait FindDateTrait
 
                         if ($account->count_blocked >= 2) {
                             $this->change_active_account($account, strtotime("+$block_time hour"));
-                        } else {
+                        }else{
                             $this->suspicion_ban = true;
                         }
 
@@ -698,121 +668,5 @@ trait FindDateTrait
             $this->change_active_account($account);
         }
         return true;
-    }
-
-
-    public function getDays()
-    {
-        $link = 'https://ais.usvisa-info.com/en-il/niv/schedule/44830081/appointment/days/96.json?appointments[expedite]=false';
-
-        $headers = array(
-            'Accept: application/json, text/javascript, */*; q=0.01',
-            'Connection: keep-alive',
-            'X-CSRF-Token: kD86dqQrSo6rylluVJ+2MUe/7/SfCe3kl0HV0164a5rfse1NhxkAsBqGABNY1eilujsLARHPTf61u/pX4QHIBA==',
-            'Cookie: _yatri_session=clJHQnE1dFYzbW9SZVRHTXdNNEFGZXBNcmk4Yk9XOHM2MFRCMXJOYjExRHQwd3BSVkRjWllTdm9EWGhTU0IzczZOT3FsWkQwM3k3ZHVKSjNrY1VJV0plZndqcUE1R0Q1Y2xGdFlEd1Q1eUF4T1FHc2FzTEcxcjdtSFBSSmdUN2FNS0wyeld1a2xIQmxITHF2YlBqejViOU1CeS9oQTF6dEJHNWlmbVpwWVJxRkRTU3c2WmI0WnY5TVdnR0lkK2d4TW1XTUZZNUd3ZEdjQUpQMldDWCtiVEFGeFFjZHFuQVoxa0g4SWZTOHNBTmFEdURMNElCelNyemp3QnBnTWNSdFByZm5HQW9OcXVPb1g3WHg2d0FZV2JGSmE0dFJURXpYOS94N0N5Ym5sV3ZRaGtrYnE0UmFMRkl2ZDBremhLNUxGbjFGL1ZpeE4vcTdwd2tPRVArLzdjWnlING5GR2k2UVg1SkZraFV6RTRsZ3I3WVJMYm9qS21SWE5uUjJBazJrQ3FsdXpDZ0U4dFdRRXBIaUlJd1ZSVzc3NHpSYjNDdmlTMllQUFpvRkNqUElCc2JUQ0w1VXJsRytYa2xkZmNXd0p4Qk9Eeks3Q2I2dUhjM0tFZGZ2ZVV3WldDMitsNjROQ0lZWW9FcWhldmdlcGpFUm5kNVptU0EyVjJ5S294NjVCelVOUSt5NXd5eXZjK1d2TkM2a1JIanRDdC90VWJkNVgveE1oZ1NTaWRDazQzbElSSERsQWxQcGJJVVNDWmcrMmMzWnAyTnA0OTdDamU2WkNtNnhHamxVclNGRFdiRmp2OC9vMmtzUXhhc1BXWGljMXgzeGt0b3BHaG1TNU9kYWJ4SnZPMnNyakpkMXp3SkRhdnZCMjZKbDRDTWVOOE9wbkx0UndpZDFZZXh0K3JzLzh1OTdscHpVeUgvOGxmK2EtLTRxV0N1cGQ0dG9zc3RBSVBNQ252ZlE9PQ%3D%3D--dc7fc056af0bdc5d261bc0bc617c9eb021037147',
-            $this->userAgent
-        );
-        $curl = curl_init();
-        $this->curlHeaders = [];
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => $link,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HEADERFUNCTION => array($this, "curlResponseHeaderCallback"),
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'GET',
-            CURLOPT_HTTPHEADER => $headers
-        ));
-
-        $response = curl_exec($curl);
-        var_dump($response);
-        var_dump($this->curlHeaders);
-
-        curl_close($curl);
-    }
-
-    public function getFirstDayFreeTimes()
-    {
-
-        $link = 'https://ais.usvisa-info.com/en-il/niv/schedule/44830081/appointment/times/96.json?date=2023-09-05&appointments[expedite]=false';
-
-        $headers = array(
-            'Accept: application/json, text/javascript, */*; q=0.01',
-            'Connection: keep-alive',
-            'X-CSRF-Token: +RO9givp9d8/0RLz6mn7dsVxFs7RIECp2orZNgQ3e7J47jRyOf0JPi2W8Uo8ILgHjQwnEAkuEehtSBlvwyqcAQ==',
-            'Cookie: _yatri_session=aTRmSUoxZFhwN056NWxKam5sMVNNZnJJdjQxRTR3czIxV2QwSHo3N2ppczFMMmV3NXRlcmVTSGsvdXhsYmdOZmFRQVk4a2kwc2RHcDMzZEMvaWVBWHA2dWdRL1l1bzVadGM2ZnREMjVzZmFjS0wzRnRxS1Q0RU1TdVd0RlpVNWtlVVBGczJ2L3lmSXVEN0JtYUoySTVFMEhBV2ZCRWNCazN6b01HT3RiRzZyUGpYVzdWSGV0VnZGT1g0b1Q4Vmh4cUprejZHUE9BaUZTT2ZORzFFczR3eG12aXhwakNlaDArcWFtamxZeVN4QVNYWW9IQUs5a252eUxhakM4U28wbjhmcnE4c1hQNXY1T2xvbHMrdmJMQmNIVmUrVnlWLzdFZDVOMFJaRW1Rd3FnMDFvVDhoMU42UVFFV0dOS3g5V2Q1a2xldW1DNjlGaThoSTFlVUoxNDNTZzh6NXQ2YzMzQ0pOcmVIOUpQdERkMUxwSjVwVDVhUGZxMmYrQ3NBbnM3ak1PQUhSUlV6bWVocVdpQUo0bHMwUVFiUVFLSEpubzh4c1orQWtna1dZS2xub2JuWTFNZHJlY3ZsT1pNb21XWHpHNFBOWU5tbW9EQmNNT3czNitkNGQ5aXdCZUxCMk9TKzJPZWRPZkx4Mnh4NDhkQ1RudWlLV05NNUdmNU0rT21KaHRXV09nWTVsNWVJSTRxZ0VPbk9oVFJwLy9UK2ZEWFdZUzBoTlJXSEROZ3REVEY0K3FXNzkxT3RQM0VWUzcyR1kzbkpLWExWTFcxK0JHby9MekNvOHRRNHBkZGQ5dmd2UnBwSHRxRTVIQ0V0a3ZOeFVlYXNTcHB3ZkxFZFVWREhpMTlGYlB3bm5vTUF3WFA5TjJtcjhQM1ZUWEIyc1VTYms2cVVpazNISldsYkFnc3V2WjlSOVRGbWkzeGd0MTctLW0zSGV1VjBzclJ6VkVNS2xkdisyUEE9PQ%3D%3D--028be78fdd1384811b23938af8a1f12b6805aaed',
-            $this->userAgent
-        );
-        $curl = curl_init();
-        $this->curlHeaders = [];
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => $link,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HEADERFUNCTION => array($this, "curlResponseHeaderCallback"),
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'GET',
-            CURLOPT_HTTPHEADER => $headers
-        ));
-
-        $response = curl_exec($curl);
-        var_dump($response);
-        var_dump($this->curlHeaders);
-
-        curl_close($curl);
-    }
-
-    public function saveDate()
-    {
-        var_dump("start");
-
-        $curl = curl_init();
-        $this->curlHeaders = [];
-
-        $headers = array(
-            "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9",
-            "Content-Type: application/x-www-form-urlencoded",
-            "Cookie: _yatri_session=ZkdNTy9aKzR4UVhrRzBuUkxaenUvNXhxYWVDMTk3M2JaVjlsWktIZlJlbG9GUER3Ni93SnFuYy9VVGV4TUFBWWlubk1uNDhoTUJEQy9TdU53WjNVYlIvT3Qrd2xrN1ROUFVlL2JtM1ZuWE0rVlF3clgxemtxb3JUVFEyVzZoUTJYSy9YYjIzWVJNU0dwVXEyUE9FclFKOUEwdFNJNitIdzFBci96VWs4cnNPelNkK0MySFQ0V1JzU3kxY0sxR1BGR2ZhN3ZFd0dEMDNYNFB3T211SjM3YTE1WFZLT1d0Y0Z1NDB0L3dnaTh3ZE1qeTl6V1RYQmFnSVM3c1JldHJzMkhLcitpQWxJTWJJTGRCMUk3SGtuQzFJTFJqUzlSdXV6U1F2RW00NDV6VFZaMTIweUZQODFreFJaT1ZSdWtESFl6SUhwbG0vTVAzdkk2N0JMa01MdmJsRlQ1SFYyS2xoVEF2OGc5bGhZU2pNSStKQzlqWXFEV2lZT1FndkNMV1NJZWpXaHphWVhvU0RSRTRaY0JKZ1pxd2hkSHRiRmZRZU54MWtDK1lSMVhkU1orZDdJcktZVTdlREcwZis1aFZpYXdhcCt1MXJTWkFUd0x4SzFMbGlXMTZsRFgwTVdrOHorSEhwK1RmMHc5QnZiYjJKTUt3VnFVd0JNYVpycU0xb2dVZ2ZTT3NqalRwNGt5bUE1ZCtjYytaZkxVaUlXMk9WUzhydWNaWi9JNUZQQ3Y3ZXB5TTNWd3JDT3dVeFNOS2pZeDExQzN2Q1d2Wmtjc0lRUFh0dU1GNnRCTXRHT1BORG9sTXQxTldweUVYb3lxdmZCMjlkMHlpSUIzWVFRcWtuNlFyUFVzNDVKR2FPWExWMFJUaEZEbGFFOU5Xcmx1QVlweFNtb2N2RmlOZVNSU2xJdnp0azhYYVZKLzNEMGVJaW4tLWErcW5ZVGYycWZpRFVKaW1pZVhPWUE9PQ%3D%3D--8244904868f1b3fc12ac11ea3eed9da38128ad9a",
-            $this->userAgent);
-        $data = array(
-            "utf8" => "%E2%9C%93",
-            "authenticity_token" => "+RO9givp9d8/0RLz6mn7dsVxFs7RIECp2orZNgQ3e7J47jRyOf0JPi2W8Uo8ILgHjQwnEAkuEehtSBlvwyqcAQ==",
-            "confirmed_limit_message" => "1",
-            "use_consulate_appointment_capacity" => "true",
-            "appointments[consulate_appointment][facility_id]" => "96",
-            "appointments[consulate_appointment][date]" => "2023-09-05",
-            "appointments[consulate_appointment][time]" => "07:00"
-        );
-
-
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => "https://ais.usvisa-info.com/en-il/niv/schedule/44830081/appointment",
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_POSTFIELDS => http_build_query($data),
-            CURLOPT_HTTPHEADER => array(
-                'Content-Type: application/x-www-form-urlencoded; charset=UTF-8',
-            ),
-            CURLOPT_HEADER => 1,
-            CURLOPT_HTTPHEADER => $headers
-        ));
-
-        $response = curl_exec($curl);
-
-        curl_close($curl);
-
-        var_dump($response);
-
     }
 }
