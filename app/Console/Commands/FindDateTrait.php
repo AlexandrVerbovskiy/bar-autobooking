@@ -598,7 +598,7 @@ trait FindDateTrait
 
         if (!$finded_date) return false;
 
-        /*if ($finded_date == "banned") {
+        if ($finded_date == "banned") {
             var_dump("banned");
             //$this->change_active_account($account);
             $hours = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
@@ -617,7 +617,7 @@ trait FindDateTrait
         } else {
             var_dump($account->date, $finded_date);
             var_dump("doen't need to update");
-        }*/
+        }
         return false;
     }
 
