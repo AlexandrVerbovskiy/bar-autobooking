@@ -68,6 +68,7 @@ class Worker extends Command
         var_dump($finded_date);
 
         $a=2;
+        $b=3;
 
         //$this->getDays();
         //$this->getFirstDayFreeTimes();
