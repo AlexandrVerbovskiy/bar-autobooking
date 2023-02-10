@@ -3,6 +3,7 @@
     <td>{{$email}}</td>
     <td>{{$password}}</td>
     <td>{{$date}}</td>
+    <td>{{$finded_date}}</td>
     <td style="color: {{$active==1?'lightgreen':'lightcoral'}}">{{$start}} - {{$end}}</td>
     <td>
         <button class="btn btn-success edit-account" data-id="{{$id}}">Edit</button>
