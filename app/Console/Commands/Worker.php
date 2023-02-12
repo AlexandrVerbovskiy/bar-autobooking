@@ -36,12 +36,10 @@ class Worker extends Command
         if ($seconds > 0) sleep($seconds);
 
         Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 2 HOUR) < now()")->update(['count_requests' =>0, 'time_prev_reset_request_count'=>null]);
-
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 
-        if ($statistic->unblocked_time > date('Y-m-d H:i:s')) {
+        if ($statistic->unblocked_time > date('Y-m-d H:i:s'))
             return Command::SUCCESS;
-        }
 
         $account = null;
         if ($statistic->count_blocked > 0) {
@@ -49,7 +47,6 @@ class Worker extends Command
             if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                 Account::where("id", ">", "-1")->update(['next_start_time' => null, 'start_activity' => null, 'finish_activity' => null]);
                 $account = Account::inRandomOrder()->first();
-
             }
         }
 
@@ -60,7 +57,7 @@ class Worker extends Command
          dd($updates);
          die;*/
 
-        $this->main($account);
+        $this->base($account);
 
         return Command::SUCCESS;
     }
