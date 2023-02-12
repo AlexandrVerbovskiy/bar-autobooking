@@ -608,7 +608,7 @@ trait FindDateTrait
             $account->save();
             $res = $this->main($account);
             var_dump($res);
-            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageDevBot($res["message"]);
+            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
             $account->fetching_now = false;
 
             if ($res["error"]) {
