@@ -692,7 +692,8 @@ trait FindDateTrait
             var_dump('res', $account->count_requests);
 
             if (!$res && $account->count_requests >= intval(StaticModel::where("key", "Max count requests")->first()->value)) {
-                $block_time = random_int(1, 3);
+                //$block_time = random_int(1, 3);
+                $block_time=1;
                 $this->send_message_dev_bot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $this->change_active_account($account, strtotime("+$block_time hour"));
             }
