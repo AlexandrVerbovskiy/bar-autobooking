@@ -7,21 +7,21 @@
 
         @foreach ($static as $elem)
             @php
-                $dop = "";
+                $text = $elem->key;
                 if($elem->key=="Timeout for a blocked account"){
-                    $dop="(hours)";
+                    $text="Timeout for an applicant in case he is blocked, hours";
                 }
 
                 if($elem->key=="Session time"){
-                    $dop="(minutes)";
+                    $text="Max session time for a one applicant during which will be attempts to check dates, minutes (limit for duration of session)";
                 }
 
                 if($elem->key=="Max count requests"){
-                    $dop="(per hour)";
+                    $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";
                 }
             @endphp
             <div class="form-group mb-3">
-                <label for="<?=$elem->id?>"><?=$elem->key.$dop?>:</label>
+                <label for="<?=$elem->id?>"><?=$text?>:</label>
                 <input type="number" min="1" class="form-control" name="<?=$elem->id?>" value="<?=$elem->value?>">
             </div>
         @endforeach
