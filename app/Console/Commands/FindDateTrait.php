@@ -558,7 +558,6 @@ trait FindDateTrait
         }else{
             return ["error" => false, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
         }
-        return ["error" => false];
     }
 
     private function getFirstAccount()
