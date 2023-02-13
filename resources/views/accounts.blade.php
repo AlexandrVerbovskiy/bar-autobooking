@@ -3,7 +3,7 @@
 <div
     class="relative items-top min-h-screen py-4 sm:pt-0"
 >
-    <div class="container">
+    <div style="margin: 10px;">
         <div>
             <div id="form_place"></div>
 
