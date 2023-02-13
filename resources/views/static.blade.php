@@ -17,7 +17,7 @@
                 }
 
                 if($elem->key=="Max count requests"){
-                    $text="Max quantity of attempts  can be made per hour (filter for quantity attempts)";
+                    $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";
                 }
             @endphp
             <div class="form-group mb-3">
