@@ -23,16 +23,17 @@
                     <th>Id</th>
                     <th>Email</th>
                     <th>Password</th>
-                    <th>Date</th>
-                    <th>Finded date</th>
-                    <th>Status</th>
+                    <th>Paid type</th>
+                    <th>Need date</th>
+                    <th>Last date found</th>
+                    <th>Period of activity</th>
+                    <th>Algorithm type</th>
                     <th>Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 @foreach ($accounts as $account)
-                    <script>console.log(<?=json_encode($account)?>)</script>
-                    @include('layouts.account_row', ['finded_date'=>$account['finded_date'],'end'=>$account['finish_activity'], 'start'=>$account['start_activity'], 'id' => $account['id'],'active'=>$account['active_now'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
+                    @include('layouts.account_row', ['booked'=>$account['booked'],'paid_type'=>$account['paid_type'], 'finded_date'=>$account['finded_date'],'end'=>$account['finish_activity'], 'start'=>$account['start_activity'], 'id' => $account['id'],'active'=>$account['active_now'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
                 @endforeach
                 </tbody>
             </table>
@@ -42,6 +43,20 @@
 
 <script>
 
+    function changeAlgoType(id, event) {
+        console.log(id, event);
+
+        fetch(<?=json_encode(url('change-algo'))?>, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({id})
+        }).then(res => res.json()).then(data => event.innerHTML = data.status ? "Notifications" : "Booking").catch(e => console.log(e.message))
+    }
+
     function trElement(data) {
         const tr = document.createElement("TR");
         tr.style.height = "50px";
@@ -49,9 +64,11 @@
             `<td>${data['id']}</td>
              <td>${data['email']}</td>
              <td>${data['password']}</td>
+             <td>${data['paid_type'] || "-"}</td>
              <td>${data['date']}</td>
              <td>${data['finded_date']}</td>
-             <td style="color: ${data['active_now']==1?'lightgreen':'lightcoral'}">${data['start_activity']||""} - ${data['finish_activity']||""}</td>
+             <td style="color: ${data['active_now'] == 1 ? 'lightgreen' : 'lightcoral'}">${data['start_activity'] || ""} - ${data['finish_activity'] || ""}</td>
+             <td onclick="changeAlgoType(data['id'], this)" style="cursor: pointer">${data['booked'] ? "Notifications" : "Booking"}</td>
 `;
 
         const actionTd = document.createElement("TD");
@@ -117,7 +134,7 @@
         const row = btn.parentElement.parentElement;
         const email = row.querySelectorAll("td")[1].innerText;
         const password = row.querySelectorAll("td")[2].innerText;
-        const date = row.querySelectorAll("td")[3].innerText;
+        const date = row.querySelectorAll("td")[4].innerText;
         const id = row.querySelectorAll("td")[0].innerText;
         document.querySelector("#account_form input[name=id]").value = id;
         document.querySelector("#account_form input[name=email]").value = email;
@@ -238,7 +255,7 @@
             });
 
             const callback = data => {
-                e.target.value='';
+                e.target.value = '';
                 if (data["error"]) {
                     showError(data["message"])
                 } else {

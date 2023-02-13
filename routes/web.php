@@ -31,6 +31,7 @@ Route::get('/logout', [SessionsController::class, 'destroy']);
 
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);
+Route::post('/change-algo', [AccountsController::class, 'changeAlgorythmType']);
 Route::post('/rewrite-all', [AccountsController::class, 'rewriteAll']);
 
 Route::get('/static', [StaticController::class, 'all']);
