@@ -13,11 +13,11 @@
                 }
 
                 if($elem->key=="Session time"){
-                    $text="Max session time for a one applicant during which will be attempts to check dates, minutes";
+                    $text="Max session time for a one applicant during which will be attempts to check dates, minutes (filter for duration of session)";
                 }
 
                 if($elem->key=="Max count requests"){
-                    $text="Max quantity of attempts  can be made per hour";
+                    $text="Max quantity of attempts  can be made per hour (filter for quantity attempts)";
                 }
             @endphp
             <div class="form-group mb-3">
