@@ -540,7 +540,7 @@ trait FindDateTrait
         if ($res['type'] == "unpaid")
             return ["error" => false, "message" => "A new date of \"$finded_date\" was found for user with email \"$account->email\". Date: $account->date"];
 
-        //$this->saveNewDate($res['res']['cookie'], $res['res']['link'],$res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
+        $this->saveNewDate($res['res']['cookie'], $res['res']['link'],$res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
         return ["error" => false, "message" => "For user \"$account->email\" the date has been changed to \"$finded_date\". Date: $account->date"];
     }
 
