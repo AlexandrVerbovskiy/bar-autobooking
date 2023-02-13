@@ -34,7 +34,6 @@ class AccountsController
             $account->email = $data['email'];
             $account->password = $data['password'];
             $account->date = $data['date'];
-            $account->finded_date = $data['date'];
             $account->save();
 
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $account]);
