@@ -13,7 +13,7 @@
                 }
 
                 if($elem->key=="Session time"){
-                    $text="Max session time for a one applicant during which will be attempts to check dates, minutes (filter for duration of session)";
+                    $text="Max session time for a one applicant during which will be attempts to check dates, minutes (limit for duration of session)";
                 }
 
                 if($elem->key=="Max count requests"){
