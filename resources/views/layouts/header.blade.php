@@ -395,6 +395,10 @@
         .btn-secondary.rewrite:hover{
             background-color: #606060;
         }
+
+        table>td:has(button){
+            width: 150px;
+        }
     </style>
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
