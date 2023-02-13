@@ -106,6 +106,12 @@ trait FindDateTrait
         $this->sendMessageBotBase($message, $this->chat_id_dev);
     }
 
+    private function sendMessageUserBot($message)
+    {
+        var_dump("sended to user");
+        $this->sendMessageBotBase($message, $this->chat_id_main);
+    }
+
     private function parseToken($response)
     {
         $token = explode('<meta name="csrf-token" content="', $response)[1];
@@ -444,10 +450,10 @@ trait FindDateTrait
 
         if ($type == "unpaid") {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
-                return ["error" => true, 'type' => "blocked", "message" => "Unpaid user $account->email hasn't any dates."];
+                return ["error" => true, 'type' => "blocked", "message" => "For USER $account->email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE"];
         } else {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
-                return ["error" => true, 'type' => "blocked", "message" => "Paid user $account->email was blocked."];
+                return ["error" => true, 'type' => "blocked", "message" => "For USER $account->email which is Paid for BOOKING status the site status is BLOCKED"];
         }
 
         if (array_key_exists("error", $finded_res) && $finded_res['error'])
@@ -521,6 +527,9 @@ trait FindDateTrait
     {
         $res = $this->siteActions($account);
 
+        $account->paid_type=$res['type'];
+        $account->save();
+
         if (array_key_exists("error", $res) && $res["error"]) {
             return ["error" => true, "type" => $res['type'], "message" => $res['message']];
         }
@@ -535,13 +544,21 @@ trait FindDateTrait
         $date = $this->onFindNewDate($account, $finded_date);
 
         if (!is_null($date))
-            return ["error" => false, "message" => "A new date of \"$finded_date\" was found for user with email \"$account->email\". Previous: $date. Date: $account->date"];
-
+            return ["error" => false, "message" => "For user \"$account->email\" with ".strtoupper($res['type'])." status which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\". Previous: $date"];
         if ($res['type'] == "unpaid")
-            return ["error" => false, "message" => "A new date of \"$finded_date\" was found for user with email \"$account->email\". Date: $account->date"];
+            return ["error" => false, "message" => "For user \"$account->email\" with UNPAID type with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
 
-        $this->saveNewDate($res['res']['cookie'], $res['res']['link'],$res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
-        return ["error" => false, "message" => "For user \"$account->email\" the date has been changed to \"$finded_date\". Date: $account->date"];
+        var_dump($account->booked);
+
+        if(!$account->booked) {
+            $account->booked = true;
+            $account->save();
+            $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
+            return ["error" => false, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for INITIAL appointment date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
+        }else{
+            return ["error" => false, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
+        }
+        return ["error" => false];
     }
 
     private function getFirstAccount()
@@ -609,6 +626,7 @@ trait FindDateTrait
             $res = $this->main($account);
             var_dump($res);
             if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
+            if($res["error"] && $res['type'] == "blocked") $this->sendMessageUserBot($res["message"]);
             $account->fetching_now = false;
 
             if ($res["error"]) {
