@@ -1,6 +1,6 @@
 @include('layouts.header')
 <div class="container py-4">
-    <h2>Static</h2>
+    <h2>Settings</h2>
 
     <form method="POST">
         {{ csrf_field() }}
