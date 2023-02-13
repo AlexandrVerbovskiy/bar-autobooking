@@ -6,10 +6,24 @@
         {{ csrf_field() }}
 
         @foreach ($static as $elem)
-        <div class="form-group mb-3">
-            <label for="<?=$elem->id?>"><?=$elem->key?>:</label>
-            <input type="number" min="1" class="form-control" name="<?=$elem->id?>" value="<?=$elem->value?>">
-        </div>
+            @php
+                $dop = "";
+                if($elem->key=="Timeout for a blocked account"){
+                    $dop="(hours)";
+                }
+
+                if($elem->key=="Session time"){
+                    $dop="(minutes)";
+                }
+
+                if($elem->key=="Max count requests"){
+                    $dop="(per hour)";
+                }
+            @endphp
+            <div class="form-group mb-3">
+                <label for="<?=$elem->id?>"><?=$elem->key.$dop?>:</label>
+                <input type="number" min="1" class="form-control" name="<?=$elem->id?>" value="<?=$elem->value?>">
+            </div>
         @endforeach
 
         <div class="form-group mb-3">
