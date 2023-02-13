@@ -396,7 +396,7 @@
             background-color: #606060;
         }
 
-        table>td:has(button){
+        table td:has(button){
             width: 150px;
         }
     </style>
