@@ -527,7 +527,7 @@ trait FindDateTrait
     {
         $res = $this->siteActions($account);
 
-        $account->paid_type=$res['type'];
+        $account->paid_type = $res['type'];
         $account->save();
 
         if (array_key_exists("error", $res) && $res["error"]) {
@@ -544,18 +544,18 @@ trait FindDateTrait
         $date = $this->onFindNewDate($account, $finded_date);
 
         if (!is_null($date))
-            return ["error" => false, "message" => "For user \"$account->email\" with ".strtoupper($res['type'])." status which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\". Previous: $date"];
+            return ["error" => false, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\". Previous: $date"];
         if ($res['type'] == "unpaid")
             return ["error" => false, "message" => "For user \"$account->email\" with UNPAID type with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
 
         var_dump($account->booked);
 
-        if(!$account->booked) {
+        if (!$account->booked) {
             $account->booked = true;
             $account->save();
             $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
             return ["error" => false, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for INITIAL appointment date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
-        }else{
+        } else {
             return ["error" => false, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
         }
     }
@@ -625,7 +625,6 @@ trait FindDateTrait
             $res = $this->main($account);
             var_dump($res);
             if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
-            if($res["error"] && $res['type'] == "blocked") $this->sendMessageUserBot($res["message"]);
             $account->fetching_now = false;
 
             if ($res["error"]) {
@@ -643,6 +642,7 @@ trait FindDateTrait
                     $account->count_blocked++;
                     if ($account->count_blocked >= 2) {
                         $changed = true;
+                        $this->sendMessageBot($res["message"]);
                         $this->changeActiveAccount($account, strtotime("+$block_time hour"));
                     } else {
                         $this->suspicion_ban = true;
