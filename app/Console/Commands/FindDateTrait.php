@@ -195,9 +195,11 @@ trait FindDateTrait
     {
         $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/account', $cookie);
 
-        if (!str_contains($response, '">Continue')) return false;
+        if (!str_contains($response, 'application attend_appointment card success')) return false;
 
-        $link = explode('">Continue', $response)[0];
+        $link = explode('application attend_appointment card success', $response)[1];
+
+        $link = explode('">Continue', $link)[0];
         $link = explode('<a class="button primary small" href="', $link)[1];
 
         $paid = true;
@@ -469,8 +471,10 @@ trait FindDateTrait
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
         $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-        if (!$secondResult)
+        if (!$secondResult) {
+            $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+        }
 
         $thirdResult = $this->accountPageInfo($secondResult['cookie']);
         if (!$thirdResult)
@@ -636,7 +640,7 @@ trait FindDateTrait
                         $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                         $this->sendMessageDevBot("It looks like the site is down, if not please report the error to the developer");
                     }
-                }else if ($res['type'] == "blocked") {
+                } else if ($res['type'] == "blocked") {
                     $statistic->count_blocked = 0;
                     $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
                     $account->count_blocked++;
