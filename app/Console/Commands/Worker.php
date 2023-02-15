@@ -45,7 +45,7 @@ class Worker extends Command
         if ($statistic->count_blocked > 0) {
             $this->suspicion_ban = true;
             if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
-                Account::where("id", ">", "-1")->update(['next_start_time' => null, 'start_activity' => null, 'finish_activity' => null]);
+                Account::where("id", ">", "-1")->update(['next_start_time' => null]);
                 $account = Account::inRandomOrder()->first();
             }
         }
