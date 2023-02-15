@@ -636,8 +636,8 @@ trait FindDateTrait
                         $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                         $this->sendMessageDevBot("It looks like the site is down, if not please report the error to the developer");
                     }
-                }
-                if ($res['type'] == "blocked") {
+                }else if ($res['type'] == "blocked") {
+                    $statistic->count_blocked = 0;
                     $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
                     $account->count_blocked++;
                     if ($account->count_blocked >= 2) {

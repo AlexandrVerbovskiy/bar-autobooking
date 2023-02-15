@@ -380,6 +380,10 @@
                 color: rgb(107 114 128 / var(--tw-text-opacity))
             }
         }
+
+        #form_place:not(:has(input)){
+            display: none;
+        }
     </style>
 
     <style>
