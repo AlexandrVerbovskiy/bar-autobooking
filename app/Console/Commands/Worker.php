@@ -32,7 +32,7 @@ class Worker extends Command
      */
     public function handle()
     {
-        $seconds = intval($this->argument('seconds'));
+        /*$seconds = intval($this->argument('seconds'));
         if ($seconds > 0) sleep($seconds);
 
         Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 2 HOUR) < now()")->update(['count_requests' =>0, 'time_prev_reset_request_count'=>null]);
@@ -48,7 +48,7 @@ class Worker extends Command
                 Account::where("id", ">", "-1")->update(['next_start_time' => null]);
                 $account = Account::inRandomOrder()->first();
             }
-        }
+        }*/
 
         //$account = Account::where("id", "2")->first();
 
@@ -57,7 +57,21 @@ class Worker extends Command
          dd($updates);
          die;*/
 
-        $this->base($account);
+        //$this->base($account);
+
+        $firstResult = $this->signInFormInfo();
+        if (!$firstResult)
+            dd(["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User:Oryanadlan71@gmail.com "]);
+
+        $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], "Oryanadlan71@gmail.com","Orya1971");
+        if (!$secondResult) {
+            $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: Oryanadlan71@gmail.com");
+            dd(["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User:Oryanadlan71@gmail.com "]);
+        }
+
+        $thirdResult = $this->accountPageInfo($secondResult['cookie']);
+        dd($thirdResult);
+
 
         return Command::SUCCESS;
     }

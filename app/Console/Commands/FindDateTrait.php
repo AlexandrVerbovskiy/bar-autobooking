@@ -195,9 +195,13 @@ trait FindDateTrait
     {
         $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/account', $cookie);
 
-        if (!str_contains($response, 'application attend_appointment card success')) return false;
+        if (!str_contains($response, 'application attend_appointment card success') &&
+            !str_contains($response, 'alert application card needs_payment')) return false;
 
-        $link = explode('application attend_appointment card success', $response)[1];
+        if(str_contains($response, 'application attend_appointment card success'))
+            $link = explode('application attend_appointment card success', $response)[1];
+        else if(str_contains($response, 'alert application card needs_payment'))
+            $link = explode('alert application card needs_payment', $response)[1];
 
         $link = explode('">Continue', $link)[0];
         $link = explode('<a class="button primary small" href="', $link)[1];
