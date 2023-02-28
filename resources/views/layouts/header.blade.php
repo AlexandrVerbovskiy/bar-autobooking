@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}"/>
 
     <title>Laravel</title>
 
@@ -403,6 +404,15 @@
         table td:has(button){
             width: 150px;
         }
+
+        table{
+            text-align: center;
+        }
+
+        table td:last-of-type{
+            text-align: start;
+            width: 160px;
+        }
     </style>
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
@@ -457,3 +467,20 @@
         </div>
     </div>
 </nav>
+
+<div class="message">
+
+</div>
+
+<script>
+    let timerToCloseMessage = null;
+    function activateMessage(message, type){
+        document.querySelector(".message").innerHTML=`
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>`;
+        document.querySelector(".btn-close").addEventListener("click", e=>clearTimeout(timerToCloseMessage))
+        timerToCloseMessage = setTimeout(()=>document.querySelector(".message .btn-close").click(), 5000)
+    }
+</script>
