@@ -98,7 +98,7 @@ trait FindDateTrait
     private function sendMessageBot($message)
     {
         $this->sendMessageBotBase($message, $this->chat_id_dev);
-        //$this->sendMessageBotBase($message, $this->chat_id_main);
+        $this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function sendMessageDevBot($message)
@@ -109,7 +109,7 @@ trait FindDateTrait
     private function sendMessageUserBot($message)
     {
         var_dump("sended to user", $message);
-        //$this->sendMessageBotBase($message, $this->chat_id_main);
+        $this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function parseToken($response)
@@ -198,20 +198,23 @@ trait FindDateTrait
         if (!str_contains($response, 'application attend_appointment card success') &&
             !str_contains($response, 'alert application card needs_payment')) return false;
 
-        if (str_contains($response, 'application attend_appointment card success'))
+        $filtered_date = null;
+
+        if (str_contains($response, 'application attend_appointment card success')) {
             $link = explode('application attend_appointment card success', $response)[1];
+
+            $date_string = explode('consular-appt', $response)[1];
+            $date_string = explode('</strong>', $date_string)[1];
+            $date_string = explode('<a', $date_string)[0];
+            $date_parts = explode(' ', $date_string);
+
+            if (count($date_parts) > 4) {
+                $filtered_date = explode(',', $date_parts[0])[0] . ' ' . explode(',', $date_parts[1])[0] . ' ' . explode(',', $date_parts[2])[0] . ' ' . explode(',', $date_parts[3])[0];
+                $filtered_date = date("Y-m-d H:i:s", strtotime($filtered_date));
+            }
+        }
         else if (str_contains($response, 'alert application card needs_payment'))
             $link = explode('alert application card needs_payment', $response)[1];
-
-        $date_string = explode('consular-appt', $response)[1];
-        $date_string = explode('</strong>', $date_string)[1];
-        $date_string = explode('<a', $date_string)[0];
-        $date_parts = explode(' ', $date_string);
-        $filtered_date = null;
-        if (count($date_parts) > 4) {
-            $filtered_date = explode(',', $date_parts[0])[0] . ' ' . explode(',', $date_parts[1])[0] . ' ' . explode(',', $date_parts[2])[0] . ' ' . explode(',', $date_parts[3])[0];
-            $filtered_date = date("Y-m-d H:i:s", strtotime($filtered_date));
-        }
 
         $link = explode('">Continue', $link)[0];
         $link = explode('<a class="button primary small" href="', $link)[1];
@@ -626,10 +629,13 @@ trait FindDateTrait
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
         $account->active_now = false;
         $account->save();
-        $next_account = Account::whereRaw("next_start_time is NULL OR next_start_time < now() AND id>$account->id")->first();
+        $next_account = Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id>$account->id) AND (avoid = false or( avoid = true AND appointment_time is null))")->first();
+
+        if($next_account) var_dump("2:",$next_account->id);
 
         if (!$next_account) {
             $next_account = $this->getFirstAccount();
+            if($next_account) var_dump("1:", $next_account->id);
             if (!$next_account) return false;
         }
 
