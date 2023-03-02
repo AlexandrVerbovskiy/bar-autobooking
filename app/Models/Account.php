@@ -18,6 +18,7 @@ class Account extends Model
     protected $fillable = [
         'email',
         'password',
-        'date'
+        'date',
+        'appointment_time'
     ];
 }

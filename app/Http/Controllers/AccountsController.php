@@ -81,7 +81,6 @@ class AccountsController
 
     public function changeAlgorythmType(Request $request){
         if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
-
         $data = json_decode($request->getContent(), true);
 
         try {
@@ -92,6 +91,25 @@ class AccountsController
             $account->booked=!$account->booked;
             $account->save();
             return json_encode(["error" => false, "message" => "Account algorithm changed success", "status"=>$account->booked]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong"]);
+        }
+    }
+
+    public function changeAvoid(Request $request){
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        $data = json_decode($request->getContent(), true);
+
+        try {
+            $account = Account::where(['id' => $data['id']])->first();
+            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+            $account->avoid=$data['status'];
+            $account->save();
+
+            $message = "Account showed successfully";
+            if($data['status'])$message = "Account hidden successfully";
+            return json_encode(["error" => false, "message" => $message]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong"]);
