@@ -86,7 +86,7 @@ function formatDate($date)
              <td>${formatDate(data['date'])}</td>
              <td>${formatDate(data['finded_date'])}</td>
              <td style="color: ${data['active_now'] == 1 ? 'lightgreen' : 'lightcoral'}">${formatDate(data['start_activity']) || ""} - ${formatDate(data['finish_activity']) || ""}</td>
-             <td onclick="changeAlgoType(data['id'], this)" style="cursor: pointer">${data['booked'] ? "Notifications" : "Booking"}</td>
+             <td ${data['paid_type']=="unpaid"?`onclick="changeAlgoType(data['id'], this)"`:""} style="cursor: pointer">${data['paid_type']=="unpaid"?"Notifications":(data['booked'] ? "Notifications" : "Booking")}</td>
 `;
 
         const actionTd = document.createElement("TD");
