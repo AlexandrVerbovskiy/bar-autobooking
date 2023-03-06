@@ -7,7 +7,7 @@
     <td>{{formatDate($date)}}</td>
     <td>{{formatDate($finded_date)}}</td>
     <td style="color: {{$active==1?'lightgreen':'lightcoral'}}">{{formatDate($start)}} - {{formatDate($end)}}</td>
-    <td onclick="changeAlgoType({{$id}}, this)" style="cursor: pointer">{{$booked?"Notifications":"Booking"}}</td>
+    <td @if($paid_type!="unpaid") onclick="changeAlgoType({{$id}}, this)" @endif style="cursor: pointer">{{$paid_type=="unpaid"?"Notifications":($booked?"Notifications":"Booking")}}</td>
     <td>
         <button class="btn btn-primary edit-account" data-id="{{$id}}">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil"
