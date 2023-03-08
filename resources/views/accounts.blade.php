@@ -351,6 +351,9 @@ function formatDate($date)
     function handleChangePriority(elem, id, prevValue){
         if((elem.value!=""&&Number(elem.value)<1)||prevValue == elem.value) return;
 
+        let priority = elem.value
+        if(priority=="") priority = null;
+
         const callback = (data) => {
             if (data["error"]) {
                 showError(data["message"])
@@ -359,7 +362,7 @@ function formatDate($date)
             }
         }
         console.log("sended")
-        myPostFetch(<?=json_encode(url('change-priority'))?>, {id, priority: elem.value}, callback);
+        myPostFetch(<?=json_encode(url('change-priority'))?>, {id, priority}, callback);
     }
 
     document.querySelector("#rewrite_all_accounts").addEventListener("click",
