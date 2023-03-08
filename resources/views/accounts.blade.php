@@ -25,11 +25,12 @@ function formatDate($date)
             </div>
         </div>
 
-        <div class="d-flex justify-content-center">
+        <div class="d-flex justify-content-center" style="width: fit-content;">
             <table class="table">
                 <thead>
                 <tr style="height: 50px;">
                     <th>Id</th>
+                    <th>Priority</th>
                     <th>Email</th>
                     <th>Password</th>
                     <th>Appointment date</th>
@@ -43,7 +44,12 @@ function formatDate($date)
                 </thead>
                 <tbody>
                 @foreach ($accounts as $account)
-                    @include('layouts.account_row', ['avoid'=>$account['avoid'], 'appointment_time'=>$account['appointment_time'], 'booked'=>$account['booked'],'paid_type'=>$account['paid_type'], 'finded_date'=>$account['finded_date'],'end'=>$account['finish_activity'], 'start'=>$account['start_activity'], 'id' => $account['id'],'active'=>$account['active_now'], 'email'=>$account['email'], 'password'=>$account['password'], 'date'=>$account['date']])
+                    @include('layouts.account_row', ['priority'=>(!is_null($account->priority)?$account->priority:""),
+                        'avoid'=>$account->avoid, 'appointment_time'=>$account->appointment_time,
+                        'booked'=>$account->booked,'paid_type'=>$account->paid_type, 'finded_date'=>$account->finded_date,
+                        'end'=>$account->finish_activity, 'start'=>$account->start_activity, 'id' => $account->id,
+                        'active'=>$account->active_now, 'email'=>$account->email, 'password'=>$account->password,
+                        'date'=>$account->date])
                 @endforeach
                 </tbody>
             </table>
@@ -79,6 +85,7 @@ function formatDate($date)
         tr.style.height = "50px";
         tr.innerHTML =
             `<td>${data['id']}</td>
+             <td><input onchange="handleChangePriority(this, ${data['id']}, ${data['priority']??''})" type="number" value="${data['priority']??''}" min="0" class="priority"></td>
              <td>${data['email']}</td>
              <td>${data['password']}</td>
              <td>${formatDate(data['appointment_time']) || "-"}</td>
@@ -174,9 +181,9 @@ function formatDate($date)
 
     function fillInputs(btn) {
         const row = btn.parentElement.parentElement;
-        const email = row.querySelectorAll("td")[1].innerText;
-        const password = row.querySelectorAll("td")[2].innerText;
-        const date = row.querySelectorAll("td")[5].innerText;
+        const email = row.querySelectorAll("td")[2].innerText;
+        const password = row.querySelectorAll("td")[3].innerText;
+        const date = row.querySelectorAll("td")[6].innerText;
         const id = row.querySelectorAll("td")[0].innerText;
         document.querySelector("#account_form input[name=id]").value = id;
         document.querySelector("#account_form input[name=email]").value = email;
@@ -339,6 +346,23 @@ function formatDate($date)
         }
 
         fr.readAsText(file);
+    }
+
+    function handleChangePriority(elem, id, prevValue){
+        console.log(Number(elem.value)<1||!elem.value||prevValue == elem.value)
+        console.log(Number(elem.value)<1||!elem.value)
+        console.log(Number(elem.value)<1)
+        if(Number(elem.value)<1||!elem.value||prevValue == elem.value) return;
+
+        const callback = (data) => {
+            if (data["error"]) {
+                showError(data["message"])
+            } else {
+                showSuccess(data["message"]);
+            }
+        }
+        console.log("sended")
+        myPostFetch(<?=json_encode(url('change-priority'))?>, {id, priority: elem.value}, callback);
     }
 
     document.querySelector("#rewrite_all_accounts").addEventListener("click",

@@ -1,5 +1,6 @@
 <tr style="height: 50px;">
     <td>{{$id}}</td>
+    <td><input type="number" onchange="handleChangePriority(this, {{$id}}, {{$priority}})" value="{{$priority}}" min="0" class="priority"></td>
     <td>{{$email}}</td>
     <td>{{$password}}</td>
     <td>{{formatDate($appointment_time)??"-"}}</td>

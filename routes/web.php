@@ -37,3 +37,4 @@ Route::post('/rewrite-all', [AccountsController::class, 'rewriteAll']);
 Route::get('/static', [StaticController::class, 'all']);
 Route::post('/static', [StaticController::class, 'save']);
 Route::post('/change-avoid',  [AccountsController::class, 'changeAvoid']);
+Route::post('/change-priority',  [AccountsController::class, 'changePriority']);

@@ -22,6 +22,7 @@ return new class extends Migration
             $table->dateTime('finish_activity')->nullable()->default(null);
             $table->boolean('active_now')->default(false);
             $table->boolean('fetching_now')->default(false);
+            $table->bigInteger('priority')->nullable()->default(null);
             $table->timestamps();
         });
     }

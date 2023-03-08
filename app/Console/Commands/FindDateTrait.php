@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Account;
 use App\Models\StaticModel;
 use App\Models\Statistic;
+use Illuminate\Support\Facades\DB;
 
 trait FindDateTrait
 {
@@ -582,7 +583,10 @@ trait FindDateTrait
 
     public function bookFirstPayedUserWithDateBefore($date, $maxCountRequest)
     {
-        $accounts = Account::whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")->get();
+        $accounts = DB::table('accounts')
+            ->whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+            ->orderByRaw('ISNULL(priority), priority ASC')
+            ->get();
 
         foreach ($accounts as $account) {
             var_dump($account->id);
