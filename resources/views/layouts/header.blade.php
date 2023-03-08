@@ -413,6 +413,23 @@
             text-align: start;
             width: 160px;
         }
+
+        .priority{
+            width: 60px;
+            border: 2px solid black;
+        }
+        .priority::-webkit-outer-spin-button,
+        .priority::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Firefox */
+        .priority[type=number] {
+            -moz-appearance: textfield;
+        }
+
+
     </style>
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>

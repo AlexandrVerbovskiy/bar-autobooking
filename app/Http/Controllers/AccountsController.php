@@ -13,7 +13,7 @@ class AccountsController
     {
         if (!auth()->check())
             return redirect()->to('/login');
-        $accounts = Account::all();
+        $accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
         return view('accounts', compact('accounts'));
     }
 
@@ -53,7 +53,8 @@ class AccountsController
         try {
             Account::truncate();
             Account::insert($accounts);
-            return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => Account::all()]);
+            $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
+            return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => $e->getMessage()]);
@@ -109,6 +110,24 @@ class AccountsController
 
             $message = "Account showed successfully";
             if($data['status'])$message = "Account hidden successfully";
+            return json_encode(["error" => false, "message" => $message]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong"]);
+        }
+    }
+
+    public function changePriority(Request $request){
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        $data = json_decode($request->getContent(), true);
+
+        try {
+            $account = Account::where(['id' => $data['id']])->first();
+            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+            $account->priority=$data['priority'];
+            $account->save();
+
+            $message = "Account priority changed successfully";
             return json_encode(["error" => false, "message" => $message]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());

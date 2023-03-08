@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Account;
 use App\Models\StaticModel;
 use App\Models\Statistic;
+use Illuminate\Support\Facades\DB;
 
 trait FindDateTrait
 {
@@ -573,7 +574,7 @@ trait FindDateTrait
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
-            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
+            $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
             return ["error" => false, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for INITIAL appointment date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
         } else {
             return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
@@ -582,7 +583,10 @@ trait FindDateTrait
 
     public function bookFirstPayedUserWithDateBefore($date, $maxCountRequest)
     {
-        $accounts = Account::whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")->get();
+        $accounts = DB::table('accounts')
+            ->whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+            ->orderByRaw('ISNULL(priority), priority ASC')
+            ->get();
 
         foreach ($accounts as $account) {
             var_dump($account->id);
