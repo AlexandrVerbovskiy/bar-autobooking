@@ -468,10 +468,10 @@ trait FindDateTrait
 
         if ($type == "unpaid") {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
-                return ["error" => true, 'type' => "blocked", "message" => "For USER $account->email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE"];
+                return ["error" => true, 'type'=>'unpaid',  'action_type' => "blocked", "message" => "For USER $account->email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE"];
         } else {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
-                return ["error" => true, 'type' => "blocked", "message" => "For USER $account->email which is Paid for BOOKING status the site status is BLOCKED"];
+                return ["error" => true, 'type'=>'paid', 'action_type' => "blocked", "message" => "For USER $account->email which is Paid for BOOKING status the site status is BLOCKED"];
         }
 
         if (array_key_exists("error", $finded_res) && $finded_res['error'])
@@ -555,7 +555,8 @@ trait FindDateTrait
         $account->paid_type = $res['type'];
         $account->save();
 
-        if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "type" => $res['type'], "message" => $res['message']];
+        if(array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
+        if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "action_type" => $res['action_type'], "type" => $res['type'], "message" => $res['message']];
         if (!array_key_exists('res', $res)) return ["error" => false];
 
         $finded_date = $res['res']['date'];
@@ -572,7 +573,7 @@ trait FindDateTrait
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
-            $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
+            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
             return ["error" => false, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for INITIAL appointment date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
         } else {
             return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
@@ -581,7 +582,7 @@ trait FindDateTrait
 
     public function bookFirstPayedUserWithDateBefore($date, $maxCountRequest)
     {
-        $accounts = Account::whereRaw("count_requests < $maxCountRequest AND count_blocked = 0 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")->get();
+        $accounts = Account::whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")->get();
 
         foreach ($accounts as $account) {
             var_dump($account->id);
@@ -591,6 +592,7 @@ trait FindDateTrait
             $res = $this->main($account);
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
             $this->changeUserStatusByRes($res, $account, $maxCountRequest);
+            $this->sendMessageDevBot("User $account->email was checked by bot for date $date");
             var_dump($res);
             if (array_key_exists("booked", $res)) {
                 if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
@@ -657,7 +659,8 @@ trait FindDateTrait
                     $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                     $this->sendMessageDevBot("It looks like the site is down, if not please report the error to the developer");
                 }
-            } else if ($res['type'] == "blocked") {
+            }
+            if ($res['action_type'] == "blocked") {
                 $statistic->count_blocked = 0;
                 $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
                 $account->count_blocked++;
