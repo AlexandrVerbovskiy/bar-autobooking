@@ -124,6 +124,10 @@ class AccountsController
         try {
             $account = Account::where(['id' => $data['id']])->first();
             if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+
+            if($data['priority'] !== null && (!is_numeric($data['priority']) || $data['priority'] < 1))
+                return json_encode(["error" => true, "message" => "Invalid priority value"]);
+
             $account->priority=$data['priority'];
             $account->save();
 
@@ -131,7 +135,7 @@ class AccountsController
             return json_encode(["error" => false, "message" => $message]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());
-            return json_encode(["error" => true, "message" => "Something went wrong"]);
+            return json_encode(["error" => true, "message" => "Something went wrong", "full_message"=>$e->getMessage()]);
         }
     }
 }
