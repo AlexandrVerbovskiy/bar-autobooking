@@ -349,7 +349,7 @@ function formatDate($date)
     }
 
     function handleChangePriority(elem, id, prevValue){
-        if(Number(elem.value)<1||prevValue == elem.value) return;
+        if((elem.value!=""&&Number(elem.value)<1)||prevValue == elem.value) return;
 
         const callback = (data) => {
             if (data["error"]) {
