@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Account;
+use App\Models\StaticModel;
 use App\Models\Statistic;
 use Illuminate\Console\Command;
 use Telegram\Bot\Laravel\Facades\Telegram;
@@ -35,6 +36,8 @@ class Worker extends Command
         $seconds = intval($this->argument('seconds'));
         if ($seconds > 0) sleep($seconds);
 
+        $blocked_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+        Account::whereRaw("DATE_ADD(next_start_time, INTERVAL $blocked_time HOUR) < now()")->update(['count_blocked' => 0, 'next_start_time'=>null]);
         Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 2 HOUR) < now()")->update(['count_requests' =>0, 'time_prev_reset_request_count'=>null]);
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 
