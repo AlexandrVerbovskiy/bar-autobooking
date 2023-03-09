@@ -35,7 +35,7 @@ function formatDate($date)
                     <th>Password</th>
                     <th>Appointment date</th>
                     <th>Paid type</th>
-                    <th>Need date</th>
+                    <th>Target date</th>
                     <th>Last date found</th>
                     <th>Period of activity</th>
                     <th>Algorithm type</th>

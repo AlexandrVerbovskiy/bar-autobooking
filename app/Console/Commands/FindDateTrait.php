@@ -567,17 +567,17 @@ trait FindDateTrait
         $date = $this->onFindNewDate($account, $finded_date);
 
         if (!is_null($date))
-            return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\". Previous: $date"];
+            return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\". Previous: $date"];
         if ($res['type'] == "unpaid")
-            return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with UNPAID type with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
+            return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with UNPAID type with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
 
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
             $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
-            return ["error" => false, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for INITIAL appointment date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
+            return ["error" => false, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
         } else {
-            return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with INITIAL appointment date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
+            return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
         }
     }
 
