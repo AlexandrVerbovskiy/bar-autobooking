@@ -593,10 +593,10 @@ trait FindDateTrait
         }
 
         foreach ($accounts as $account) {
+            $this->sendMessageDevBot("User $account->email was checked by bot for date $date");
             $res = $this->main($account);
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
             $this->changeUserStatusByRes($res, $account, $maxCountRequest);
-            $this->sendMessageDevBot("User $account->email was checked by bot for date $date");
             var_dump($res);
             if (array_key_exists("booked", $res)) {
                 if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
