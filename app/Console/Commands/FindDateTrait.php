@@ -635,20 +635,17 @@ trait FindDateTrait
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
         $account->active_now = false;
         $account->save();
-        $next_account = Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND appointment_time is null))")->first();
+        $next_account = Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND paid_type is null))")->first();
 
         if($next_account) var_dump("2:",$next_account->id);
 
         if (!$next_account) {
-            $this->sendMessageDevBot("User founded at part 2");
             $next_account = $this->getFirstAccount();
             if($next_account) var_dump("1:", $next_account->id);
             if (!$next_account) return false;
-        }else{
-            $this->sendMessageDevBot("User founded at part 2");
         }
 
-        $this->sendMessageDevBot("User changed from $account->email to $next_account->email ".Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND appointment_time is null))")->toSql());
+        $this->sendMessageDevBot("User changed from $account->email to $next_account->email");
         $this->setActiveAccount($next_account);
     }
 
