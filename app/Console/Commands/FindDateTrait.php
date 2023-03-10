@@ -648,7 +648,7 @@ trait FindDateTrait
             $this->sendMessageDevBot("User founded at part 2");
         }
 
-        $this->sendMessageDevBot("User changed from $account->email to $next_account->email");
+        $this->sendMessageDevBot("User changed from $account->email to $next_account->email ".Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND appointment_time is null))")->toSql());
         $this->setActiveAccount($next_account);
     }
 
