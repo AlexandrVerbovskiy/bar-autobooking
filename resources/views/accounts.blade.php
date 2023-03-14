@@ -25,7 +25,7 @@ function formatDate($date)
             </div>
         </div>
 
-        <div class="d-flex justify-content-center" style="width: fit-content;">
+        <div class="d-flex justify-content-center" style="width: fit-content; min-width: 100%;">
             <table class="table">
                 <thead>
                 <tr style="height: 50px;">
