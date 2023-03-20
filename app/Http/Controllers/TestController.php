@@ -27,8 +27,8 @@ class TestController
         curl_setopt_array($curl, $curl_array);
         $response = curl_exec($curl);
         $info = curl_getinfo($curl);
-        var_dump("Status: " . $info['http_code']."</br>");
-        var_dump("Response: ".$response."</br>");
+        var_dump("Info: " . $info."</br>");
+        //var_dump("Response: ".$response."</br>");
         curl_close($curl);
     }
 
