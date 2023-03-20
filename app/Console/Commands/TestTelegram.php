@@ -59,6 +59,6 @@ class TestTelegram extends Command
     public function handle()
     {
         var_dump("Handle");
-        $this->sendMessageBotBase("Telegram test work!");
+        $this->sendMessageBotBase("Telegram!");
     }
 }
