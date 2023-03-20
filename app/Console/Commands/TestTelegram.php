@@ -33,6 +33,8 @@ class TestTelegram extends Command
         $curl_array[CURLOPT_URL] = $this->send_message_link . "?chat_id=$this->chat_id_dev&text=$message";
         curl_setopt_array($curl, $curl_array);
         $response = curl_exec($curl);
+        $info = curl_getinfo($curl);
+        var_dump("status: ".$info['http_code']);
         var_dump($response);
         curl_close($curl);
     }
