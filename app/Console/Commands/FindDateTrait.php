@@ -88,7 +88,7 @@ trait FindDateTrait
 
     private function sendMessageBotBase($message, $chat_id)
     {
-        $message = urldecode($message);
+        $message = urlencode($message);
         $curl = curl_init();
         $curl_array = $this->curlGetArrOptions();
         $curl_array[CURLOPT_URL] = $this->send_message_link . "?chat_id=$chat_id&text=$message";
