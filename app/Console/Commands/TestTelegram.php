@@ -11,30 +11,26 @@ class TestTelegram extends Command
 
     private $curl_arr = array(
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_ENCODING => '',
-        CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_HEADER => true,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1
+        CURLOPT_ENCODING => "",
+        CURLOPT_AUTOREFERER => true,
+        CURLOPT_CONNECTTIMEOUT => 120,
+        CURLOPT_TIMEOUT => 120,
+        CURLOPT_MAXREDIRS => 10,
+        CURLOPT_CUSTOMREQUEST => 'GET'
     );
-
-    private function curlGetArrOptions()
-    {
-        $arr = $this->curl_arr;
-        $arr[CURLOPT_CUSTOMREQUEST] = 'GET';
-        return $arr;
-    }
 
     private function sendMessageBotBase($message)
     {
         var_dump("sendMessageBotBase called");
         $curl = curl_init();
-        $curl_array = $this->curlGetArrOptions();
+        $curl_array = $this->curl_arr;
         $curl_array[CURLOPT_URL] = $this->send_message_link . "?chat_id=$this->chat_id_dev&text=$message";
         curl_setopt_array($curl, $curl_array);
         $response = curl_exec($curl);
         $info = curl_getinfo($curl);
-        var_dump("status: ".$info['http_code']);
+        var_dump("status: " . $info['http_code']);
         var_dump($response);
         curl_close($curl);
     }
@@ -52,8 +48,6 @@ class TestTelegram extends Command
      * @var string
      */
     protected $description = 'Command description';
-
-    use FindDateTrait;
 
     /**
      * Execute the console command.
