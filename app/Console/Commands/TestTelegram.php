@@ -15,6 +15,7 @@ class TestTelegram extends Command
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_ENCODING => "",
         CURLOPT_AUTOREFERER => true,
+        CURLOPT_FRESH_CONNECT => true,
         CURLOPT_CONNECTTIMEOUT => 120,
         CURLOPT_TIMEOUT => 120,
         CURLOPT_MAXREDIRS => 10,
