@@ -34,9 +34,9 @@ class TestController
 
     public function test()
     {
-        var_dump("Test site:</br>");
+        var_dump("<h2>Test site:</h2>");
         $this->sendMessageBotBase("https://ais.usvisa-info.com");
-        var_dump("Telegram:</br>");
+        var_dump("<h2>Telegram:</h2>");
         $this->sendMessageBotBase("https://api.telegram.org/bot5878051876:AAFPUbc21So8OP7HFhqYagLadizacrCBSzc/sendMessage?chat_id=-1001716757706&text=Test work");
     }
 }
