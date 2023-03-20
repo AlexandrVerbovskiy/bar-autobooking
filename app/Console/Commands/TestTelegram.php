@@ -27,11 +27,13 @@ class TestTelegram extends Command
 
     private function sendMessageBotBase($message)
     {
+        var_dump("sendMessageBotBase called");
         $curl = curl_init();
         $curl_array = $this->curlGetArrOptions();
         $curl_array[CURLOPT_URL] = $this->send_message_link . "?chat_id=$this->chat_id_dev&text=$message";
         curl_setopt_array($curl, $curl_array);
         $response = curl_exec($curl);
+        var_dump($response);
         curl_close($curl);
     }
 
@@ -58,6 +60,7 @@ class TestTelegram extends Command
      */
     public function handle()
     {
+        var_dump("Handle");
         $this->sendMessageBotBase("Telegram test work!");
     }
 }
