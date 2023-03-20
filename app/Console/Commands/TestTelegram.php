@@ -24,6 +24,7 @@ class TestTelegram extends Command
 
     private function sendMessageBotBase($message)
     {
+        $message = urldecode($message);
         var_dump("sendMessageBotBase called");
         $curl = curl_init();
         $curl_array = $this->curl_arr;

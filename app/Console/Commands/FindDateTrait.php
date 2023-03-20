@@ -88,6 +88,7 @@ trait FindDateTrait
 
     private function sendMessageBotBase($message, $chat_id)
     {
+        $message = urldecode($message);
         $curl = curl_init();
         $curl_array = $this->curlGetArrOptions();
         $curl_array[CURLOPT_URL] = $this->send_message_link . "?chat_id=$chat_id&text=$message";
@@ -99,7 +100,7 @@ trait FindDateTrait
     private function sendMessageBot($message)
     {
         $this->sendMessageBotBase($message, $this->chat_id_dev);
-        //$this->sendMessageBotBase($message, $this->chat_id_main);
+        $this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function sendMessageDevBot($message)
@@ -110,7 +111,7 @@ trait FindDateTrait
     private function sendMessageUserBot($message)
     {
         var_dump("sended to user", $message);
-        //$this->sendMessageBotBase($message, $this->chat_id_main);
+        $this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function parseToken($response)
@@ -574,7 +575,7 @@ trait FindDateTrait
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
-            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
+            $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
             return ["error" => false, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
         } else {
             return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
