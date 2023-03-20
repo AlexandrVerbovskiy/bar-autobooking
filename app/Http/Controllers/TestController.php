@@ -41,7 +41,7 @@ class TestController
         $this->sendMessageBotBase("https://ais.usvisa-info.com");
         var_dump("<h2>Telegram:</h2>");
         $this->sendMessageBotBase(
-            "https://api.telegram.org/bot5878051876:AAFPUbc21So8OP7HFhqYagLadizacrCBSzc/sendMessage?chat_id=-1001716757706&text=Test",
+            "https://api.telegram.org/bot5878051876:AAFPUbc21So8OP7HFhqYagLadizacrCBSzc/sendMessage?chat_id=-1001716757706&text=Test work",
             array(
                 'authority: api.telegram.org',
                 'accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
