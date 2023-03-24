@@ -214,17 +214,16 @@ trait FindDateTrait
                 $filtered_date = explode(',', $date_parts[0])[0] . ' ' . explode(',', $date_parts[1])[0] . ' ' . explode(',', $date_parts[2])[0] . ' ' . explode(',', $date_parts[3])[0];
                 $filtered_date = date("Y-m-d H:i:s", strtotime($filtered_date));
             }
+            $paid = true;
         }
-        else if (str_contains($response, 'alert application card needs_payment'))
+        else if (str_contains($response, 'alert application card needs_payment')) {
             $link = explode('alert application card needs_payment', $response)[1];
+            $paid = false;
+        }
 
         $link = explode('">Continue', $link)[0];
         $link = explode('<a class="button primary small" href="', $link)[1];
 
-        $paid = true;
-        if (str_contains($response, 'Pay Visa Fee')) {
-            $paid = false;
-        }
 
         if ($this->hasCookie()) return ["cookie" => $this->curlHeaders["Set-Cookie"], "appointment_time" => $filtered_date, "link" => $link, "paid" => $paid];
         return false;
