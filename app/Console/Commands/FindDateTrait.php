@@ -609,7 +609,7 @@ trait FindDateTrait
 
     private function getFirstAccount()
     {
-        return Account::whereRaw("(next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND paid_type is null))")->first();
+        return Account::whereRaw("(next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->first();
     }
 
     private function setActiveAccount($account)
@@ -638,7 +638,7 @@ trait FindDateTrait
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->active_now = false;
         $account->save();
-        $next_account = Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND paid_type is null))")->first();
+        $next_account = Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->first();
 
         if($next_account) var_dump("2:",$next_account->id);
 
