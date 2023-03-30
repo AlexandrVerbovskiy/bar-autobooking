@@ -36,7 +36,7 @@ class Worker extends Command
         $seconds = intval($this->argument('seconds'));
         if ($seconds > 0) sleep($seconds);
 
-        Account::whereRaw("next_start_time < now() AND count_blocked>1")->update(['count_blocked' => 0, 'next_start_time'=>null]);
+        Account::whereRaw("(next_start_time is null or next_start_time < now()) AND count_blocked>1")->update(['count_blocked' => 0, 'next_start_time'=>null]);
         Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 2 HOUR) < now()")->update(['count_requests' =>0, 'time_prev_reset_request_count'=>null]);
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 

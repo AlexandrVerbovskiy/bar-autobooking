@@ -588,16 +588,23 @@ trait FindDateTrait
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
 
-        foreach ($accounts as $account) {
-            var_dump($account->id);
-        }
+
 
         foreach ($accounts as $obj_account) {
             $this->sendMessageDevBot("User $obj_account->email was checked by bot for date $date");
             $account = Account::where("id", $obj_account->id)->first();
             $res = $this->main($account);
+
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+
             $this->changeUserStatusByRes($res, $account, $maxCountRequest);
+
+            if($account->count_blocked>=2){
+                $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+                $account->next_start_time = date('Y-m-d H:i:s', $block_time);
+                $account->save();
+            }
+
             var_dump($res);
             if (array_key_exists("booked", $res)) {
                 if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
@@ -632,7 +639,6 @@ trait FindDateTrait
     private function changeActiveAccount($account, $next_time = null)
     {
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
-
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->active_now = false;
