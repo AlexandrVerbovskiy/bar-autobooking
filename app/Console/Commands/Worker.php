@@ -52,7 +52,7 @@ class Worker extends Command
             }
         }
 
-        //$account = Account::where("id", "16")->first();
+        //$account = Account::where("id", "17")->first();
 
         /* $this->send_message_dev_bot("Test");
          $updates = Telegram::getUpdates();
