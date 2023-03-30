@@ -28,7 +28,7 @@ Route::get('/accounts',  [AccountsController::class, 'all']);
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
 Route::get('/logout', [SessionsController::class, 'destroy']);
-Route::get('/test', [\App\Http\Controllers\TestController::class, 'test']);
+Route::get('/asdfytrhklyuoutippuiyuytrytrt', [\App\Http\Controllers\TestController::class, 'test']);
 
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);
