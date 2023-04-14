@@ -3,10 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Account;
-use App\Models\StaticModel;
 use App\Models\Statistic;
 use Illuminate\Console\Command;
-use Telegram\Bot\Laravel\Facades\Telegram;
 
 class Worker extends Command
 {
@@ -52,13 +50,7 @@ class Worker extends Command
             }
         }
 
-        //$account = Account::where("id", "17")->first();
-
-        /* $this->send_message_dev_bot("Test");
-         $updates = Telegram::getUpdates();
-         dd($updates);
-         die;*/
-
+        //$account = Account::where("id", "=", "17")->first();
         $this->base($account);
 
         return Command::SUCCESS;
