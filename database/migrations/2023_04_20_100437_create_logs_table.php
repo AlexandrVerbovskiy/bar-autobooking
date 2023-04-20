@@ -19,7 +19,6 @@ return new class extends Migration
             $table->tinyInteger('success');
             $table->text('error_message')->nullable()->default(null);
             $table->text('available_date')->nullable()->default(null);
-            $table->text('available_time')->nullable()->default(null);
             $table->text('available_city')->nullable()->default(null);
             $table->timestamps();
         });

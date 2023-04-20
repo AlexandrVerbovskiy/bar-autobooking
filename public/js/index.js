@@ -1,0 +1,134 @@
+const hiddenSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-eye-slash-fill" viewBox="0 0 16 16">
+  <path d="m10.79 12.912-1.614-1.615a3.5 3.5 0 0 1-4.474-4.474l-2.06-2.06C.938 6.278 0 8 0 8s3 5.5 8 5.5a7.029 7.029 0 0 0 2.79-.588zM5.21 3.088A7.028 7.028 0 0 1 8 2.5c5 0 8 5.5 8 5.5s-.939 1.721-2.641 3.238l-2.062-2.062a3.5 3.5 0 0 0-4.474-4.474L5.21 3.089z"/>
+  <path d="M5.525 7.646a2.5 2.5 0 0 0 2.829 2.829l-2.83-2.829zm4.95.708-2.829-2.83a2.5 2.5 0 0 1 2.829 2.829zm3.171 6-12-12 .708-.708 12 12-.708.708z"/>
+</svg>`;
+
+const shownSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-eye" viewBox="0 0 16 16">
+  <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
+  <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
+</svg>`;
+
+const editSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil" viewBox="0 0 16 16">
+  <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+</svg>`;
+
+const deleteSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3-fill" viewBox="0 0 16 16">
+  <path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5Zm-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5ZM4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06Zm6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528ZM8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5Z"/>
+</svg>`;
+
+const viewSvg = `<svg width="16px" height="16px" viewBox="0 0 16 16" class="bi bi-search" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+  <path fill-rule="evenodd" d="M10.442 10.442a1 1 0 0 1 1.415 0l3.85 3.85a1 1 0 0 1-1.414 1.415l-3.85-3.85a1 1 0 0 1 0-1.415z"/>
+  <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/>
+</svg>`;
+
+
+//base methods
+function fillInputs(btn) {
+    const id = btn.dataset.id;
+    console.log(id);
+    const tr = document.querySelector(`tr[data-id='${id}']`)
+    document.querySelector("#account_form input[name=id]").value = id;
+    document.querySelector("#account_form input[name=email]").value = tr.querySelector(".email").innerText;
+    document.querySelector("#account_form input[name=city]").value = tr.querySelector(".city").innerText;
+    document.querySelector("#account_form input[name=password]").value = tr.querySelector(".password").innerText;
+    document.querySelector("#account_form input[name=date]").value = tr.querySelector(".date").innerText;
+}
+
+function formatDate(date) {
+    if (!date) return "";
+    let res = date.split(":");
+    if (res.length > 2) res = res[0] + ":" + res[1];
+    else res = res[0];
+    return res;
+}
+
+//base methods
+
+//elements templates
+function changeTypeBtn(id, avoid = false, onClick) {
+    const btn = document.createElement("BUTTON");
+    if (avoid) {
+        btn.className = "btn btn-danger";
+        btn.innerHTML = hiddenSvg;
+    } else {
+        btn.className = "btn btn-success";
+        btn.innerHTML = shownSvg;
+    }
+
+    btn.dataset.id = id;
+
+    const callback = data => {
+        if (data["status"]) {
+            btn.classList.add("btn-danger");
+            btn.classList.remove("btn-success");
+            btn.innerHTML = hiddenSvg;
+        } else {
+            btn.classList.add("btn-success");
+            btn.classList.remove("btn-danger");
+            btn.innerHTML = shownSvg;
+        }
+    }
+
+    btn.addEventListener("click", () => onClick(id, callback))
+    return btn;
+}
+
+function viewBtn(id){
+    const btn = document.createElement("A");
+    btn.className = "btn btn-primary";
+    btn.innerHTML = viewSvg;
+    btn.href=window.location.origin+"/account/"+id;
+    return btn;
+}
+
+function editBtn(id) {
+    const btn = document.createElement("A");
+    btn.className = "btn btn-primary edit-account";
+    btn.innerHTML = editSvg;
+    btn.href=window.location.origin+"/account-edit/"+id;
+    return btn;
+}
+
+function deleteBtn(id, onClick) {
+    const btn = document.createElement("BUTTON");
+    btn.className = "btn btn-danger delete-account";
+    btn.innerHTML = deleteSvg;
+    btn.dataset.id = id;
+
+    const callback = () => btn.parentElement.parentElement.remove()
+    btn.addEventListener("click", () => onClick(id, callback));
+    return btn;
+}
+
+function trElement(saveAccount, deleteAccount, changeAvoidAccount, data) {
+    const tr = document.createElement("TR");
+    tr.dataset.id = data['id'];
+    tr.style.height = "50px";
+    tr.style.color = data['active_now'] == 1 ? 'lightgreen' : 'black';
+
+    const changeTypeInputHTML = `<input onchange="handleChangePriority(this, ${data['id']}, ${data['priority'] ?? ''})" type="number" value="${data['priority'] ?? ''}" min="0" class="priority">`;
+    const paidTypeHTML = data['paid_type'] == "unpaid" ? "Notifications" : (data['booked'] ? "Notifications" : "Booking");
+    let paidTypeAttributes = data['paid_type'] == "paid" ? `onclick="changeAlgoType(this, ${data['id']})" ` : "";
+    paidTypeAttributes += data['paid_type'] == "paid" ? `style="cursor: pointer" ` : "";
+
+    tr.innerHTML =
+        `<td>${data['id']}</td>
+         <td>${changeTypeInputHTML}</td>
+         <td class="email">${data['email']}</td>
+         <td class="city">${data['city']}</td>
+         <td>${data['paid_type'] || "-"}</td>
+         <td class="date">${formatDate(data['date'])}</td>
+         <td>${formatDate(data['finded_date'])||"-"}</td>
+         <td ${paidTypeAttributes}>${paidTypeHTML}</td>
+`;
+
+    const actionTd = document.createElement("TD");
+
+    actionTd.appendChild(viewBtn(data['id']));
+    actionTd.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
+    actionTd.appendChild(editBtn(data['id'], saveAccount, saveAccount, deleteAccount, changeAvoidAccount));
+    actionTd.appendChild(deleteBtn(data['id'], deleteAccount));
+    tr.appendChild(actionTd);
+    return tr;
+}
+//elements templates

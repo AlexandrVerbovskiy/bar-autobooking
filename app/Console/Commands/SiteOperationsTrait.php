@@ -235,18 +235,20 @@ trait SiteOperationsTrait
         $keys = array_keys($parsed_dates);
         if (count($keys) < 1) return "banned";
 
-        $base_city = 'Tel Aviv';
+        $best_city =  $base_city = 'Tel Aviv';
         if (in_array($base_city, $keys) && strtotime($parsed_dates[$base_city]) < strtotime("+1 month")) {
             $first_date = $parsed_dates[$base_city];
+            $best_city = $base_city;
         } else {
             $temp = array();
             foreach ($parsed_dates as $key => $value) $temp[$key] = date(strtotime($value));
             array_multisort($temp, SORT_ASC, $parsed_dates);
             $new_keys = array_keys($parsed_dates);
             $first_date = $parsed_dates[$new_keys[0]];
+            $best_city = $new_keys[0];
         }
 
-        if ($response['cookie']) return ["cookie" => $response['cookie'], 'date' => $first_date];
+        if ($response['cookie']) return ["cookie" => $response['cookie'], "city"=>$best_city, 'date' => $first_date];
         return false;
     }
 

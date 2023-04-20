@@ -1,1 +1,1 @@
-SQLSTATE[HY000]: General error: 1366 Incorrect integer value: '' for column 'priority' at row 1 (SQL: update `accounts` set `priority` = , `accounts`.`updated_at` = 2023-03-08 17:07:46 where `id` = 6)
+Undefined array key "date"

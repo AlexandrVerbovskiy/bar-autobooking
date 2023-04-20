@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Account;
+use App\Models\Log;
 use App\Models\StaticModel;
 use App\Models\Statistic;
 use GuzzleHttp\Client;
@@ -38,7 +39,7 @@ trait FindDateTrait
     private function sendMessageBot($message)
     {
         $this->sendMessageBotBase($message, $this->chat_id_dev);
-        $this->sendMessageBotBase($message, $this->chat_id_main);
+        //$this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function sendMessageDevBot($message)
@@ -49,7 +50,7 @@ trait FindDateTrait
     private function sendMessageUserBot($message)
     {
         var_dump("sended to user", $message);
-        $this->sendMessageBotBase($message, $this->chat_id_main);
+        //$this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function dateFromDateObj($date)
@@ -72,7 +73,7 @@ trait FindDateTrait
         if ($fifthResult == "banned")
             return ["error" => true, "banned" => true];
 
-        return ["date" => $fifthResult['date']];
+        return ["date" => $fifthResult['date'], "city"=>$fifthResult["city"]];
     }
 
     public function findFirstFreeDay($cookie, $link, $country_id, $days, $token)
@@ -152,6 +153,7 @@ trait FindDateTrait
         $type = "paid";
         if ($res['paid']) {
             $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link']);
+            $finded_res['city']='Tel Aviv 1';
         } else {
             $finded_res = $this->unpaidUsersAlgorithm($res['cookie'], $res['link']);
             $type = "unpaid";
@@ -170,7 +172,7 @@ trait FindDateTrait
 
         if (array_key_exists('appointment_time', $res)) $finded_res['appointment_time'] = $res['appointment_time'];
 
-        return ['type' => $type, 'res' => $finded_res];
+        return ['type' => $type, 'res' => $finded_res, 'city'=>$finded_res['city']];
     }
 
     public function siteActions($account)
@@ -208,8 +210,9 @@ trait FindDateTrait
         if (!array_key_exists('res', $res)) return ["error" => false];
 
         $finded_date = $res['res']['date'];
-        if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date];
-        if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, 'new_date' => $finded_date];
+        $finded_city = $res['res']['city'];
+        if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city'=>$finded_city];
+        if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, 'new_date' => $finded_date, 'city'=>$finded_city];
 
         $date = $this->onFindNewDate($account, $finded_date);
 
@@ -370,7 +373,6 @@ trait FindDateTrait
             }
 
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-            var_dump($account->id);
             $changed = false;
 
             if (!$account->fetching_now) {
@@ -380,8 +382,22 @@ trait FindDateTrait
 
                 $account->save();
                 $res = $this->main($account);
+                var_dump("res: ", $res);
 
-                var_dump("test", $res);
+                if($res["error"]){
+                    Log::create([
+                        "account_id"=>$account->id,
+                        "success"=>false,
+                        "error_message"=>$res["message"]
+                    ]);
+                }else{
+                    Log::create([
+                        "account_id"=>$account->id,
+                        "success"=>true,
+                        "available_date"=>$res["new_date"],
+                        "available_city"=>$res["city"]
+                    ]);
+                }
 
                 if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
                 if (array_key_exists("new_date", $res)) $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
