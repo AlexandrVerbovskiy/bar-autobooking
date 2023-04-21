@@ -14,6 +14,11 @@ trait SiteOperationsTrait
     private $suspicion_ban = false;
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
 
+    private function getCity($city){
+        if(strtolower($city)=="jerusalem") return "Jerusalem";
+        return "Tel Aviv";
+    }
+
     private function dateFromDateObj($date)
     {
         $res = str_replace('-', '/', $date);
@@ -161,7 +166,7 @@ trait SiteOperationsTrait
         return false;
     }
 
-    public function appointmentPageInfo($cookie, $link)
+    public function appointmentPageInfo($cookie, $link, $city)
     {
         $response = $this->curlGet($this->site_link . $link, $cookie);
         $crawler = new Crawler($response['body']);
@@ -175,13 +180,15 @@ trait SiteOperationsTrait
             $crawler = new Crawler($response['body']);
         }
 
-        $country_select = $crawler->filter('#appointments_consulate_appointment_facility_id');
-        if ($country_select->count() < 1) return false;
+        $city_select = $crawler->filter('#appointments_consulate_appointment_facility_id');
+        if ($city_select->count() < 1) return false;
 
-        $country_id = $country_select->filter("option[selected=selected]")->attr("value");
+        $city = $this->getCity($city);
+        $city_id =$city_select->filterXPath("//option[contains(text(), '$city')]")->attr("value");
+
         $token = $crawler->filter("[name=authenticity_token]")->attr("value");
         if (!$response['cookie']) return false;
-        return ["cookie" => $response['cookie'], "country_id" => $country_id, 'token' => $token];
+        return ["cookie" => $response['cookie'], "city_id" => $city_id, 'token' => $token];
     }
 
     public function freeDays($cookie, $parent_link, $id, $token)
@@ -252,7 +259,7 @@ trait SiteOperationsTrait
         return false;
     }
 
-    public function saveNewDate($cookie, $link, $date, $time, $country_id, $token)
+    public function saveNewDate($cookie, $link, $date, $time, $city_id, $token)
     {
         $client = new Client();
         $response = $client->post($link, [
@@ -270,7 +277,7 @@ trait SiteOperationsTrait
                 'use_consulate_appointment_capacity' => "true",
                 'appointments'=>[
                     'consulate_appointment'=>[
-                        'facility_id'=>$country_id,
+                        'facility_id'=>$city_id,
                         'date'=>$date,
                         'time'=>$time
                     ]

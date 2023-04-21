@@ -73,10 +73,10 @@ trait FindDateTrait
         if ($fifthResult == "banned")
             return ["error" => true, "banned" => true];
 
-        return ["date" => $fifthResult['date'], "city"=>$fifthResult["city"]];
+        return ["date" => $fifthResult['date'], "city" => $fifthResult["city"]];
     }
 
-    public function findFirstFreeDay($cookie, $link, $country_id, $days, $token)
+    public function findFirstFreeDay($cookie, $link, $city_id, $days, $token)
     {
         $i = 0;
         while (count($days) > 0) {
@@ -90,7 +90,7 @@ trait FindDateTrait
                 }
             }
 
-            $times_result = $this->freeDayFreeTimes($cookie, $link, $country_id, date('Y-m-d', $res_day), $token);
+            $times_result = $this->freeDayFreeTimes($cookie, $link, $city_id, date('Y-m-d', $res_day), $token);
             $cookie = $times_result["cookie"];
             $free_times = $times_result["times"]->available_times;
 
@@ -106,54 +106,58 @@ trait FindDateTrait
         return false;
     }
 
-    public function paidUsersAlgorithm($cookie, $link)
+    public function paidUsersAlgorithm($cookie, $link, $city)
     {
         $fourthResult = $this->continueActionInfo($cookie, $link);
         if (!$fourthResult)
             return ["error" => true, "page" => "continue_action_info"];
 
         $main_link = $fourthResult['link'];
-        $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link);
+        $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link, $city);
         if (!$fifthResult)
             return ["error" => true, "page" => "appointment_page_info"];
 
-        $actual_country_id = $fifthResult['country_id'];
+        $actual_city_id = $fifthResult['city_id'];
 
-        $sixthResult = $this->freeDays($fifthResult['cookie'], $main_link, $actual_country_id, $fifthResult['token']);
+        $sixthResult = $this->freeDays($fifthResult['cookie'], $main_link, $actual_city_id, $fifthResult['token']);
         if (!$sixthResult || is_null($sixthResult['days']))
             return ["error" => true, "page" => "free_days"];
 
-        $finded = $this->findFirstFreeDay($sixthResult['cookie'], $main_link, $actual_country_id, $sixthResult['days'], $fifthResult['token']);
-        if (!$finded) {
-            return ["error" => true, "banned" => true];
-        } else {
-            $lower_time = $finded['times'][0];
+        $finded = $this->findFirstFreeDay($sixthResult['cookie'], $main_link, $actual_city_id, $sixthResult['days'], $fifthResult['token']);
 
-            foreach ($finded['times'] as $time) {
-                $parts = explode(":", $time);
-                $minutes = intval($parts[0]) * 60 + intval($parts[1]);
+        if (!$finded) return ["error" => true, "banned" => true];
 
-                $lower_parts = explode(":", $lower_time);
-                $lower_minutes = intval($lower_parts[0]) * 60 + intval($lower_parts[1]);
+        var_dump("Finded: ", $finded['times']);
 
-                if ($lower_minutes > $minutes) {
-                    $lower_time = $time;
-                }
+        $higher_time = $finded['times'][0];
+
+        foreach ($finded['times'] as $time) {
+            $parts = explode(":", $time);
+            $minutes = intval($parts[0]) * 60 + intval($parts[1]);
+
+            $higher_parts = explode(":", $higher_time);
+            $higher_minutes = intval($higher_parts[0]) * 60 + intval($higher_parts[1]);
+
+            if ($higher_minutes < $minutes) {
+                $higher_time = $time;
             }
-
-            $new_url = explode('/times', $main_link)[0];
-            $finded_date = $finded['day'] . " " . $lower_time;
-
-            return ["date" => $finded_date, 'cookie' => $finded['cookie'], 'link' => $this->site_link . $new_url, $finded['day'], 'time' => $lower_time, 'country_id' => $actual_country_id, 'token' => $fifthResult['token']];
         }
+
+        var_dump("Higher: ", $finded['times']);
+
+        $new_url = explode('/times', $main_link)[0];
+        $finded_date = $finded['day'] . " " . $higher_time;
+
+        return ["date" => $finded_date, 'cookie' => $finded['cookie'], 'link' => $this->site_link . $new_url, $finded['day'], 'time' => $lower_time, 'city_id' => $actual_city_id, 'token' => $fifthResult['token']];
     }
 
-    public function findDateMainAlgorythm($res, $account)
+    public
+    function findDateMainAlgorythm($res, $account)
     {
         $type = "paid";
         if ($res['paid']) {
-            $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link']);
-            $finded_res['city']='Tel Aviv 1';
+            $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link'], $account->city);
+            $finded_res['city'] = $account->city;
         } else {
             $finded_res = $this->unpaidUsersAlgorithm($res['cookie'], $res['link']);
             $type = "unpaid";
@@ -161,10 +165,10 @@ trait FindDateTrait
 
         if ($type == "unpaid") {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
-                return ["error" => true, 'type'=>'unpaid',  'action_type' => "blocked", "message" => "For USER $account->email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE"];
+                return ["error" => true, 'type' => 'unpaid', 'action_type' => "blocked", "message" => "For USER $account->email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE"];
         } else {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
-                return ["error" => true, 'type'=>'paid', 'action_type' => "blocked", "message" => "For USER $account->email which is Paid for BOOKING status the site status is BLOCKED"];
+                return ["error" => true, 'type' => 'paid', 'action_type' => "blocked", "message" => "For USER $account->email which is Paid for BOOKING status the site status is BLOCKED"];
         }
 
         if (array_key_exists("error", $finded_res) && $finded_res['error'])
@@ -172,10 +176,11 @@ trait FindDateTrait
 
         if (array_key_exists('appointment_time', $res)) $finded_res['appointment_time'] = $res['appointment_time'];
 
-        return ['type' => $type, 'res' => $finded_res, 'city'=>$finded_res['city']];
+        return ['type' => $type, 'res' => $finded_res, 'city' => $finded_res['city']];
     }
 
-    public function siteActions($account)
+    public
+    function siteActions($account)
     {
         $firstResult = $this->signInFormInfo();
         if (!$firstResult)
@@ -195,24 +200,25 @@ trait FindDateTrait
         return $res;
     }
 
-    public function main($account)
+    public
+    function main($account)
     {
         $res = $this->siteActions($account);
 
-        if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])){
+        if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
             $account->appointment_time = $res['res']['appointment_time'];
         }
         $account->paid_type = $res['type'];
         $account->save();
 
-        if(array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
+        if (array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
         if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "action_type" => $res['action_type'], "type" => $res['type'], "message" => $res['message']];
         if (!array_key_exists('res', $res)) return ["error" => false];
 
         $finded_date = $res['res']['date'];
         $finded_city = $res['res']['city'];
-        if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city'=>$finded_city];
-        if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, 'new_date' => $finded_date, 'city'=>$finded_city];
+        if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
+        if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
 
         $date = $this->onFindNewDate($account, $finded_date);
 
@@ -224,50 +230,59 @@ trait FindDateTrait
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
-            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['country_id'], $res['res']['token']);
+            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
             return ["error" => false, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARILER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
         } else {
             return ["error" => false, 'new_date' => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
         }
     }
 
-    public function bookFirstPayedUserWithDateBefore($date, $maxCountRequest)
+    public
+    function bookFirstPayedUserWithDateBefore($date, $maxCountRequest)
     {
-        $accounts = DB::table('accounts')
-            ->whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
-            ->orderByRaw('ISNULL(priority), priority ASC')
-            ->get();
+        $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
-        foreach ($accounts as $obj_account) {
-            $this->sendMessageDevBot("User $obj_account->email was checked by bot for date $date");
-            $account = Account::where("id", $obj_account->id)->first();
-            var_dump("id: ".$account->id);
-            $res = $this->main($account);
+        $i = 0;
+        while($i<$count_visited) {
+            $accounts = DB::table('accounts')
+                ->whereRaw("count_requests < $maxCountRequest AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+                ->orderByRaw('ISNULL(priority), priority ASC')
+                ->get();
 
-            if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+            foreach ($accounts as $obj_account) {
+                $this->sendMessageDevBot("User $obj_account->email was checked by bot for date $date");
+                $account = Account::where("id", $obj_account->id)->first();
+                var_dump("id: " . $account->id);
+                $res = $this->main($account);
 
-            $this->changeUserStatusByRes($res, $account, $maxCountRequest);
+                if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
 
-            if($account->count_blocked>=2){
-                $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-                $account->next_start_time = date('Y-m-d H:i:s', $block_time);
-                $account->save();
+                $this->changeUserStatusByRes($res, $account, $maxCountRequest);
+
+                if ($account->count_blocked >= 2) {
+                    $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+                    $account->next_start_time = date('Y-m-d H:i:s', $block_time);
+                    $account->save();
+                }
+
+                var_dump($res);
+                if (array_key_exists("booked", $res)) {
+                    if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
+                    return;
+                }
             }
-
-            var_dump($res);
-            if (array_key_exists("booked", $res)) {
-                if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
-                return;
-            }
+            $i++;
         }
     }
 
-    private function getFirstAccount()
+    private
+    function getFirstAccount()
     {
         return Account::whereRaw("(next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->first();
     }
 
-    private function setActiveAccount($account)
+    private
+    function setActiveAccount($account)
     {
         $session_time = StaticModel::where("key", "Session time")->first()->value;
         $account->active_now = true;
@@ -276,7 +291,8 @@ trait FindDateTrait
         $account->save();
     }
 
-    private function defaultBlockedSessionTime()
+    private
+    function defaultBlockedSessionTime()
     {
         $accounts_count = Account::where("id", ">", "-1")->count();
         $session_time = StaticModel::where("key", "Session time")->first()->value;
@@ -285,7 +301,8 @@ trait FindDateTrait
         return $next_time;
     }
 
-    private function changeActiveAccount($account, $next_time = null)
+    private
+    function changeActiveAccount($account, $next_time = null)
     {
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
@@ -294,11 +311,11 @@ trait FindDateTrait
         $account->save();
         $next_account = Account::whereRaw("(next_start_time is NULL OR next_start_time < now() AND id >$account->id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->first();
 
-        if($next_account) var_dump("2:",$next_account->id);
+        if ($next_account) var_dump("2:", $next_account->id);
 
         if (!$next_account) {
             $next_account = $this->getFirstAccount();
-            if($next_account) var_dump("1:", $next_account->id);
+            if ($next_account) var_dump("1:", $next_account->id);
             if (!$next_account) return false;
         }
 
@@ -306,7 +323,8 @@ trait FindDateTrait
         $this->setActiveAccount($next_account);
     }
 
-    private function changeUserStatusByRes($res, $account, $maxCountRequests, $need_to_change = false)
+    private
+    function changeUserStatusByRes($res, $account, $maxCountRequests, $need_to_change = false)
     {
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
         $changed = false;
@@ -360,7 +378,8 @@ trait FindDateTrait
         return $changed;
     }
 
-    public function base($account)
+    public
+    function base($account)
     {
         try {
             if (is_null($account)) {
@@ -384,18 +403,18 @@ trait FindDateTrait
                 $res = $this->main($account);
                 var_dump("res: ", $res);
 
-                if($res["error"]){
+                if ($res["error"]) {
                     Log::create([
-                        "account_id"=>$account->id,
-                        "success"=>false,
-                        "error_message"=>$res["message"]
+                        "account_id" => $account->id,
+                        "success" => false,
+                        "error_message" => $res["message"]
                     ]);
-                }else{
+                } else {
                     Log::create([
-                        "account_id"=>$account->id,
-                        "success"=>true,
-                        "available_date"=>$res["new_date"],
-                        "available_city"=>$res["city"]
+                        "account_id" => $account->id,
+                        "success" => true,
+                        "available_date" => $res["new_date"],
+                        "available_city" => $res["city"]
                     ]);
                 }
 
@@ -408,7 +427,7 @@ trait FindDateTrait
 
             if (!$changed && $account->finish_activity < date('Y-m-d H:i:s', strtotime("+15 second"))) $this->changeActiveAccount($account);
             return true;
-        }catch(\Exception $e){
+        } catch (\Exception $e) {
             $account->fetching_now = false;
             $account->save();
         }

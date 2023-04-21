@@ -50,11 +50,16 @@ class AccountsController
         if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
         $limit = $_GET['limit'] ?? 20;
-        $start = $_GET['start '] ?? 0;
+        $start = $_GET['start'] ?? 0;
         $order_by = $_GET['order_by'] ?? "id";
         $order_type = $_GET['order_type'] ?? "asc";
+        $logs_type = $_GET['logs_type'] ?? "success";
+
+        if($logs_type=="success") $success = 1;
+        else $success = 0;
 
         $log_query = Log::where("account_id", $id);
+        $log_query = $log_query->where("success", $success);
         $log_query = $log_query->orderBy($order_by, $order_type);
         $log_query = $log_query->skip($start);
         $res = $log_query->take($limit)->get();

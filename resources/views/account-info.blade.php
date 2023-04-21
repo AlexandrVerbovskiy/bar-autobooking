@@ -1,108 +1,260 @@
 @include('layouts.header')
 
+<style>
+    td {
+        text-align: center !important;
+    }
+
+    th {
+        cursor: pointer;
+    }
+
+    .order-asc {
+        background-color: lightgreen !important;
+    }
+
+    .order-desc {
+        background-color: red !important;
+    }
+</style>
+
 <div class="container">
-    <div class="row">
-        <div class="mt-4">
-            <h2>{{$account['email']}}</h2>
+    <div class="row mt-4">
+        <h2>{{$account['email']}}</h2>
 
-            <div class="row mt-4">
-                <div class="col-sm-4">
-                    <p>City:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{$account['city']}}</p>
-                </div>
+        <div class="row mt-4">
+            <div class="col-sm-4">
+                <p>City:</p>
             </div>
-
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Paid type:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{$account['paid_type']}}</p>
-                </div>
+            <div class="col-sm-8">
+                <p>{{$account['city']}}</p>
             </div>
+        </div>
 
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Appointment date:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{$account['appointment_time']}}</p>
-                </div>
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Paid type:</p>
             </div>
-
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Target date:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{formatDate($account['date'])}}</p>
-                </div>
+            <div class="col-sm-8">
+                <p>{{$account['paid_type']}}</p>
             </div>
+        </div>
 
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Last date found:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{formatDate($account['finded_date'])??"-"}}</p>
-                </div>
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Appointment date:</p>
             </div>
-
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Algorithm type:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{$account['paid_type'] == "unpaid" ? "Notifications" : ($account['booked'] ? "Notifications" : "Booking")}}</p>
-                </div>
+            <div class="col-sm-8">
+                <p>{{$account['appointment_time']}}</p>
             </div>
+        </div>
 
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Last period of activity:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p>{{formatDate($account['start_activity'])??""}}
-                        - {{formatDate($account['finish_activity'])??""}}</p>
-                </div>
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Target date:</p>
             </div>
-
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Actual status:</p>
-                </div>
-                <div class="col-sm-8">
-                    <p style="color: {{$account['active_now'] == 1?"lightgreen":"lightcoral"}}">{{$account['active_now'] == 1?"In processing":"Waiting for his turn"}}</p>
-                </div>
+            <div class="col-sm-8">
+                <p>{{formatDate($account['date'])}}</p>
             </div>
+        </div>
 
-            <div class="row">
-                <div class="col-sm-4">
-                    <p>Password:</p>
-                </div>
-                <div class="col-sm-8">
-                    <div class="input-group">
-                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">Show</button>
-                        <input type="password" class="form-control" value="{{$account['password']}}" id="inputPassword">
-                    </div>
-                </div>
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Last date found:</p>
             </div>
+            <div class="col-sm-8">
+                <p>{{formatDate($account['finded_date'])??"-"}}</p>
+            </div>
+        </div>
 
-            <div class="row mt-4">
-                <h3>Logs</h3>
-                <div class="logs">
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Algorithm type:</p>
+            </div>
+            <div class="col-sm-8">
+                <p>{{$account['paid_type'] == "unpaid" ? "Notifications" : ($account['booked'] ? "Notifications" : "Booking")}}</p>
+            </div>
+        </div>
 
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Last period of activity:</p>
+            </div>
+            <div class="col-sm-8">
+                <p>{{formatDate($account['start_activity'])??""}}
+                    - {{formatDate($account['finish_activity'])??""}}</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Actual status:</p>
+            </div>
+            <div class="col-sm-8">
+                <p style="color: {{$account['active_now'] == 1?"lightgreen":"lightcoral"}}">{{$account['active_now'] == 1?"In processing":"Waiting for his turn"}}</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-4">
+                <p>Password:</p>
+            </div>
+            <div class="col-sm-8">
+                <div class="input-group">
+                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">Show</button>
+                    <input type="password" class="form-control" value="{{$account['password']}}" id="inputPassword">
                 </div>
             </div>
         </div>
     </div>
+
+    <div class="row mt-4">
+        <h3>Logs</h3>
+        <div class="btn-group btn-group-toggle row" data-toggle="buttons" style="margin: 0">
+            <label class="col-6 btn btn-success active" id="success_label">
+                <input type="radio" name="options" id="success_table" checked style="display: none;"> Successes Logs
+            </label>
+            <label class="col-6 btn btn-danger" id="error_label">
+                <input type="radio" name="options" id="error_table" style="display: none;"> Errors Logs
+            </label>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-sm-12">
+            <table class="table table-striped table-bordered" id="success">
+                <thead>
+                <tr>
+                    <th width="15%" class="order-asc" data-sort="id">ID</th>
+                    <th width="32.5%" data-sort="available_date">Available Date</th>
+                    <th width="32.5%" data-sort="available_city">Available City</th>
+                    <th width="20%" data-sort="created_at">Date Success</th>
+                </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <table class="table table-striped table-bordered" id="error">
+                <thead>
+                <tr>
+                    <th width="15%" class="order-asc" data-sort="id">ID</th>
+                    <th width="65%" data-sort="error_message">Message</th>
+                    <th width="20%" data-sort="created_at">Date Error</th>
+                </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="loader hidden"></div>
+    </div>
 </div>
 
-<div class="loader hidden"></div>
 
 <script>
+    let type = "success";
+    const logs = {
+        "success": {
+            keys: ["id", "available_date", "available_city", "created_at"],
+            data: [],
+            canShowMore: true,
+            start: 0,
+            orderType: "asc",
+            orderKey: "id"
+        },
+        "error": {
+            keys: ["id", "error_message", "created_at"],
+            data: [],
+            canShowMore: true,
+            start: 0,
+            orderType: "desc",
+            orderKey: "id"
+        }
+    }
+
+    function convertDate(dateString) {
+        const dateObj = new Date(dateString);
+        const date = dateObj.toLocaleDateString();
+        const time = dateObj.toLocaleTimeString();
+        return `${date} ${time}`;
+    }
+
+    function buildRows(type, rows) {
+        const table = document.querySelector("#" + type + " tbody");
+        rows.forEach(row => {
+            table.innerHTML += `<tr>
+                    ${logs[type]['keys'].map(key => `<td>${key == "created_at" ? convertDate(row[key]) : row[key]}</td>`).join("")}
+                </tr>`;
+        })
+    }
+
+    function getLogs(localType) {
+        if (!logs[localType]['canShowMore']) return;
+        logs[localType]['canShowMore'] = false;
+
+        let url = '{{url("/account-logs/".$account["id"])}}';
+        url += "?logs_type=" + localType;
+        url += "&start=" + logs[localType]['start'];
+        url += "&order_by=" + logs[localType]['orderKey'];
+        url += "&order_type=" + logs[localType]['orderType'];
+
+        get(url, data => {
+            logs[localType]['canShowMore'] = data["can_show_more"];
+            logs[localType]['start'] += data["data"].length;
+            logs[localType]['data'] = {...logs[localType]['data'], ...data["data"]};
+            buildRows(localType, data["data"]);
+        })
+    }
+
+    function onChangeLogsType(localType) {
+        type = localType;
+        if (logs[type]['data'].length < 1 && logs[type]['canShowMore']) getLogs(type);
+    }
+
+    $(document).ready(function () {
+        let windowHeight = $(window).height();
+        $(document).on('scroll', function () {
+            $('.loader').each(function () {
+                let self = $(this),
+                    height = self.offset().top + self.height();
+                if ($(document).scrollTop() + windowHeight >= height) {
+                    if (self.hasClass('hidden')) {
+                        getLogs(type);
+                    }
+                }
+            });
+        });
+    });
+
+    onChangeLogsType(type);
+
+    document.querySelectorAll("th").forEach(elem => {
+        elem.addEventListener("click", e => {
+            logs[type]["orderKey"] = e.target.dataset.sort;
+            if (e.target.classList.contains("order-asc")) {
+                e.target.classList.add("order-desc")
+                e.target.classList.remove("order-asc")
+                logs[type]["orderType"] = "desc";
+            } else if (e.target.classList.contains("order-desc")) {
+                e.target.classList.add("order-asc")
+                e.target.classList.remove("order-desc")
+                logs[type]["orderType"] = "asc";
+            } else {
+                document.querySelector("#" + type + " .order-desc")?.classList?.remove("order-desc");
+                document.querySelector("#" + type + " .order-asc")?.classList?.remove("order-asc");
+                e.target.classList.add("order-asc")
+                logs[type]["orderType"] = "asc";
+            }
+            logs[type]["data"] = [];
+            logs[type]["start"] = 0;
+            logs[type]["canShowMore"] = true;
+            document.querySelector("#" + type+" tbody").innerHTML = "";
+            getLogs(type);
+        })
+    })
+</script>
+
+
+<script>
+    //toggle password
     const passwordInput = document.getElementById('inputPassword');
     const togglePasswordBtn = document.getElementById('togglePassword');
 
@@ -115,38 +267,27 @@
             togglePasswordBtn.textContent = 'Show';
         }
     });
+</script>
 
-    let start = 0;
-    let canShowMore = true;
-
-    function getLogs() {
-        if (!canShowMore) return;
-        canShowMore = false;
-        get('{{url("/account-logs/".$account["id"])}}', (data) => {
-            canShowMore = data["can_show_more"];
-            start += data["data"].length;
-            console.log(data["data"]);
-        })
-
-    }
-
-    getLogs();
-
+<script>
+    //tables swapper
     $(document).ready(function () {
-        let windowHeight = $(window).height();
-        $(document).on('scroll', function () {
-            $('.loader').each(function () {
-                let self = $(this),
-                    height = self.offset().top + self.height();
-                if ($(document).scrollTop() + windowHeight >= height) {
-                    if (self.hasClass('hidden')) {
-                        getLogs();
-                    }
-                }
-            });
+        // Show successes table by default
+        $('#success').show();
+        $('#error').hide();
+
+        // Handle toggle button click events
+        $('input[type="radio"]').click(function () {
+            const selectedTable = $(this).attr('id').replace('_table', '');
+            onChangeLogsType(selectedTable);
+            $('#' + selectedTable).show();
+            $('#' + selectedTable + '_label').addClass("active");
+
+            const unselectedTable = (selectedTable === 'success') ? 'error' : 'success';
+            $('#' + unselectedTable).hide();
+            $('#' + unselectedTable + '_label').removeClass('active');
         });
     });
-
 </script>
 
 @include('layouts.footer')

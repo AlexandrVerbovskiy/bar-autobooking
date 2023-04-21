@@ -11,7 +11,7 @@
                         style="margin-right: 5px;">Rewrite by files
                 </button>
                 <input accept=".txt" style="display: none;" type="file" id="rewrite_all_accounts_input"/>
-                <button id="add_account" class="btn btn-primary">Add account</button>
+                <a href="{{url("/account-create")}}" class="btn btn-primary">Add account</a>
             </div>
         </div>
 
@@ -41,24 +41,12 @@
 <script src="{{asset("js/index.js")}}"></script>
 
 <script>
-    const localTrElement = trElement.bind(undefined, saveFetch, deleteFetch, changeAvoidFetch)
+    const localTrElement = trElement.bind(undefined, deleteFetch, changeAvoidFetch)
 
     const changeAlgoType = (event, id) => post(<?=json_encode(url('change-algo'))?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
 
     const closeFormBtnInit = () =>
         document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
-
-
-    function saveFetch(callback) {
-        const email = document.querySelector("#account_form input[name=email]").value;
-        const password = document.querySelector("#account_form input[name=password]").value;
-        const date = document.querySelector("#account_form input[name=date]").value;
-        const city= document.querySelector("#account_form input[name=city]").value;
-
-        let id = null;
-        if (document.querySelector("#account_form input[name=id]")) id = document.querySelector("#account_form input[name=id]").value;
-        post(<?=json_encode(url('save'))?>, {email, password, id, date, city}, callback);
-    }
 
     function rewriteFetch(data, callback) {
         post(<?=json_encode(url('rewrite-all'))?>, data, callback);
@@ -127,17 +115,6 @@
     )
 
     document.querySelector("#rewrite_all_accounts_input").addEventListener("change", handleChangeFile);
-
-    document.querySelector("#add_account").addEventListener("click", () => {
-        const callback = data => {
-            document.querySelector(".table tbody").appendChild(localTrElement(data["data"]));
-            document.querySelector("#account_form").innerHTML = "";
-        }
-
-        document.querySelector("#form_place").innerHTML = formHtml();
-        closeFormBtnInit();
-        document.querySelector("#save").addEventListener("click", () => saveFetch(callback));
-    });
 
     const data = @json($accounts);
     data.forEach(account => document.querySelector("table tbody").appendChild(localTrElement(account)))

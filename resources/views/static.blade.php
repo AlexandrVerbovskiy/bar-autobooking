@@ -19,6 +19,10 @@
                 if($elem->key=="Max count requests"){
                     $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";
                 }
+
+                if($elem->key=="Number of visits by paid users"){
+                    $text="Number of visits by paid users";
+                }
             @endphp
             <div class="form-group mb-3">
                 <label for="<?=$elem->id?>"><?=$text?>:</label>

@@ -33,7 +33,8 @@ class Test extends Command
     {
         $id = intval($this->argument('id'));
         $account = Account::where("id", "=", $id)->first();
-        $this->base($account);
+        $res = $this->siteActions($account);
+        var_dump($res);
         return Command::SUCCESS;
     }
 }

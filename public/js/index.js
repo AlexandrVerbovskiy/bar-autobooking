@@ -23,17 +23,6 @@ const viewSvg = `<svg width="16px" height="16px" viewBox="0 0 16 16" class="bi b
 
 
 //base methods
-function fillInputs(btn) {
-    const id = btn.dataset.id;
-    console.log(id);
-    const tr = document.querySelector(`tr[data-id='${id}']`)
-    document.querySelector("#account_form input[name=id]").value = id;
-    document.querySelector("#account_form input[name=email]").value = tr.querySelector(".email").innerText;
-    document.querySelector("#account_form input[name=city]").value = tr.querySelector(".city").innerText;
-    document.querySelector("#account_form input[name=password]").value = tr.querySelector(".password").innerText;
-    document.querySelector("#account_form input[name=date]").value = tr.querySelector(".date").innerText;
-}
-
 function formatDate(date) {
     if (!date) return "";
     let res = date.split(":");
@@ -73,14 +62,6 @@ function changeTypeBtn(id, avoid = false, onClick) {
     return btn;
 }
 
-function viewBtn(id){
-    const btn = document.createElement("A");
-    btn.className = "btn btn-primary";
-    btn.innerHTML = viewSvg;
-    btn.href=window.location.origin+"/account/"+id;
-    return btn;
-}
-
 function editBtn(id) {
     const btn = document.createElement("A");
     btn.className = "btn btn-primary edit-account";
@@ -100,7 +81,7 @@ function deleteBtn(id, onClick) {
     return btn;
 }
 
-function trElement(saveAccount, deleteAccount, changeAvoidAccount, data) {
+function trElement(deleteAccount, changeAvoidAccount, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.style.height = "50px";
@@ -114,7 +95,7 @@ function trElement(saveAccount, deleteAccount, changeAvoidAccount, data) {
     tr.innerHTML =
         `<td>${data['id']}</td>
          <td>${changeTypeInputHTML}</td>
-         <td class="email">${data['email']}</td>
+         <td style="cursor: pointer;" class="email" onclick="window.location = window.location.origin+'/account/'+${data['id']}">${data['email']}</td>
          <td class="city">${data['city']}</td>
          <td>${data['paid_type'] || "-"}</td>
          <td class="date">${formatDate(data['date'])}</td>
@@ -124,9 +105,8 @@ function trElement(saveAccount, deleteAccount, changeAvoidAccount, data) {
 
     const actionTd = document.createElement("TD");
 
-    actionTd.appendChild(viewBtn(data['id']));
     actionTd.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
-    actionTd.appendChild(editBtn(data['id'], saveAccount, saveAccount, deleteAccount, changeAvoidAccount));
+    actionTd.appendChild(editBtn(data['id']));
     actionTd.appendChild(deleteBtn(data['id'], deleteAccount));
     tr.appendChild(actionTd);
     return tr;
