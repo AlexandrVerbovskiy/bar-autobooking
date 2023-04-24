@@ -22,10 +22,11 @@
                     <th>Id</th>
                     <th>Priority</th>
                     <th>Email</th>
-                    <th>City</th>
                     <th>Paid type</th>
                     <th>Target date</th>
                     <th>Last date found</th>
+                    <th>Last city found</th>
+                    <th>Last log type</th>
                     <th>Algorithm type</th>
                     <th>Actions</th>
                 </tr>
@@ -70,14 +71,14 @@
             fr.result.split("\n").forEach((elem, index) => {
                 elem = elem.split("\n")[0];
                 elem = elem.split("\r")[0];
-                console.log(elem);
-                if (index % 5 === 0) {
+
+                if (index % 4 === 0) {
                     actualElem['email'] = elem;
-                } else if (index % 5 === 1) {
+                } else if (index % 4 === 1) {
                     actualElem['password'] = elem;
-                } else if (index % 5 === 2) {
-                    actualElem['city'] = elem;
-                } else if (index % 5 === 3) {
+                /*} else if (index % 5 === 2) {
+                    actualElem['city'] = elem;*/
+                } else if (index % 4 === 3) {
                     actualElem['date'] = elem;
                     accounts.push({...actualElem})
                     actualElem = {};

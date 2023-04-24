@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Account;
-use App\Models\Statistic;
+use App\Traits\NewFindDateTrait;
 use Illuminate\Console\Command;
 
 class Test extends Command
@@ -22,7 +22,7 @@ class Test extends Command
      */
     protected $description = 'Command description';
 
-    use FindDateTrait;
+    use NewFindDateTrait;
 
     /**
      * Execute the console command.

@@ -39,10 +39,10 @@
                 <input name="password" value="{{$password}}" type="text" class="form-control"
                        placeholder="Enter password">
             </div>
-            <div class="form-group mb-2">
+            <!--<div class="form-group mb-2">
                 <label>City</label>
                 <input name="city" value="{{$city}}" type="text" class="form-control" placeholder="Enter city">
-            </div>
+            </div>-->
             <div class="form-group mb-3">
                 <label>Date</label>
                 <input name="date" value="{{$date}}" type="text" class="form-control" placeholder="Date">

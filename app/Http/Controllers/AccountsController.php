@@ -19,7 +19,11 @@ class AccountsController
     {
         if (!auth()->check())
             return redirect()->to('/login');
-        $accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
+        $accounts = DB::table('accounts')->leftJoin("logs", function ($join) {
+            $join->on('logs.account_id', '=', 'accounts.id')
+                ->whereRaw('logs.created_at = (select max(created_at) from logs where logs.account_id = accounts.id)');
+        })
+            ->orderByRaw('ISNULL(priority), priority ASC')->get(['accounts.*', 'logs.success']);
         return view('accounts', compact('accounts'));
     }
 
@@ -55,7 +59,7 @@ class AccountsController
         $order_type = $_GET['order_type'] ?? "asc";
         $logs_type = $_GET['logs_type'] ?? "success";
 
-        if($logs_type=="success") $success = 1;
+        if ($logs_type == "success") $success = 1;
         else $success = 0;
 
         $log_query = Log::where("account_id", $id);
@@ -74,7 +78,7 @@ class AccountsController
         $data['id'] = $request->input('id');
         $data['email'] = $request->input('email');
         $data['password'] = $request->input('password');
-        $data['city'] = $request->input('city');
+        //$data['city'] = $request->input('city');
         $data['date'] = $request->input('date');
 
         try {
@@ -86,7 +90,7 @@ class AccountsController
                     ->with('error', "An account with the same data was created earlier. His id = " . $findedByData['id'])
                     ->withInput(\Illuminate\Support\Facades\Request::except(''));
             } else if ($findedByData && $findedByData['id'] == $data['id']) {
-                if ($findedByData["city"] == $data['city'] && $findedByData["password"] == $data['password'] && $findedByData["date"] == $data['date'])
+                if (/*$findedByData["city"] == $data['city'] &&*/ $findedByData["password"] == $data['password'] && $findedByData["date"] == $data['date'])
                     return redirect()
                         ->back()
                         ->withInput(\Illuminate\Support\Facades\Request::except(''));
@@ -96,7 +100,7 @@ class AccountsController
             $account->email = $data['email'];
             $account->password = $data['password'];
             $account->date = $data['date'];
-            $account->city = $this->generateCity($data['city']);
+            //$account->city = $this->generateCity($data['city']);
             $account->save();
 
             return redirect()->to(url("/account-edit/" . $account["id"]))->with('success', "Account successfully saved");
@@ -117,7 +121,7 @@ class AccountsController
         $accounts = json_decode($request->getContent(), true);
         $accounts_to_insert = [];
         foreach ($accounts as $account) {
-            $account["city"] = $this->generateCity($account['city']);
+            //$account["city"] = $this->generateCity($account['city']);
             $accounts_to_insert[] = $account;
         }
 

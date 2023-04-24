@@ -1,9 +1,7 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Traits;
 
-use GuzzleHttp\Exception\GuzzleException;
-use Illuminate\Support\Facades\DB;
 use GuzzleHttp\Client;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\CookieJar;
@@ -11,11 +9,11 @@ use GuzzleHttp\Cookie\CookieJar;
 trait SiteOperationsTrait
 {
     private $site_link = "https://ais.usvisa-info.com";
-    private $suspicion_ban = false;
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
 
-    private function getCity($city){
-        if(strtolower($city)=="jerusalem") return "Jerusalem";
+    private function getCity($city)
+    {
+        if (strtolower($city) == "jerusalem") return "Jerusalem";
         return "Tel Aviv";
     }
 
@@ -166,7 +164,7 @@ trait SiteOperationsTrait
         return false;
     }
 
-    public function appointmentPageInfo($cookie, $link, $city)
+    public function appointmentPageInfo($cookie, $link, $city = null)
     {
         $response = $this->curlGet($this->site_link . $link, $cookie);
         $crawler = new Crawler($response['body']);
@@ -183,12 +181,27 @@ trait SiteOperationsTrait
         $city_select = $crawler->filter('#appointments_consulate_appointment_facility_id');
         if ($city_select->count() < 1) return false;
 
-        $city = $this->getCity($city);
-        $city_id =$city_select->filterXPath("//option[contains(text(), '$city')]")->attr("value");
+        /*if ($crawler->filter('#consulate_date_time_not_available')->first()->count() > 0) {
+            $cities = [];
+        } else {*/
+            //$city = $this->getCity($city);
+            $cities = $city_select->filter('option')->each(function ($option) {
+                if ($option->attr('value')) return [
+                    'id' => $option->attr('value'),
+                    'name' => $option->text()
+                ];
+                return null;
+            });
+            foreach ($cities as $key => $elem) {
+                if (is_null($elem)) unset($cities[$key]);
+            }
+       //}
+
+        //$city_id =$city_select->filterXPath("//option[contains(text(), '$city')]")->attr("value");
 
         $token = $crawler->filter("[name=authenticity_token]")->attr("value");
         if (!$response['cookie']) return false;
-        return ["cookie" => $response['cookie'], "city_id" => $city_id, 'token' => $token];
+        return ["cookie" => $response['cookie'], "cities" => $cities, 'token' => $token];
     }
 
     public function freeDays($cookie, $parent_link, $id, $token)
@@ -196,6 +209,7 @@ trait SiteOperationsTrait
         $url = $this->site_link . $parent_link . '/days/' . $id . '.json?appointments[expedite]=false';
         $response = $this->curlGet($url, $cookie, $token);
         $days = json_decode($response['body']);
+        var_dump("days: ", $response);
         if (!$response['cookie']) return false;
         return ["cookie" => $response['cookie'], "days" => $days];
     }
@@ -228,7 +242,7 @@ trait SiteOperationsTrait
         $crawler = new Crawler($response['body']);
         $body = $crawler->filter('#paymentOptions');
 
-        if ($body->count()<1) return false;
+        if ($body->count() < 1) return false;
 
         $dates_table = $body->filter('table.for-layout');
         $parsed_dates = [];
@@ -242,7 +256,7 @@ trait SiteOperationsTrait
         $keys = array_keys($parsed_dates);
         if (count($keys) < 1) return "banned";
 
-        $best_city =  $base_city = 'Tel Aviv';
+        $best_city = $base_city = 'Tel Aviv';
         if (in_array($base_city, $keys) && strtotime($parsed_dates[$base_city]) < strtotime("+1 month")) {
             $first_date = $parsed_dates[$base_city];
             $best_city = $base_city;
@@ -255,7 +269,7 @@ trait SiteOperationsTrait
             $best_city = $new_keys[0];
         }
 
-        if ($response['cookie']) return ["cookie" => $response['cookie'], "city"=>$best_city, 'date' => $first_date];
+        if ($response['cookie']) return ["cookie" => $response['cookie'], "city" => $best_city, 'date' => $first_date];
         return false;
     }
 
@@ -275,11 +289,11 @@ trait SiteOperationsTrait
                 'authenticity_token' => $token,
                 'confirmed_limit_message' => "1",
                 'use_consulate_appointment_capacity' => "true",
-                'appointments'=>[
-                    'consulate_appointment'=>[
-                        'facility_id'=>$city_id,
-                        'date'=>$date,
-                        'time'=>$time
+                'appointments' => [
+                    'consulate_appointment' => [
+                        'facility_id' => $city_id,
+                        'date' => $date,
+                        'time' => $time
                     ]
                 ]
             ],

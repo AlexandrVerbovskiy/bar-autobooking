@@ -22,15 +22,6 @@
     <div class="row mt-4">
         <h2>{{$account['email']}}</h2>
 
-        <div class="row mt-4">
-            <div class="col-sm-4">
-                <p>City:</p>
-            </div>
-            <div class="col-sm-8">
-                <p>{{$account['city']}}</p>
-            </div>
-        </div>
-
         <div class="row">
             <div class="col-sm-4">
                 <p>Paid type:</p>
@@ -64,6 +55,15 @@
             </div>
             <div class="col-sm-8">
                 <p>{{formatDate($account['finded_date'])??"-"}}</p>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-sm-4">
+                <p>Last city found:</p>
+            </div>
+            <div class="col-sm-8">
+                <p>{{is_null($account['finded_city']) ? "-" : $account['finded_city']}}</p>
             </div>
         </div>
 
@@ -246,7 +246,7 @@
             logs[type]["data"] = [];
             logs[type]["start"] = 0;
             logs[type]["canShowMore"] = true;
-            document.querySelector("#" + type+" tbody").innerHTML = "";
+            document.querySelector("#" + type + " tbody").innerHTML = "";
             getLogs(type);
         })
     })

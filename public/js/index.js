@@ -66,7 +66,7 @@ function editBtn(id) {
     const btn = document.createElement("A");
     btn.className = "btn btn-primary edit-account";
     btn.innerHTML = editSvg;
-    btn.href=window.location.origin+"/account-edit/"+id;
+    btn.href = window.location.origin + "/account-edit/" + id;
     return btn;
 }
 
@@ -85,21 +85,23 @@ function trElement(deleteAccount, changeAvoidAccount, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.style.height = "50px";
-    tr.style.color = data['active_now'] == 1 ? 'lightgreen' : 'black';
+    tr.style.color = data['fetching_now'] == 1 ? 'lightgreen' : 'black';
 
     const changeTypeInputHTML = `<input onchange="handleChangePriority(this, ${data['id']}, ${data['priority'] ?? ''})" type="number" value="${data['priority'] ?? ''}" min="0" class="priority">`;
     const paidTypeHTML = data['paid_type'] == "unpaid" ? "Notifications" : (data['booked'] ? "Notifications" : "Booking");
     let paidTypeAttributes = data['paid_type'] == "paid" ? `onclick="changeAlgoType(this, ${data['id']})" ` : "";
     paidTypeAttributes += data['paid_type'] == "paid" ? `style="cursor: pointer" ` : "";
 
+    //<td class="city">${data['city']}</td>
     tr.innerHTML =
         `<td>${data['id']}</td>
          <td>${changeTypeInputHTML}</td>
          <td style="cursor: pointer;" class="email" onclick="window.location = window.location.origin+'/account/'+${data['id']}">${data['email']}</td>
-         <td class="city">${data['city']}</td>
          <td>${data['paid_type'] || "-"}</td>
          <td class="date">${formatDate(data['date'])}</td>
-         <td>${formatDate(data['finded_date'])||"-"}</td>
+         <td>${formatDate(data['finded_date']) || "-"}</td>
+         <td>${data['finded_city'] || "-"}</td>
+         <td>${data['success'] === null ? "unknown" : (data['success'] ? "success" : "error")}</td>
          <td ${paidTypeAttributes}>${paidTypeHTML}</td>
 `;
 
@@ -111,4 +113,5 @@ function trElement(deleteAccount, changeAvoidAccount, data) {
     tr.appendChild(actionTd);
     return tr;
 }
+
 //elements templates
