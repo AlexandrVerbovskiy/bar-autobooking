@@ -1,3 +1,5 @@
+@include('layouts.header')
+
 @php
     $id = isset($account)?$account["id"]:null;
     $email = isset($account)?$account["email"]:"";
@@ -7,50 +9,54 @@
     $title = isset($account)?"Edit ".$email:"Create new account";
 @endphp
 
-@include('layouts.header')
+<div class="page-wrapper">
+    <div class="page-content">
+        <div class="card border-top border-0 border-4 border-primary">
+            <div class="card-body p-5">
+                <div class="card-title d-flex align-items-center">
 
-@if (session('success'))
-    <script>showSuccess("{{session('success')}}")</script>
-@endif
+                    <h5 class="mb-0 text-primary">{{$title}}</h5>
+                </div>
+                <hr>
+                <form class="row g-3" method="POST" action="{{url("save")}}">
+                    @csrf
 
-@if (session('error'))
-    <script>showError("{{session('error')}}")</script>
-@endif
+                    @if(!is_null($id))
+                        <input name="id" value="{{$id}}" type="hidden" class="form-control" placeholder="Id" readonly>
+                    @endif
 
-<div class="container">
-    <div class="row" style="margin-top: 3rem!important;">
-        <form method="post" action="{{url("/save")}}" id="account_form"
-              style="margin-bottom:20px; border:1px solid #b5b5b5; padding:20px; border-radius: 10px; position:relative;">
+                    <div class="col-md-12">
+                        <label class="form-label">Email address</label>
+                        <input name="email" value="{{$email}}" type="email" class="form-control" placeholder="Enter email">
+                    </div>
 
-            @csrf
+                    <div class="col-12">
+                        <label for="inputChoosePassword" class="form-label">Password</label>
+                        <div class="input-group" id="show_hide_password">
+                            <input type="password" name="password" class="form-control border-end-0"
+                                   id="inputChoosePassword" value="{{$password}}" placeholder="Enter Password">
+                            <a
+                                href="javascript:;" class="input-group-text bg-transparent"><i
+                                    class="bx bx-hide"></i></a>
+                        </div>
+                    </div>
+                <!--<div class="col-md-12">
+                        <label class="form-label">City</label>
+                        <input name="city" value="{{$city}}" type="text" class="form-control" placeholder="Enter city">
+                    </div>-->
+                    <div class="col-md-12">
+                        <label class="form-label">Date</label>
+                        <input name="date" value="{{$date}}" type="text" class="form-control" placeholder="Date">
+                    </div>
 
-            <h3>{{$title}}</h3>
-
-            @if(!is_null($id))
-                    <input name="id" value="{{$id}}" type="hidden" class="form-control" placeholder="Id" readonly>
-            @endif
-
-            <div class="form-group mb-2">
-                <label>Email address</label>
-                <input name="email" value="{{$email}}" type="email" class="form-control" placeholder="Enter email">
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary px-5">Save</button>
+                    </div>
+                </form>
             </div>
-            <div class="form-group mb-2">
-                <label>Password</label>
-                <input name="password" value="{{$password}}" type="text" class="form-control"
-                       placeholder="Enter password">
-            </div>
-            <!--<div class="form-group mb-2">
-                <label>City</label>
-                <input name="city" value="{{$city}}" type="text" class="form-control" placeholder="Enter city">
-            </div>-->
-            <div class="form-group mb-3">
-                <label>Date</label>
-                <input name="date" value="{{$date}}" type="text" class="form-control" placeholder="Date">
-            </div>
-            <div style="display: flex; justify-content: flex-end;">
-                <button id="save" type="submit" class="btn btn-primary">Save</button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
+<script src="{{asset("assets/js/password_shower.js")}}"></script>
+
 @include('layouts.footer')

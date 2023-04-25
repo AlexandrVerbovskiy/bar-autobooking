@@ -1,5 +1,5 @@
 @include('layouts.header')
-
+<link href="{{asset("assets/plugins/datatable/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet" />
 <style>
     td {
         text-align: center !important;
@@ -8,155 +8,153 @@
     th {
         cursor: pointer;
     }
-
-    .order-asc {
-        background-color: red !important;
-    }
-
-    .order-asc:after {
-        background-color: red !important;
-        content: "\25B2";
-    }
-
-    .order-desc {
-        background-color: lightgreen !important;
-    }
-
-    .order-desc:after {
-        content: "\25BC";
-    }
 </style>
-
-<div class="container">
-    <div class="row mt-4">
-        <h2>{{$account['email']}}</h2>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Paid type:</p>
+<div class="page-wrapper">
+    <div class="page-content">
+        <div class="card radius-10 w-100">
+            <div class="card-header bg-transparent">
+                <div class="d-flex align-items-center">
+                    <h6 class="mb-2 mt-2" style="font-weight: 900;">{{$account['email']}}</h6>
+                </div>
             </div>
-            <div class="col-sm-8">
-                <p>{{$account['paid_type']}}</p>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Paid type:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{$account['paid_type']}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Appointment date:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{$account['appointment_time']}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Target date:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{formatDate($account['date'])}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Last date found:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{formatDate($account['finded_date'])??"-"}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Last city found:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{is_null($account['finded_city']) ? "-" : $account['finded_city']}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Algorithm type:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{$account['paid_type'] == "unpaid" ? "Notifications" : ($account['booked'] ? "Notifications" : "Booking")}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Last period of activity:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{formatDate($account['start_activity'])??""}}
+                            - {{formatDate($account['finish_activity'])??""}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Actual status:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p style="color: {{$account['active_now'] == 1?"lightgreen":"lightcoral"}}">{{$account['active_now'] == 1?"In processing":"Waiting for his turn"}}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Password:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <div class="input-group" id="show_hide_password">
+                            <input type="password" name="password" class="form-control border-end-0"
+                                   id="inputChoosePassword" value="{{$account['password']}}" readonly >
+                            <a style="background-color: #e9ecef!important;" href="javascript:;" class="input-group-text bg-transparent"><i
+                                    class="bx bx-hide"></i></a>
+                        </div>
+                    </div>
+
+                </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Appointment date:</p>
+        <div class="card radius-10 w-100">
+            <div class="card-header bg-transparent">
+                <div class="d-flex align-items-center">
+                    <h6 class="mb-2 mt-2" style="font-weight: 900;">Logs</h6>
+                </div>
             </div>
-            <div class="col-sm-8">
-                <p>{{$account['appointment_time']}}</p>
-            </div>
-        </div>
+            <div class="card-body">
+                <div class="row" data-toggle="buttons" style="padding-left: 0.75rem; padding-right: 0.75rem;">
+                    <label class="col-6 btn btn-success active" id="success_label">
+                        <input type="radio" name="options" id="success_table" checked style="display: none;"> Successes
+                        Logs
+                    </label>
+                    <label class="col-6 btn btn-danger" id="error_label">
+                        <input type="radio" name="options" id="error_table" style="display: none;"> Errors Logs
+                    </label>
+                </div>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <table class="table table-striped table-bordered dataTable" id="success">
+                            <thead>
+                            <tr>
+                                <th width="15%" class="sorting_desc" data-sort="id">ID</th>
+                                <th width="32.5%" data-sort="available_date">Available Date</th>
+                                <th width="32.5%" data-sort="available_city">Available City</th>
+                                <th width="20%" data-sort="created_at">Date Success</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <table class="table table-striped table-bordered dataTable" id="error" style="display: none;">
+                            <thead>
+                            <tr>
+                                <th width="15%" class="sorting_desc" data-sort="id">ID</th>
+                                <th width="65%" data-sort="error_message">Message</th>
+                                <th width="20%" data-sort="created_at">Date Error</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
 
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Target date:</p>
-            </div>
-            <div class="col-sm-8">
-                <p>{{formatDate($account['date'])}}</p>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Last date found:</p>
-            </div>
-            <div class="col-sm-8">
-                <p>{{formatDate($account['finded_date'])??"-"}}</p>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Last city found:</p>
-            </div>
-            <div class="col-sm-8">
-                <p>{{is_null($account['finded_city']) ? "-" : $account['finded_city']}}</p>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Algorithm type:</p>
-            </div>
-            <div class="col-sm-8">
-                <p>{{$account['paid_type'] == "unpaid" ? "Notifications" : ($account['booked'] ? "Notifications" : "Booking")}}</p>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Last period of activity:</p>
-            </div>
-            <div class="col-sm-8">
-                <p>{{formatDate($account['start_activity'])??""}}
-                    - {{formatDate($account['finish_activity'])??""}}</p>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Actual status:</p>
-            </div>
-            <div class="col-sm-8">
-                <p style="color: {{$account['active_now'] == 1?"lightgreen":"lightcoral"}}">{{$account['active_now'] == 1?"In processing":"Waiting for his turn"}}</p>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-sm-4">
-                <p>Password:</p>
-            </div>
-            <div class="col-sm-8">
-                <div class="input-group">
-                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">Show</button>
-                    <input type="password" class="form-control" value="{{$account['password']}}" id="inputPassword">
+                    <div class="loader hidden"></div>
                 </div>
             </div>
         </div>
     </div>
-
-    <div class="row mt-4">
-        <h3>Logs</h3>
-        <div class="btn-group btn-group-toggle row" data-toggle="buttons" style="margin: 0">
-            <label class="col-6 btn btn-success active" id="success_label">
-                <input type="radio" name="options" id="success_table" checked style="display: none;"> Successes Logs
-            </label>
-            <label class="col-6 btn btn-danger" id="error_label">
-                <input type="radio" name="options" id="error_table" style="display: none;"> Errors Logs
-            </label>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-sm-12">
-            <table class="table table-striped table-bordered" id="success">
-                <thead>
-                <tr>
-                    <th width="15%" class="order-desc" data-sort="id">ID</th>
-                    <th width="32.5%" data-sort="available_date">Available Date</th>
-                    <th width="32.5%" data-sort="available_city">Available City</th>
-                    <th width="20%" data-sort="created_at">Date Success</th>
-                </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-            <table class="table table-striped table-bordered" id="error" style="display: none;">
-                <thead>
-                <tr>
-                    <th width="15%" class="order-desc" data-sort="id">ID</th>
-                    <th width="65%" data-sort="error_message">Message</th>
-                    <th width="20%" data-sort="created_at">Date Error</th>
-                </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </div>
-
-        <div class="loader hidden"></div>
-    </div>
 </div>
-
 
 <script>
     let type = "success";
@@ -166,7 +164,7 @@
             data: [],
             canShowMore: true,
             start: 0,
-            orderType: "asc",
+            orderType: "desc",
             orderKey: "id"
         },
         "error": {
@@ -223,7 +221,7 @@
         $('.loader').each(function () {
             let self = $(this),
                 height = self.offset().top + self.height();
-            if ($(document).scrollTop() + windowHeight >= height-10) {
+            if ($(document).scrollTop() + windowHeight >= height - 10) {
                 getLogs(type);
             }
         });
@@ -234,18 +232,18 @@
     document.querySelectorAll("th").forEach(elem => {
         elem.addEventListener("click", e => {
             logs[type]["orderKey"] = e.target.dataset.sort;
-            if (e.target.classList.contains("order-asc")) {
-                e.target.classList.add("order-desc")
-                e.target.classList.remove("order-asc")
+            if (e.target.classList.contains("sorting_asc")) {
+                e.target.classList.add("sorting_desc")
+                e.target.classList.remove("sorting_asc")
                 logs[type]["orderType"] = "desc";
-            } else if (e.target.classList.contains("order-desc")) {
-                e.target.classList.add("order-asc")
-                e.target.classList.remove("order-desc")
+            } else if (e.target.classList.contains("sorting_desc")) {
+                e.target.classList.add("sorting_asc")
+                e.target.classList.remove("sorting_desc")
                 logs[type]["orderType"] = "asc";
             } else {
-                document.querySelector("#" + type + " .order-desc")?.classList?.remove("order-desc");
-                document.querySelector("#" + type + " .order-asc")?.classList?.remove("order-asc");
-                e.target.classList.add("order-desc")
+                document.querySelector("#" + type + " .sorting_desc")?.classList?.remove("sorting_desc");
+                document.querySelector("#" + type + " .sorting_asc")?.classList?.remove("sorting_asc");
+                e.target.classList.add("sorting_desc")
                 logs[type]["orderType"] = "desc";
             }
             logs[type]["data"] = [];
@@ -257,22 +255,6 @@
     })
 </script>
 
-
-<script>
-    //toggle password
-    const passwordInput = document.getElementById('inputPassword');
-    const togglePasswordBtn = document.getElementById('togglePassword');
-
-    togglePasswordBtn.addEventListener('click', () => {
-        if (passwordInput.type === 'password') {
-            passwordInput.type = 'text';
-            togglePasswordBtn.textContent = 'Hide';
-        } else {
-            passwordInput.type = 'password';
-            togglePasswordBtn.textContent = 'Show';
-        }
-    });
-</script>
 
 <script>
     //tables swapper
@@ -294,5 +276,5 @@
         });
     });
 </script>
-
+<script src="{{asset("assets/js/password_shower.js")}}"></script>
 @include('layouts.footer')

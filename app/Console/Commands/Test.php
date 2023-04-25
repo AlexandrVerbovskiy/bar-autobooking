@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\CheckerBookedDateJob;
 use App\Models\Account;
-use App\Traits\NewFindDateTrait;
+use App\Traits\FindDateTrait;
 use Illuminate\Console\Command;
 
 class Test extends Command
@@ -23,7 +23,7 @@ class Test extends Command
      */
     protected $description = 'Command description';
 
-    use NewFindDateTrait;
+    use FindDateTrait;
 
     /**
      * Execute the console command.

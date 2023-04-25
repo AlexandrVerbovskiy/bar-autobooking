@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Account;
 use App\Models\Statistic;
 use Illuminate\Console\Command;
-use App\Traits\NewFindDateTrait;
+use App\Traits\FindDateTrait;
 
 class Worker extends Command
 {
@@ -24,7 +24,7 @@ class Worker extends Command
     protected $description = 'Command description';
 
     //use FindDateTrait;
-    use NewFindDateTrait;
+    use FindDateTrait;
 
     /**
      * Execute the console command.

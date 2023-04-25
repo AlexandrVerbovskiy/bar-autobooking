@@ -28,6 +28,6 @@ class StaticController
             $static->value = $value;
             $static->save();
         }
-        return redirect()->to('/static');
+        return redirect()->to('/static')->with(["success"=>"Saved successfully"]);
     }
 }

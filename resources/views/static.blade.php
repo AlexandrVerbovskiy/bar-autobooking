@@ -1,45 +1,51 @@
 @include('layouts.header')
-<div class="container py-4">
-    <h2>Settings</h2>
+<div class="page-wrapper">
+    <div class="page-content">
+        <div class="card border-top border-0 border-4 border-primary">
+            <div class="card-body p-5">
+                <div class="card-title d-flex align-items-center">
 
-    <form method="POST">
-        {{ csrf_field() }}
+                    <h5 class="mb-0 text-primary">Settings</h5>
+                </div>
+                <hr>
+                <form class="row g-3" method="POST">
+                    @csrf
 
-        @foreach ($static as $elem)
-            @if($elem->key=="Session time")
-                @continue;
-            @endif
-            @php
-                $text = $elem->key;
-                if($elem->key=="Timeout for a blocked account"){
-                    $text="Timeout for an applicant in case he is blocked, hours";
-                }
+                    @foreach ($static as $elem)
+                        @if($elem->key=="Session time")
+                            @continue;
+                        @endif
+                        @php
+                            $text = $elem->key;
+                            if($elem->key=="Timeout for a blocked account"){
+                                $text="Timeout for an applicant in case he is blocked, hours";
+                            }
 
-                /*if($elem->key=="Session time"){
-                    $text="Max session time for a one applicant during which will be attempts to check dates, minutes (limit for duration of session)";
-                }*/
+                            /*if($elem->key=="Session time"){
+                                $text="Max session time for a one applicant during which will be attempts to check dates, minutes (limit for duration of session)";
+                            }*/
 
-                if($elem->key=="Max count requests"){
-                    $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";
-                }
+                            if($elem->key=="Max count requests"){
+                                $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";
+                            }
 
-                if($elem->key=="Number of visits by paid users"){
-                    $text="Number of visits by paid users";
-                }
-            @endphp
-            <div class="form-group mb-3">
-                <label for="<?=$elem->id?>"><?=$text?>:</label>
-                <input type="number" min="1" class="form-control" name="<?=$elem->id?>" value="<?=$elem->value?>">
+                            if($elem->key=="Number of visits by paid users"){
+                                $text="Number of visits by paid users";
+                            }
+                        @endphp
+                        <div class="col-md-12">
+                            <label for="{{$elem->id}}" class="form-label">{{$text}}</label>
+                            <input min="1" type="number" name="{{$elem->id}}" class="form-control"
+                                   value="{{$elem->value}}">
+                        </div>
+                    @endforeach
+
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary px-5">Save</button>
+                    </div>
+                </form>
             </div>
-        @endforeach
-
-        <div class="form-group mb-3">
-            <button style="cursor:pointer" type="submit" class="btn btn-primary">Save</button>
         </div>
-
-        @if($errors->any())
-            <h4>{{$errors->first()}}</h4>
-        @endif
-    </form>
+    </div>
 </div>
 @include('layouts.footer')
