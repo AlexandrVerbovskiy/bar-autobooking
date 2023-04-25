@@ -6,15 +6,18 @@
         {{ csrf_field() }}
 
         @foreach ($static as $elem)
+            @if($elem->key=="Session time")
+                @continue;
+            @endif
             @php
                 $text = $elem->key;
                 if($elem->key=="Timeout for a blocked account"){
                     $text="Timeout for an applicant in case he is blocked, hours";
                 }
 
-                if($elem->key=="Session time"){
+                /*if($elem->key=="Session time"){
                     $text="Max session time for a one applicant during which will be attempts to check dates, minutes (limit for duration of session)";
-                }
+                }*/
 
                 if($elem->key=="Max count requests"){
                     $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";

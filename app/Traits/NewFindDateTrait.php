@@ -100,16 +100,13 @@ trait NewFindDateTrait
     public function findBestDateForCity($cookie, $main_link, $token, $actual_city_id)
     {
         $sixthResult = $this->freeDays($cookie, $main_link, $actual_city_id, $token);
-        /*var_dump($actual_city["name"].": ", $sixthResult['"days"']);
         if (!$sixthResult || is_null($sixthResult['days']))
-            return ["error" => true, "page" => "free_days"];*/
+            return ["error" => true, "page" => "free_days"];
 
         $cookie = $sixthResult['cookie'];
-        /*$finded = $this->findFirstFreeDay($cookie, $main_link, $actual_city_id, $sixthResult['days'], $fifthResult['token']);
+        $finded = $this->findFirstFreeDay($cookie, $main_link, $actual_city_id, $sixthResult['days'], $token);
 
         if (!$finded) return ["error" => true, "banned" => true];
-
-        var_dump("Finded: ", $finded['times']);
 
         $higher_time = $finded['times'][0];
 
@@ -125,15 +122,10 @@ trait NewFindDateTrait
             }
         }
 
-        var_dump("Higher: ", $finded['times']);
-
-        $new_url = explode('/times', $main_link)[0];
-        $finded_date = $finded['day'] . " " . $higher_time;
         $cookie = $finded['cookie'];
         $actual_cities['date'] = $finded['day'];
         $actual_cities['time'] = $higher_time;
         return ["cookie"=>$cookie, "day"=>$finded['day'], "time"=>$higher_time];
-        */
     }
 
     public function paidUsersAlgorithm($cookie, $link, $city = null)
@@ -150,11 +142,10 @@ trait NewFindDateTrait
         $cookie = $fifthResult['cookie'];
         $actual_cities = $fifthResult['cities'];
         $actual_city_id = null;
-        //var_dump($actual_cities);
         foreach ($actual_cities as $key => $actual_city) {
             $actual_city_id = $actual_city["id"];
-            var_dump($actual_city["name"]);
             $sixthResult = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city_id);
+
             if (array_key_exists("error", $sixthResult) && $sixthResult["error"]) return $sixthResult;
             $actual_cities[$key]['day'] = $sixthResult['day'];
             $actual_cities[$key]['time'] = $sixthResult['time'];
@@ -162,19 +153,20 @@ trait NewFindDateTrait
         }
 
         usort($actual_cities, function ($a, $b) {
-            return strtotime($a['date']) - strtotime($b['date']);
+            return strtotime($a['day']) - strtotime($b['day']);
         });
         $finded = $actual_cities[0];
 
-        if ($finded->id != $actual_city_id) {
+        if ($finded['id'] != $actual_city_id) {
             $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $finded['id']);
             $cookie = $res['cookie'];
             $finded['day'] = $res['day'];
             $finded['time'] = $res['time'];
         }
-        die;
 
-        return ['cookie' => $cookie, 'link' => $this->site_link . $new_url, "date" => $finded['date'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $fifthResult['token']];
+        $new_url = explode('/times', $main_link)[0];
+
+        return ['cookie' => $cookie, 'link' => $this->site_link . $new_url, "date" => $finded['day'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $fifthResult['token']];
     }
 
     public function findDateMainAlgorythm($res, $account)
@@ -263,9 +255,10 @@ trait NewFindDateTrait
 
         $account->count_requests++;
 
-        var_dump('res', $account->count_requests);
+        var_dump('Count requests: '. $account->count_requests);
 
         if (!$res['error'] && $account->count_requests >= $maxCountRequests) {
+            var_dump("blocked");
             //$block_time = random_int(1, 3);
             $block_time = 1;
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
@@ -285,7 +278,10 @@ trait NewFindDateTrait
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
             $account->appointment_time = $res['res']['appointment_time'];
         }
-        $account->paid_type = $res['type'];
+        if(!($res['type']=="unpredictable" && ($account->paid_type=="paid" || $account->paid_type=="unpaid"))) {
+            $account->paid_type = $res['type'];
+        }
+
         $account->save();
 
         if (array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
@@ -304,17 +300,17 @@ trait NewFindDateTrait
         $account->save();
 
         if (!is_null($date))
-            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\". Previous: $date"];
+            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"];
         if ($res['type'] == "unpaid")
-            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with UNPAID type with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
+            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with UNPAID type with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city"];
 
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
             //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
-            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" and this user has been changed his status to NOTIFICATIONS"];
+            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS"];
         } else {
-            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\""];
+            return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city"];
         }
     }
 
@@ -331,6 +327,7 @@ trait NewFindDateTrait
                 ->get();
 
             foreach ($accounts as $obj_account) {
+                var_dump("Booking: ".$obj_account->id." Date: ".$date);
                 CheckerBookedDateJob::dispatch(["account_id" => $obj_account->id])->onQueue("worker");
             }
             $i++;
@@ -390,6 +387,7 @@ trait NewFindDateTrait
             }
 
             $res = $this->main($account);
+            var_dump('res: ', $res);
 
             if ($res["error"]) {
                 $this->saveErrorLog($account->id, $res["message"]);

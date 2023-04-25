@@ -10,11 +10,20 @@
     }
 
     .order-asc {
-        background-color: lightgreen !important;
+        background-color: red !important;
+    }
+
+    .order-asc:after {
+        background-color: red !important;
+        content: "\25B2";
     }
 
     .order-desc {
-        background-color: red !important;
+        background-color: lightgreen !important;
+    }
+
+    .order-desc:after {
+        content: "\25BC";
     }
 </style>
 
@@ -58,7 +67,7 @@
             </div>
         </div>
 
-        <div class="row mt-4">
+        <div class="row">
             <div class="col-sm-4">
                 <p>Last city found:</p>
             </div>
@@ -124,7 +133,7 @@
             <table class="table table-striped table-bordered" id="success">
                 <thead>
                 <tr>
-                    <th width="15%" class="order-asc" data-sort="id">ID</th>
+                    <th width="15%" class="order-desc" data-sort="id">ID</th>
                     <th width="32.5%" data-sort="available_date">Available Date</th>
                     <th width="32.5%" data-sort="available_city">Available City</th>
                     <th width="20%" data-sort="created_at">Date Success</th>
@@ -132,10 +141,10 @@
                 </thead>
                 <tbody></tbody>
             </table>
-            <table class="table table-striped table-bordered" id="error">
+            <table class="table table-striped table-bordered" id="error" style="display: none;">
                 <thead>
                 <tr>
-                    <th width="15%" class="order-asc" data-sort="id">ID</th>
+                    <th width="15%" class="order-desc" data-sort="id">ID</th>
                     <th width="65%" data-sort="error_message">Message</th>
                     <th width="20%" data-sort="created_at">Date Error</th>
                 </tr>
@@ -209,18 +218,14 @@
         if (logs[type]['data'].length < 1 && logs[type]['canShowMore']) getLogs(type);
     }
 
-    $(document).ready(function () {
-        let windowHeight = $(window).height();
-        $(document).on('scroll', function () {
-            $('.loader').each(function () {
-                let self = $(this),
-                    height = self.offset().top + self.height();
-                if ($(document).scrollTop() + windowHeight >= height) {
-                    if (self.hasClass('hidden')) {
-                        getLogs(type);
-                    }
-                }
-            });
+    let windowHeight = $(window).height();
+    $(document).on('scroll', function () {
+        $('.loader').each(function () {
+            let self = $(this),
+                height = self.offset().top + self.height();
+            if ($(document).scrollTop() + windowHeight >= height-10) {
+                getLogs(type);
+            }
         });
     });
 
@@ -240,8 +245,8 @@
             } else {
                 document.querySelector("#" + type + " .order-desc")?.classList?.remove("order-desc");
                 document.querySelector("#" + type + " .order-asc")?.classList?.remove("order-asc");
-                e.target.classList.add("order-asc")
-                logs[type]["orderType"] = "asc";
+                e.target.classList.add("order-desc")
+                logs[type]["orderType"] = "desc";
             }
             logs[type]["data"] = [];
             logs[type]["start"] = 0;

@@ -101,6 +101,7 @@ class AccountsController
             $account->password = $data['password'];
             $account->date = $data['date'];
             //$account->city = $this->generateCity($data['city']);
+            $account->city = "Tel Aviv";
             $account->save();
 
             return redirect()->to(url("/account-edit/" . $account["id"]))->with('success', "Account successfully saved");
@@ -122,6 +123,7 @@ class AccountsController
         $accounts_to_insert = [];
         foreach ($accounts as $account) {
             //$account["city"] = $this->generateCity($account['city']);
+            $account["city"] = "Tel Aviv";
             $accounts_to_insert[] = $account;
         }
 

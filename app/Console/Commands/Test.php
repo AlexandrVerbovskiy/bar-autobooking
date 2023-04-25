@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\CheckerBookedDateJob;
 use App\Models\Account;
 use App\Traits\NewFindDateTrait;
 use Illuminate\Console\Command;
@@ -31,10 +32,11 @@ class Test extends Command
      */
     public function handle()
     {
-        $id = intval($this->argument('id'));
+        /*$id = intval($this->argument('id'));
         $account = Account::where("id", "=", $id)->first();
         $res = $this->siteActions($account);
-        var_dump($res);
+        var_dump($res);*/
+        CheckerBookedDateJob::dispatch(["account_id" => 33])->onQueue("worker");
         return Command::SUCCESS;
     }
 }
