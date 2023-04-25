@@ -25,6 +25,6 @@ class RegistrationController extends Controller
 
         User::create(request(['name', 'email', 'password']));
 
-        return redirect()->to('/accounts');
+        return redirect()->to('/accounts')->with(["success"=>"Register successfully"]);
     }
 }

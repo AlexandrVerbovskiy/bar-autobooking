@@ -14,15 +14,15 @@ class SessionsController
 
     public function store()
     {
-
         if (auth()->check()) return redirect()->to('/accounts');
-        if (auth()->attempt(request(['email', 'password'])) == false) {
+
+        if (auth()->attempt(request(['email', 'password']), request('remember')) == false) {
             return back()->withErrors([
                 'message' => 'The email or password is incorrect, please try again'
             ]);
         }
 
-        return redirect()->to('/accounts');
+        return redirect()->to('/accounts')->with(["success"=>"Login successfully"]);
     }
 
     public function destroy()

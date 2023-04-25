@@ -20,10 +20,8 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/accounts',  [AccountsController::class, 'all']);
-
-//Route::get('/register', [RegistrationController::class, 'create']);
-//Route::post('/register', [RegistrationController::class, 'store']);
+Route::get('/register', [RegistrationController::class, 'create']);
+Route::post('/register', [RegistrationController::class, 'store']);
 
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
@@ -34,6 +32,11 @@ Route::get('/qqqqq', function(){
 });
 
 
+Route::get('/accounts',  [AccountsController::class, 'all']);
+Route::get('/account/{id}',  [AccountsController::class, 'accountInfo']);
+Route::get('/account-create',  [AccountsController::class, 'accountEdit']);
+Route::get('/account-edit/{id}',  [AccountsController::class, 'accountEdit']);
+Route::get('/account-logs/{id}',  [AccountsController::class, 'getAccountLogs']);
 
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);

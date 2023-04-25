@@ -20,6 +20,7 @@ class Account extends Model
         'password',
         'date',
         'appointment_time',
-        'priority'
+        'priority',
+        'city'
     ];
 }
