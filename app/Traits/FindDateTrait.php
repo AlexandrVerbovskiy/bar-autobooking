@@ -9,7 +9,7 @@ use App\Models\StaticModel;
 use App\Models\Statistic;
 use Illuminate\Support\Facades\DB;
 
-trait NewFindDateTrait
+trait FindDateTrait
 {
     use TelegramTrait;
     use SiteOperationsTrait;
@@ -255,10 +255,7 @@ trait NewFindDateTrait
 
         $account->count_requests++;
 
-        var_dump('Count requests: '. $account->count_requests);
-
         if (!$res['error'] && $account->count_requests >= $maxCountRequests) {
-            var_dump("blocked");
             //$block_time = random_int(1, 3);
             $block_time = 1;
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
@@ -327,7 +324,6 @@ trait NewFindDateTrait
                 ->get();
 
             foreach ($accounts as $obj_account) {
-                var_dump("Booking: ".$obj_account->id." Date: ".$date);
                 CheckerBookedDateJob::dispatch(["account_id" => $obj_account->id])->onQueue("worker");
             }
             $i++;
@@ -378,7 +374,6 @@ trait NewFindDateTrait
                 if (!$account) $account = $this->getFirstAccount();
                 if (!$account) return false;
                 $this->setActiveAccount($account);
-                var_dump($account->id);
             }
 
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);

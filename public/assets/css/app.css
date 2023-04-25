@@ -74,7 +74,7 @@ a {
 .topbar {
 	position: fixed;
 	top: 0;
-	left: 250px;
+	left: 0;
 	right: 0;
 	height: 60px;
 	background: #fff;
@@ -95,7 +95,7 @@ a {
 	height: 100%;
 	margin-top: 60px;
 	margin-bottom: 30px;
-	margin-left: 250px
+	margin-left: 0;
 }
 
 .page-content {
@@ -104,7 +104,7 @@ a {
 
 .page-footer {
 	background: #fff;
-	left: 250px;
+	left: 0;
 	right: 0;
 	bottom: 0;
 	position: fixed;
@@ -808,7 +808,7 @@ a {
 	color: #32393f;
   }
 
-  
+
   .w_chart canvas {
 	position: absolute;
 	top: 0;
@@ -1723,11 +1723,11 @@ a {
 .text-facebook{
 	color: #3b5998!important
  }
- 
+
  .text-twitter{
 	 color: #55acee!important
   }
- 
+
   .text-youtube{
 	 color: #e52d27!important
   }
@@ -2071,7 +2071,7 @@ input.search-control-2::placeholder {
 	padding-right: .8rem;
 	padding-left: .8rem;
 	color: #252323;
-	font-size: 22px
+	font-size: 16px
 }
 
 .dropdown-toggle-nocaret:after {
@@ -2117,7 +2117,6 @@ input.search-control-2::placeholder {
 	display: flex;
 	align-items: center;
 	height: 60px;
-	border-left: 1px solid #f0f0f0;
 	margin-left: 1rem
 }
 
@@ -2599,4 +2598,16 @@ input.search-control-2::placeholder {
 	.chat-top-header-menu {
 		display: none
 	}
+}
+
+
+.user-box>p, .user-box>a{
+    padding-right: 0.8rem;
+    padding-left: 0.8rem;
+    color: #252323;
+    font-size: 16px;
+}
+
+.nav-link.active {
+    color: #008cff;
 }

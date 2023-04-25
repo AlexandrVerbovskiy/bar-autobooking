@@ -26,7 +26,6 @@ table td:last-of-type .btn{
 
 .priority{
     width: 60px;
-    border: 2px solid black;
 }
 .priority::-webkit-outer-spin-button,
 .priority::-webkit-inner-spin-button {
@@ -37,4 +36,9 @@ table td:last-of-type .btn{
 /* Firefox */
 .priority[type=number] {
     -moz-appearance: textfield;
+}
+
+.message:has(div){
+    margin-bottom: -60px;
+    margin-top: 60px;
 }
