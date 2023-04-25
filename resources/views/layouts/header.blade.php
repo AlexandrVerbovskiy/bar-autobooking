@@ -24,50 +24,24 @@ function formatDate($date)
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
 
-    <style>
-        body {
-            font-family: 'Nunito', sans-serif;
-        }
+    <link rel="icon" href="assets/images/favicon-32x32.png" type="image/png" />
+    <!--plugins-->
+    <link href="assets/plugins/simplebar/css/simplebar.css" rel="stylesheet" />
+    <link href="assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" />
+    <link href="assets/plugins/metismenu/css/metisMenu.min.css" rel="stylesheet" />
+    <!-- loader-->
+    <link href="assets/css/pace.min.css" rel="stylesheet" />
+    <script src="assets/js/pace.min.js"></script>
+    <!-- Bootstrap CSS -->
+    <link href="assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <link href="assets/css/app.css" rel="stylesheet">
+    <link href="assets/css/icons.css" rel="stylesheet">
 
-        .btn-secondary.rewrite{
-            background-color: #86888b;
-            transition: all 0.2s linear;
-        }
-
-        .btn-secondary.rewrite:hover{
-            background-color: #606060;
-        }
-
-        table{
-            text-align: center;
-        }
-
-        table td:last-of-type{
-            text-align: start;
-            width: 150px;
-        }
-
-        table td:last-of-type .btn{
-            width:40px;
-        }
-
-        .priority{
-            width: 60px;
-            border: 2px solid black;
-        }
-        .priority::-webkit-outer-spin-button,
-        .priority::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        /* Firefox */
-        .priority[type=number] {
-            -moz-appearance: textfield;
-        }
-
-
-    </style>
+    <!-- Theme Style CSS -->
+    <link rel="stylesheet" href="assets/css/dark-theme.css" />
+    <link rel="stylesheet" href="assets/css/semi-dark.css" />
+    <link rel="stylesheet" href="assets/css/header-colors.css" />
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"
@@ -82,49 +56,18 @@ function formatDate($date)
 </head>
 <body class="antialiased">
 
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="{{url("/accounts")}}">Navbar</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
-                aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item">
-                    <a class="nav-link active" aria-current="page" href="{{url("/accounts")}}">Home</a>
-                </li>
-                @if (auth()->check())
-                    <li class="nav-item">
-                        <a class="nav-link @if(Request::segment(1) == 'accounts') active @endif"
-                           href="{{url("/accounts")}}">Accounts</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @if(Request::segment(1) == 'static') active @endif"
-                           href="{{url("/static")}}">Settings</a>
-                    </li>
-                @endif
-            </ul>
-
-            @if (!auth()->check())
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link @if(Request::segment(1) == 'login') active @endif" href="{{url("/login")}}"
-                           type="submit">Login</a>
-                    </li>
-                </ul>
-            @else
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link @if(Request::segment(1) == 'logout') active @endif" href="{{url("/logout")}}"
-                           type="submit">Logout</a>
-                    </li>
-                </ul>
-            @endif
-        </div>
-    </div>
-</nav>
+@if(!isset($hide_navbar)||!$hide_navbar)
+    @include("layouts.navbar")
+@endif
 
 <div class="message">
 
 </div>
+
+@if($errors->any())
+    <script>showError("{{$errors->first()}}")</script>
+@endif
+
+@if(session('success'))
+    <script>showSuccess("{{session('success')}}")</script>
+@endif

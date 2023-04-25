@@ -1,0 +1,40 @@
+body {
+    font-family: 'Nunito', sans-serif;
+}
+
+.btn-secondary.rewrite{
+    background-color: #86888b;
+    transition: all 0.2s linear;
+}
+
+.btn-secondary.rewrite:hover{
+    background-color: #606060;
+}
+
+table{
+    text-align: center;
+}
+
+table td:last-of-type{
+    text-align: start;
+    width: 150px;
+}
+
+table td:last-of-type .btn{
+    width:40px;
+}
+
+.priority{
+    width: 60px;
+    border: 2px solid black;
+}
+.priority::-webkit-outer-spin-button,
+.priority::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Firefox */
+.priority[type=number] {
+    -moz-appearance: textfield;
+}

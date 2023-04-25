@@ -80,8 +80,8 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
-        var_dump("ok");
-        $account_id = $this->account_id;
+        var_dump("ok ", $this->account_id);
+        /*$account_id = $this->account_id;
          if($account_id) {
              $server_checked = $this->check_server();
          }
@@ -122,6 +122,6 @@ class CheckerBookedDateJob implements ShouldQueue
              if (array_key_exists("booked", $res)) {
                  if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
              }
-         }
+         }*/
     }
 }
