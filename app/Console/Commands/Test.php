@@ -38,12 +38,16 @@ class Test extends Command
         $res = $this->base($id);
         var_dump($res);*/
 
-        for ($i = 0; $i < 2; $i++) {
+        /*for ($i = 0; $i < 2; $i++) {
             SearcherJob::dispatch([])->onQueue("searcher");
             sleep(20);
         }
 
-        SearcherJob::dispatch([])->onQueue("searcher");
+        SearcherJob::dispatch([])->onQueue("searcher");*/
+
+        $id = intval($this->argument('id'));
+        $res = $this->signInFormInfo();
+        var_dump($res);
 
         return Command::SUCCESS;
     }
