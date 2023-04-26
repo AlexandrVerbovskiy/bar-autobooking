@@ -7,10 +7,20 @@
     $city = isset($account)?$account["city"]:"";
     $date = isset($account)?$account["date"]:"";
     $title = isset($account)?"Edit ".$email:"Create new account";
+
+    $urls = [];
+    if(isset($id)){
+        $urls[] = ["link"=>url("/account/$id"), "title"=>$account['email']];
+        $urls[] = ["title"=>'Edit'];
+    }else{
+        $urls[] = ["title"=>'Create'];
+    }
 @endphp
 
 <div class="page-wrapper">
     <div class="page-content">
+        @include("layouts.bread-crumbs")
+
         <div class="card border-top border-0 border-4 border-primary">
             <div class="card-body p-5">
                 <div class="card-title d-flex align-items-center">
@@ -27,7 +37,8 @@
 
                     <div class="col-md-12">
                         <label class="form-label">Email address</label>
-                        <input name="email" value="{{$email}}" type="email" class="form-control" placeholder="Enter email">
+                        <input name="email" value="{{$email}}" type="email" class="form-control"
+                               placeholder="Enter email">
                     </div>
 
                     <div class="col-12">

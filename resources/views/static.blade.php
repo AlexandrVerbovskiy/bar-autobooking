@@ -1,6 +1,8 @@
 @include('layouts.header')
 <div class="page-wrapper">
     <div class="page-content">
+        @include("layouts.bread-crumbs", ["urls"=>[["title"=>"Settings"]]])
+
         <div class="card border-top border-0 border-4 border-primary">
             <div class="card-body p-5">
                 <div class="card-title d-flex align-items-center">

@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Models\Account;
 use App\Models\StaticModel;
 use App\Models\Statistic;
-use App\Traits\FindDateTrait;
+use App\Traits\SearchDateTrait;
 use App\Traits\TelegramTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,7 +18,7 @@ class CheckerBookedDateJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     use TelegramTrait;
-    use FindDateTrait;
+    use SearchDateTrait;
 
     private $account_id = null;
 
@@ -32,7 +32,8 @@ class CheckerBookedDateJob implements ShouldQueue
         $this->account_id = $data['account_id'];
     }
 
-    private function check_server(){
+    private function check_server()
+    {
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
         if ($statistic->unblocked_time > date('Y-m-d H:i:s')) {
             return false;
@@ -40,7 +41,8 @@ class CheckerBookedDateJob implements ShouldQueue
         return true;
     }
 
-    private function validate_account($account_id){
+    private function validate_account($account_id)
+    {
         $account = Account::where("id", $account_id)->first();
         if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
             return false;
@@ -48,7 +50,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
         $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
 
-        if ($account->count_requests>=$maxCountRequests) {
+        if ($account->count_requests >= $maxCountRequests) {
             var_export("limit requests used");
             return false;
         }
@@ -72,45 +74,50 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
-        $account_id = $this->account_id;
-         if($account_id) {
-             $server_checked = $this->check_server();
-         }
+        try {
+            $account_id = $this->account_id;
+            if ($account_id) {
+                $server_checked = $this->check_server();
+            }
 
-         if(isset($server_checked) && $server_checked){
-             $account = $this->validate_account($account_id);
-         }
+            if (isset($server_checked) && $server_checked) {
+                $account = $this->validate_account($account_id);
+            }
 
-         if(isset($account) && $account) {
-             $account->fetching_now = true;
-             $account->save();
+            if (isset($account) && $account) {
+                var_dump("checker: " . $account->id);
 
-             $res = $this->main($account);
+                $account->fetching_now = true;
+                $account->save();
 
-             $account->fetching_now = false;
-             $account->save();
+                $res = $this->main($account);
 
-             if ($res["error"]) {
-                 var_dump($res["message"]);
-                 $this->saveErrorLog($account->id, $res["message"]);
-             } else {
-                 $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
-             }
+                $account->fetching_now = false;
+                $account->save();
 
-             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+                if ($res["error"]) {
+                    var_dump($res["message"]);
+                    $this->saveErrorLog($account->id, $res["message"]);
+                } else {
+                    $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
+                }
 
-             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-             $this->changeUserStatusByRes($res, $account, $maxCountRequests);
+                if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
 
-             if ($account->count_blocked >= 2) {
-                 $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-                 $account->next_start_time = date('Y-m-d H:i:s', $block_time);
-                 $account->save();
-             }
+                $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+                $this->changeUserStatusByRes($res, $account, $maxCountRequests);
 
-             if (array_key_exists("booked", $res)) {
-                 if (array_key_exists("message", $res) && !$res['error']) $this->sendMessageBot($res['message']);
-             }
-         }
+                if ($account->count_blocked >= 2) {
+                    $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+                    $account->next_start_time = date('Y-m-d H:i:s', $block_time);
+                    $account->save();
+                }
+
+                if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
+                    $this->sendMessageBot($res['message']);
+            }
+        } catch (\Exception $e) {
+            $this->sendMessageDevBot($e->getMessage());
+        }
     }
 }

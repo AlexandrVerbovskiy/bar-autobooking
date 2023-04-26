@@ -20,7 +20,7 @@ table td:last-of-type{
     width: 150px;
 }
 
-table td:last-of-type .btn{
+table .action-btn{
     width:40px;
 }
 

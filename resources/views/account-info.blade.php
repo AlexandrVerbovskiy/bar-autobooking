@@ -11,6 +11,8 @@
 </style>
 <div class="page-wrapper">
     <div class="page-content">
+        @include("layouts.bread-crumbs", ["urls"=>[["title"=>$account['email']]]])
+
         <div class="card radius-10 w-100">
             <div class="card-header bg-transparent">
                 <div class="d-flex align-items-center">

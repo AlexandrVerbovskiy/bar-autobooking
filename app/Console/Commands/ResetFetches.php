@@ -12,6 +12,7 @@ class ResetFetches extends Command
     public function handle()
     {
         Account::where("id",">", "0")->update(['fetching_now' => 0]);
+        Account::where("id",">", "0")->update(['active_now' => 0]);
         return Command::SUCCESS;
     }
 }
