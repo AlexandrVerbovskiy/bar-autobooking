@@ -46,7 +46,7 @@ class Test extends Command
         SearcherJob::dispatch([])->onQueue("searcher");*/
 
         $id = intval($this->argument('id'));
-        $res = $this->signInFormInfo();
+        $res = $this->base($id);
         var_dump($res);
 
         return Command::SUCCESS;
