@@ -88,6 +88,7 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
+            "proxy" => "http://$this->proxyAuth@$this->proxy",
             'cookies' => $cookie,
         ]);
 
