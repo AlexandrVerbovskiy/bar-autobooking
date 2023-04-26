@@ -23,7 +23,7 @@ class AccountsController
             $join->on('logs.account_id', '=', 'accounts.id')
                 ->whereRaw('logs.created_at = (select max(created_at) from logs where logs.account_id = accounts.id)');
         })
-            ->orderByRaw('ISNULL(priority), priority ASC')->get(['accounts.*', 'logs.success']);
+            ->orderByRaw('ISNULL(priority), priority ASC, id ASC')->get(['accounts.*', 'logs.success']);
         return view('accounts', compact('accounts'));
     }
 
@@ -79,7 +79,7 @@ class AccountsController
         $data['email'] = $request->input('email');
         $data['password'] = $request->input('password');
         //$data['city'] = $request->input('city');
-        $data['date'] = $request->input('date');
+        $data['date'] = $request->input('date')??"";
 
         try {
             $findedByData = Account::where(["email" => $data['email']])->first();

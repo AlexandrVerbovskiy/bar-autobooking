@@ -9,7 +9,7 @@ use App\Models\StaticModel;
 use App\Models\Statistic;
 use Illuminate\Support\Facades\DB;
 
-trait FindDateTrait
+trait SearchDateTrait
 {
     use TelegramTrait;
     use SiteOperationsTrait;
@@ -125,7 +125,7 @@ trait FindDateTrait
         $cookie = $finded['cookie'];
         $actual_cities['date'] = $finded['day'];
         $actual_cities['time'] = $higher_time;
-        return ["cookie"=>$cookie, "day"=>$finded['day'], "time"=>$higher_time];
+        return ["cookie" => $cookie, "day" => $finded['day'], "time" => $higher_time];
     }
 
     public function paidUsersAlgorithm($cookie, $link, $city = null)
@@ -275,7 +275,7 @@ trait FindDateTrait
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
             $account->appointment_time = $res['res']['appointment_time'];
         }
-        if(!($res['type']=="unpredictable" && ($account->paid_type=="paid" || $account->paid_type=="unpaid"))) {
+        if (!($res['type'] == "unpredictable" && ($account->paid_type == "paid" || $account->paid_type == "unpaid"))) {
             $account->paid_type = $res['type'];
         }
 
@@ -366,23 +366,26 @@ trait FindDateTrait
         return $next_account;
     }
 
-    public function base($account)
+    public function base($account_id)
     {
         try {
-            if (is_null($account)) {
+            if (is_null($account_id)) {
                 $account = Account::where("active_now", true)->first();
                 if (!$account) $account = $this->getFirstAccount();
                 if (!$account) return false;
                 $this->setActiveAccount($account);
+            } else {
+                $account = Account::where("id", $account_id)->first();
             }
 
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
             if (is_null($account->time_prev_reset_request_count)) {
                 $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
             }
+            var_dump("searcher: " . $account->id);
 
             $res = $this->main($account);
-            var_dump('res: ', $res);
+            var_dump('searcher res: ', $res);
 
             if ($res["error"]) {
                 $this->saveErrorLog($account->id, $res["message"]);
@@ -400,8 +403,7 @@ trait FindDateTrait
             if (!$changed) $this->changeActiveAccount($account);
             return true;
         } catch (\Exception $e) {
-            //$this->sendMessageDevBot($e->getMessage());
-            var_dump($e->getMessage());
+            $this->sendMessageDevBot($e->getMessage());
             return true;
         }
     }

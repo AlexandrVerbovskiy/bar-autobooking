@@ -46,7 +46,7 @@
 <script src="{{asset("js/index.js")}}"></script>
 
 <script>
-    const localTrElement = trElement.bind(undefined, deleteFetch, changeAvoidFetch)
+    const localTrElement = trElement.bind(undefined, changeAvoidFetch)
 
     const changeAlgoType = (event, id) => post(<?=json_encode(url('change-algo'))?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
 
@@ -55,10 +55,6 @@
 
     function rewriteFetch(data, callback) {
         post(<?=json_encode(url('rewrite-all'))?>, data, callback);
-    }
-
-    function deleteFetch(id, callback) {
-        post(<?=json_encode(url('delete'))?>, {id}, callback);
     }
 
     function changeAvoidFetch(id, callback) {
@@ -113,6 +109,13 @@
         if ((priority != "" && Number(priority) < 1) || prevValue == priority) return;
         if (priority == "") priority = null;
         post(<?=json_encode(url('change-priority'))?>, {id, priority});
+    }
+
+    function onAcceptedDelete(elem, id) {
+        post(<?=json_encode(url('delete'))?>, {id}, () => {
+            elem.parentElement.querySelector("[data-bs-dismiss='modal']").click();
+            elem.closest("tr").remove();
+        });
     }
 
     document.querySelector("#rewrite_all_accounts").addEventListener("click",

@@ -34,13 +34,31 @@ function formatDate(date) {
 //base methods
 
 //elements templates
+function deleteModal(id, email) {
+    return `<div class="modal fade" id="deleteModal_${id}" tabindex="-1" style="display: none;" aria-hidden="true">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Delete modal</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">Do you really want to delete the account with mail <b>${email}</b></div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-danger" onclick="onAcceptedDelete(this, ${id})">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+}
+
 function changeTypeBtn(id, avoid = false, onClick) {
     const btn = document.createElement("BUTTON");
     if (avoid) {
-        btn.className = "btn btn-danger";
+        btn.className = "btn action-btn btn-danger";
         btn.innerHTML = hiddenSvg;
     } else {
-        btn.className = "btn btn-success";
+        btn.className = "btn action-btn btn-success";
         btn.innerHTML = shownSvg;
     }
 
@@ -64,24 +82,23 @@ function changeTypeBtn(id, avoid = false, onClick) {
 
 function editBtn(id) {
     const btn = document.createElement("A");
-    btn.className = "btn btn-primary edit-account";
+    btn.className = "btn btn-primary edit-account action-btn";
     btn.innerHTML = editSvg;
     btn.href = window.location.origin + "/account-edit/" + id;
     return btn;
 }
 
-function deleteBtn(id, onClick) {
+function deleteBtn(id) {
     const btn = document.createElement("BUTTON");
-    btn.className = "btn btn-danger delete-account";
+    btn.className = "btn btn-danger delete-account action-btn";
     btn.innerHTML = deleteSvg;
     btn.dataset.id = id;
-
-    const callback = () => btn.parentElement.parentElement.remove()
-    btn.addEventListener("click", () => onClick(id, callback));
+    btn.dataset.bsToggle = "modal";
+    btn.dataset.bsTarget = "#deleteModal_" + id;
     return btn;
 }
 
-function trElement(deleteAccount, changeAvoidAccount, data) {
+function trElement(changeAvoidAccount, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.style.height = "50px";
@@ -109,7 +126,8 @@ function trElement(deleteAccount, changeAvoidAccount, data) {
 
     actionTd.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
     actionTd.appendChild(editBtn(data['id']));
-    actionTd.appendChild(deleteBtn(data['id'], deleteAccount));
+    actionTd.appendChild(deleteBtn(data['id']));
+    actionTd.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
     tr.appendChild(actionTd);
     return tr;
 }

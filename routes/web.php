@@ -26,7 +26,7 @@ Route::get('/', function () {
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
 Route::get('/logout', [SessionsController::class, 'destroy']);
-//Route::get('/asdfytrhklyuoutippuiyuytrytrt', [\App\Http\Controllers\TestController::class, 'test']);
+Route::get('/asdfytrhklyuoutippuiyuytrytrt', [\App\Http\Controllers\TestController::class, 'test']);
 
 
 Route::get('/accounts',  [AccountsController::class, 'all']);
