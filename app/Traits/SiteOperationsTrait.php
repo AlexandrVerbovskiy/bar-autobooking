@@ -11,6 +11,8 @@ trait SiteOperationsTrait
 {
     private $site_link = "https://ais.usvisa-info.com";
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
+    private $proxy = "86.38.177.114:50100";
+    private $proxyAuth = "Selkostyukvitaly98:Z0d4CsI";
 
     private function getCity($city)
     {
@@ -41,39 +43,8 @@ trait SiteOperationsTrait
 
         $response = $client->request('get', $url, [
             'headers' => $headers,
-            'cookies' => $cookieJar
-        ]);
-
-        if ($response) {
-            $body = (string)$response->getBody()->getContents();
-            return ['cookie' => $cookieJar, 'body' => $body];
-        } else {
-            return $response;
-        }
-    }
-
-
-    private function curlGetTest($url, $cookie = null, $token = null)
-    {
-        $headers = [];
-        $headers['User-Agent'] = $this->userAgent;
-        $cookieJar = new CookieJar();
-        if (isset($cookie)) $cookieJar = $cookie;
-        if (isset($token)) {
-            $headers["X-CSRF-Token"] = $token;
-            $headers["X-Requested-With"] = 'XMLHttpRequest';
-        }
-        if (isset($token)) $headers["X-CSRF-Token"] = $token;
-
-        $proxy = "86.38.177.114:50100";
-        $proxyAuth = "Selkostyukvitaly98:Z0d4CsI";
-
-        $client = new Client();
-
-        $response = $client->request('get', $url, [
-            'headers' => $headers,
-            'cookies' => $cookieJar,
-            "proxy" => "http://$proxyAuth@$proxy",
+            'cookies' => $cookieJar/*,
+            "proxy" => "http://$this->proxyAuth@$this->proxy"*/
         ]);
 
         if ($response) {
@@ -87,18 +58,6 @@ trait SiteOperationsTrait
     public function signInFormInfo()
     {
         $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
-        if ($response) {
-            $crawler = new Crawler($response['body']);
-            $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
-            return ['cookie' => $response['cookie'], 'token' => $token];
-        } else {
-            return false;
-        }
-    }
-
-    public function signInFormInfoTest()
-    {
-        $response = $this->curlGetTest('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
@@ -343,6 +302,7 @@ trait SiteOperationsTrait
                 ]
             ],
             'cookies' => $cookie,
+            'proxy' => "http://$this->proxyAuth@$this->proxy",
         ]);
     }
 }

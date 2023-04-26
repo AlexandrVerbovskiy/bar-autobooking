@@ -34,17 +34,16 @@ class Test extends Command
      */
     public function handle()
     {
-        $res = $this->signInFormInfo();
         /*$id = intval($this->argument('id'));
-        $res = $this->base($id);*/
-        var_dump($res);
+        $res = $this->base($id);
+        var_dump($res);*/
 
-        /*for ($i = 0; $i < 2; $i++) {
-            TestJob::dispatch()->onQueue("test");
+        for ($i = 0; $i < 2; $i++) {
+            SearcherJob::dispatch([])->onQueue("searcher");
             sleep(20);
         }
 
-        TestJob::dispatch()->onQueue("test");*/
+        SearcherJob::dispatch([])->onQueue("searcher");
 
         return Command::SUCCESS;
     }
