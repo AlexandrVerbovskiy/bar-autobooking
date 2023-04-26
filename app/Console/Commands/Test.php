@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Jobs\CheckerBookedDateJob;
+use App\Jobs\SearcherJob;
+use App\Jobs\TestJob;
 use App\Models\Account;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
@@ -14,7 +16,7 @@ class Test extends Command
      *
      * @var string
      */
-    protected $signature = 'command:test {id=162}';
+    protected $signature = 'command:test';
 
     /**
      * The console command description.
@@ -32,9 +34,17 @@ class Test extends Command
      */
     public function handle()
     {
-        $id = intval($this->argument('id'));
+        /*$id = intval($this->argument('id'));
         $res = $this->base($id);
-        var_dump($res);
+        var_dump($res);*/
+
+        for ($i = 0; $i < 2; $i++) {
+            TestJob::dispatch()->onQueue("test");
+            sleep(20);
+        }
+
+        TestJob::dispatch()->onQueue("test");
+
         return Command::SUCCESS;
     }
 }
