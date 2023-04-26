@@ -16,7 +16,7 @@ class Test extends Command
      *
      * @var string
      */
-    protected $signature = 'command:test';
+    protected $signature = 'command:test {id}';
 
     /**
      * The console command description.
