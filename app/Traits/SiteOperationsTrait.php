@@ -43,8 +43,8 @@ trait SiteOperationsTrait
 
         $response = $client->request('get', $url, [
             'headers' => $headers,
-            'cookies' => $cookieJar/*,
-            "proxy" => "http://$this->proxyAuth@$this->proxy"*/
+            'cookies' => $cookieJar,
+            "proxy" => "http://$this->proxyAuth@$this->proxy"
         ]);
 
         if ($response) {
