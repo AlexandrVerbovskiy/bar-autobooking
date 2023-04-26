@@ -34,16 +34,16 @@ class Test extends Command
      */
     public function handle()
     {
-        /*$id = intval($this->argument('id'));
+        $id = intval($this->argument('id'));
         $res = $this->base($id);
-        var_dump($res);*/
+        var_dump($res);
 
-        for ($i = 0; $i < 2; $i++) {
+        /*for ($i = 0; $i < 2; $i++) {
             TestJob::dispatch()->onQueue("test");
             sleep(20);
         }
 
-        TestJob::dispatch()->onQueue("test");
+        TestJob::dispatch()->onQueue("test");*/
 
         return Command::SUCCESS;
     }

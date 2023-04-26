@@ -373,6 +373,8 @@ trait SearchDateTrait
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
+            var_dump("Finded account : ", $account);
+            var_dump("Request: ", Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC')->toSql());
             if (!$account) return false;
             $this->setActiveAccount($account);
         } else {
