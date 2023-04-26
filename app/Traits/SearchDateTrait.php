@@ -368,43 +368,42 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
-        try {
-            if (is_null($account_id)) {
-                $account = Account::where("active_now", true)->first();
-                if (!$account) $account = $this->getFirstAccount();
-                if (!$account) return false;
-                $this->setActiveAccount($account);
-            } else {
-                $account = Account::where("id", $account_id)->first();
-            }
+        var_dump("Second try: ", date('Y-m-d H:i:s'));
 
-            $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-            if (is_null($account->time_prev_reset_request_count)) {
-                $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-            }
-            var_dump("searcher: " . $account->id);
-
-            $res = $this->main($account);
-            var_dump('searcher res: ', $res);
-
-            if ($res["error"]) {
-                $this->saveErrorLog($account->id, $res["message"]);
-            } else {
-                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
-            }
-
-            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
-            if (array_key_exists("new_date", $res)) {
-                $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
-            }
-
-            $account->fetching_now = false;
-            $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
-            if (!$changed) $this->changeActiveAccount($account);
-            return true;
-        } catch (\Exception $e) {
-            $this->sendMessageDevBot($e->getMessage());
-            return true;
+        if (is_null($account_id)) {
+            $account = Account::where("active_now", true)->first();
+            if (!$account) $account = $this->getFirstAccount();
+            if (!$account) return false;
+            $this->setActiveAccount($account);
+        } else {
+            $account = Account::where("id", $account_id)->first();
         }
+
+        var_dump("Third try: ", date('Y-m-d H:i:s'));
+
+        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+        if (is_null($account->time_prev_reset_request_count)) {
+            $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+        }
+        var_dump("searcher: " . $account->id);
+
+        $res = $this->main($account);
+        var_dump('searcher res: ', $res);
+
+        if ($res["error"]) {
+            $this->saveErrorLog($account->id, $res["message"]);
+        } else {
+            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
+        }
+
+        if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
+        if (array_key_exists("new_date", $res)) {
+            $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
+        }
+
+        $account->fetching_now = false;
+        $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
+        if (!$changed) $this->changeActiveAccount($account);
+        return true;
     }
 }
