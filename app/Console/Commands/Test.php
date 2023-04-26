@@ -34,8 +34,9 @@ class Test extends Command
      */
     public function handle()
     {
-        $id = intval($this->argument('id'));
-        $res = $this->base($id);
+        $res = $this->signInFormInfo();
+        /*$id = intval($this->argument('id'));
+        $res = $this->base($id);*/
         var_dump($res);
 
         /*for ($i = 0; $i < 2; $i++) {

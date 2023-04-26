@@ -5,6 +5,7 @@ namespace App\Traits;
 use GuzzleHttp\Client;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\HandlerStack;
 
 trait SiteOperationsTrait
 {
@@ -35,11 +36,44 @@ trait SiteOperationsTrait
             $headers["X-Requested-With"] = 'XMLHttpRequest';
         }
         if (isset($token)) $headers["X-CSRF-Token"] = $token;
+
+        $client = new Client();
+
+        $response = $client->request('get', $url, [
+            'headers' => $headers,
+            'cookies' => $cookieJar
+        ]);
+
+        if ($response) {
+            $body = (string)$response->getBody()->getContents();
+            return ['cookie' => $cookieJar, 'body' => $body];
+        } else {
+            return $response;
+        }
+    }
+
+
+    private function curlGetTest($url, $cookie = null, $token = null)
+    {
+        $headers = [];
+        $headers['User-Agent'] = $this->userAgent;
+        $cookieJar = new CookieJar();
+        if (isset($cookie)) $cookieJar = $cookie;
+        if (isset($token)) {
+            $headers["X-CSRF-Token"] = $token;
+            $headers["X-Requested-With"] = 'XMLHttpRequest';
+        }
+        if (isset($token)) $headers["X-CSRF-Token"] = $token;
+
+        $proxy = "86.38.177.114:50100";
+        $proxyAuth = "Selkostyukvitaly98:Z0d4CsI";
+
         $client = new Client();
 
         $response = $client->request('get', $url, [
             'headers' => $headers,
             'cookies' => $cookieJar,
+            "proxy" => "http://$proxyAuth@$proxy",
         ]);
 
         if ($response) {
@@ -53,6 +87,18 @@ trait SiteOperationsTrait
     public function signInFormInfo()
     {
         $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
+        if ($response) {
+            $crawler = new Crawler($response['body']);
+            $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
+            return ['cookie' => $response['cookie'], 'token' => $token];
+        } else {
+            return false;
+        }
+    }
+
+    public function signInFormInfoTest()
+    {
+        $response = $this->curlGetTest('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
