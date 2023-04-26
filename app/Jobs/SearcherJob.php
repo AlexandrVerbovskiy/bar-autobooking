@@ -37,6 +37,7 @@ class SearcherJob implements ShouldQueue
      */
     public function handle()
     {
+        var_dump("First try: ", date('Y-m-d H:i:s'));
         try {
             $this->base($this->account_id);
         } catch (\Exception $e) {
