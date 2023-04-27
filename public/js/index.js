@@ -34,6 +34,28 @@ function formatDate(date) {
 //base methods
 
 //elements templates
+function proxyRow(elem = null) {
+    let id = "";
+    let login = "";
+    let password = "";
+    let address = "";
+    if (elem != null) {
+        id = elem["id"];
+        login = elem["login"];
+        password = elem["password"];
+        address = elem["address"];
+    }
+
+    const idIInput = id ? `<input type="hidden" name="id" value="${id}">` : ``;
+    return `<div class="proxy col-12 d-flex flex-wrap justify-content-end d-flex">
+                ${idIInput}
+                <input type="text" placeholder="login" name="login" value="${login}">
+                <input type="text" placeholder="password" name="password" value="${password}">
+                <input type="text" placeholder="address" name="address" value="${address}">
+                <button type="button" class="btn shadow-none" onclick="this.parentElement.remove()">+</button>
+            </div>`;
+}
+
 function deleteModal(id, email) {
     return `<div class="modal fade" id="deleteModal_${id}" tabindex="-1" style="display: none;" aria-hidden="true">
                 <div class="modal-dialog modal-xl">

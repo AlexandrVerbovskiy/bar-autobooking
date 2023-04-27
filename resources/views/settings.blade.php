@@ -46,33 +46,117 @@
                         </div>
                     @endforeach
 
-                    <div class="col-12">
+                    <div class="col-12 d-flex flex-wrap justify-content-end">
                         <button type="submit" class="btn btn-primary px-5">Save</button>
                     </div>
                 </form>
             </div>
         </div>
-
 
         <div class="card border-top border-0 border-4 border-primary">
             <div class="card-body p-5">
                 <div class="card-title d-flex align-items-center">
-
                     <h5 class="mb-0 text-primary">Proxy</h5>
+                    <div class="ms-auto">
+                        <button type="button" class="btn btn-primary px-5 add-btn">Add
+                            <span>+</span>
+                        </button>
+                    </div>
                 </div>
                 <hr>
-                <form class="row g-3" method="POST">
-                @csrf
-                    <div class="col-12">
-                        <button type="button" class="btn btn-primary px-5">Add</button>
+                <div class="proxy-main">
+                    <div class="proxy-body">
+
                     </div>
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-primary px-5">Save</button>
+                    <div class="col-12 d-flex flex-wrap justify-content-end">
+                        <button type="button" class="btn btn-primary px-5 proxy-save">Save</button>
                     </div>
-                </form>
+                </div>
             </div>
         </div>
 
+        <div class="modal fade" id="accept_saving_proxy" tabindex="-1" style="display: none;" aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Save modal</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">Do you really want to save proxy</div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-primary" onclick="saveProxy()">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="d-none" data-bs-toggle="modal" data-bs-target="#accept_saving_proxy"></button>
+
+        <div class="modal fade" id="filling_error" tabindex="-1" style="display: none;" aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Error modal</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="d-none" data-bs-toggle="modal" data-bs-target="#filling_error"></button>
+
     </div>
 </div>
+
+<script>
+    function saveProxy() {
+        post("{{'/save-proxy'}}", proxy, (res) => {
+            document.querySelector("#accept_saving_proxy .btn-secondary").click();
+            location.reload();
+        }, ()=>document.querySelector("#accept_saving_proxy .btn-secondary").click())
+    }
+
+    const proxyToGenerate = @json($proxy);
+    proxyToGenerate.forEach(elem => {
+        document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", proxyRow(elem));
+    })
+
+    let proxy = [];
+    document.querySelector(".proxy-save").addEventListener("click", e => {
+        proxy = [];
+        let error = null;
+        document.querySelectorAll(".proxy").forEach(row => {
+            if (error) return;
+
+            const idInput = row.querySelector("[name=id]");
+            const login = row.querySelector("[name=login]").value;
+            const password = row.querySelector("[name=password]").value;
+            const address = row.querySelector("[name=address]").value;
+
+            if (!login || !password || !address) return error = "Each field must be filled";
+
+            const proxyToSend = {login, password, address};
+            if (idInput) proxyToSend["id"] = idInput.value;
+            proxy.push(proxyToSend);
+        })
+
+        if (!error && proxy.length < 1) error = "Without a proxy, the program will not work";
+
+        if (!error) {
+            document.querySelector("[data-bs-target='#accept_saving_proxy']").click();
+        } else {
+            document.querySelector("#filling_error .modal-body").innerHTML = error;
+            document.querySelector("[data-bs-target='#filling_error']").click();
+        }
+    })
+
+    document.querySelector(".add-btn").addEventListener("click", e => {
+        document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", proxyRow());
+    })
+</script>
 @include('layouts.footer')

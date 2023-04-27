@@ -30,10 +30,35 @@ class SettingsController
             $static->value = $value;
             $static->save();
         }
-        return redirect()->to('/settings')->with(["success"=>"Saved successfully"]);
+        return redirect()->to('/settings')->with(["success" => "Saved successfully"]);
     }
 
-    public function saveProxy(Request $request){
+    public function saveProxy(Request $request)
+    {
+        $data = json_decode($request->getContent(), true);
+        $proxy_ids = [];
 
+        try {
+            foreach ($data as $elem) {
+                if (array_key_exists("id", $elem)) {
+                    $proxy = Proxy::where("id", $elem["id"])->first();
+                    $proxy->login = $elem['login'];
+                    $proxy->password = $elem['password'];
+                    $proxy->address = $elem['address'];
+                    $proxy->save();
+                    $proxy_ids[] = $proxy->id;
+                } else {
+                    $proxy = Proxy::create($elem);
+                    $proxy_ids[] = $proxy->id;
+                }
+            }
+
+            Proxy::whereNotIn("id", $proxy_ids)->delete();
+
+            session()->flash('success', 'Saved successfully');
+            return json_encode(["error" => false, "message" => "Saved successfully"]);
+        } catch (\Exception $e) {
+            return json_encode(["error" => true, "message" => $e->getMessage()]);
+        }
     }
 }

@@ -1,7 +1,9 @@
-function post(url, data, callback = null) {
+function post(url, data, callback = null, preErrorCallback = null) {
     const baseCallback = (data) => {
         if (data["error"]) {
-            showError(data["message"])
+            if(preErrorCallback) preErrorCallback();
+            showError(data["message"]);
+            window.scrollTo({top: 0, behavior: 'smooth'});
         } else {
             if (data["message"]) showSuccess(data["message"]);
             if (callback) callback(data);

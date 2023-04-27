@@ -43,7 +43,6 @@
         <!--end row-->
     </div>
 </div>
-<script src="{{asset("js/index.js")}}"></script>
 
 <script>
     const localTrElement = trElement.bind(undefined, changeAvoidFetch)
