@@ -7,7 +7,10 @@ use App\Jobs\SearcherJob;
 use App\Jobs\TestJob;
 use App\Models\Account;
 use App\Traits\SearchDateTrait;
+use GuzzleHttp\Client;
+use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Console\Command;
+use Symfony\Component\DomCrawler\Crawler;
 
 class Test extends Command
 {
@@ -16,7 +19,7 @@ class Test extends Command
      *
      * @var string
      */
-    protected $signature = 'command:test {id}';
+    protected $signature = 'command:test';
 
     /**
      * The console command description.
@@ -25,7 +28,38 @@ class Test extends Command
      */
     protected $description = 'Command description';
 
-    use SearchDateTrait;
+    private $site_link = "https://ais.usvisa-info.com";
+    private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
+
+    //use SearchDateTrait;
+
+    private function curlGet($url, $cookie = null, $token = null)
+    {
+        $headers = [];
+        $headers['User-Agent'] = $this->userAgent;
+        $cookieJar = new CookieJar();
+        if (isset($cookie)) $cookieJar = $cookie;
+        if (isset($token)) {
+            $headers["X-CSRF-Token"] = $token;
+            $headers["X-Requested-With"] = 'XMLHttpRequest';
+        }
+        if (isset($token)) $headers["X-CSRF-Token"] = $token;
+
+        $client = new Client();
+
+        $response = $client->request('get', $url, [
+            'headers' => $headers,
+            'cookies' => $cookieJar/*,
+            "proxy" => "http://$this->proxyAuth@$this->proxy"*/
+        ]);
+
+        if ($response) {
+            $body = (string)$response->getBody()->getContents();
+            return ['cookie' => $cookieJar, 'body' => $body];
+        } else {
+            return $response;
+        }
+    }
 
     /**
      * Execute the console command.
@@ -34,20 +68,18 @@ class Test extends Command
      */
     public function handle()
     {
-        /*$id = intval($this->argument('id'));
-        $res = $this->base($id);
-        var_dump($res);*/
-
-        /*for ($i = 0; $i < 2; $i++) {
-            SearcherJob::dispatch([])->onQueue("searcher");
-            sleep(20);
+        try {
+            $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
+            if ($response) {
+                $crawler = new Crawler($response['body']);
+                $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
+                var_dump($token);
+            } else {
+                var_dump("error");
+            }
+        }catch(\Exception $e){
+            var_dump($e->getMessage());
         }
-
-        SearcherJob::dispatch([])->onQueue("searcher");*/
-
-        $id = intval($this->argument('id'));
-        $res = $this->base($id);
-        var_dump($res);
 
         return Command::SUCCESS;
     }

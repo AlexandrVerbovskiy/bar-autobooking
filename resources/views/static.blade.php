@@ -14,7 +14,7 @@
                     @csrf
 
                     @foreach ($static as $elem)
-                        @if($elem->key=="Session time")
+                        @if($elem->key=="Session time" || $elem->key=="Execution frequency")
                             @continue;
                         @endif
                         @php
@@ -23,9 +23,9 @@
                                 $text="Timeout for an applicant in case he is blocked, hours";
                             }
 
-                            /*if($elem->key=="Session time"){
+                            if($elem->key=="Session time"){
                                 $text="Max session time for a one applicant during which will be attempts to check dates, minutes (limit for duration of session)";
-                            }*/
+                            }
 
                             if($elem->key=="Max count requests"){
                                 $text="Max quantity of attempts  can be made per hour (limit for quantity attempts)";
@@ -33,6 +33,10 @@
 
                             if($elem->key=="Number of visits by paid users"){
                                 $text="Number of visits by paid users";
+                            }
+
+                            if($elem->key=="Execution frequency"){
+                                $text="The time after which date parsing will be performed for the next user(seconds)";
                             }
                         @endphp
                         <div class="col-md-12">
