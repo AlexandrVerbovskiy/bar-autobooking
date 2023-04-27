@@ -3,7 +3,7 @@
     <div class="page-content">
         @include("layouts.bread-crumbs", ["urls"=>[["title"=>"Logs"]]])
 
-        @include("layouts.logs-table", ["get_link"=> url("/get-logs/"), "success_keys" =>[["key"=>"email", "title"=>"Account"]]])
+        @include("layouts.logs-table", ["get_link"=> url("/get-logs/"), "success_keys" =>[["key"=>"email", "title"=>"Account"]], "errors_keys" =>[["key"=>"email", "title"=>"Account"]]])
     </div>
 </div>
 @include('layouts.footer')
