@@ -14,7 +14,7 @@ return new class extends Migration
     public function up()
     {
         Schema::table('accounts', function (Blueprint $table) {
-            $table->string('finded_city')->default(null);
+            $table->string('finded_city');
         });
     }
 
