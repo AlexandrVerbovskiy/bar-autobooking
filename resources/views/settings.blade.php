@@ -52,6 +52,27 @@
                 </form>
             </div>
         </div>
+
+
+        <div class="card border-top border-0 border-4 border-primary">
+            <div class="card-body p-5">
+                <div class="card-title d-flex align-items-center">
+
+                    <h5 class="mb-0 text-primary">Proxy</h5>
+                </div>
+                <hr>
+                <form class="row g-3" method="POST">
+                @csrf
+                    <div class="col-12">
+                        <button type="button" class="btn btn-primary px-5">Add</button>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary px-5">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 </div>
 @include('layouts.footer')

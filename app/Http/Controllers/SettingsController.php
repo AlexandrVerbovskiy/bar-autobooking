@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Proxy;
 use App\Models\StaticModel;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
@@ -9,14 +10,15 @@ use Illuminate\Support\Facades\DB;
 use \App\Models\Account;
 
 
-class StaticController
+class SettingsController
 {
     public function all()
     {
         if (!auth()->check())
             return redirect()->to('/login');
         $static = StaticModel::all();
-        return view('static', compact('static'));
+        $proxy = Proxy::all();
+        return view('settings', compact('static', 'proxy'));
     }
 
     public function save(Request $request)
@@ -28,6 +30,10 @@ class StaticController
             $static->value = $value;
             $static->save();
         }
-        return redirect()->to('/static')->with(["success"=>"Saved successfully"]);
+        return redirect()->to('/settings')->with(["success"=>"Saved successfully"]);
+    }
+
+    public function saveProxy(Request $request){
+
     }
 }
