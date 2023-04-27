@@ -17,7 +17,7 @@ table {
 
 table td:last-of-type {
     text-align: start;
-    width: 150px;
+    width: 200px;
 }
 
 table .action-btn {

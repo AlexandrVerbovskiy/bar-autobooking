@@ -21,6 +21,11 @@ const viewSvg = `<svg width="16px" height="16px" viewBox="0 0 16 16" class="bi b
   <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/>
 </svg>`;
 
+const logSvg = `<svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M20 14V7C20 5.34315 18.6569 4 17 4H7C5.34315 4 4 5.34315 4 7V17C4 18.6569 5.34315 20 7 20H13.5M20 14L13.5 20M20 14H15.5C14.3954 14 13.5 14.8954 13.5 16V20" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 8H16" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 12H12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
 
 //base methods
 function formatDate(date) {
@@ -110,6 +115,16 @@ function editBtn(id) {
     return btn;
 }
 
+function logBtn(id) {
+    const btn = document.createElement("A");
+    btn.className = "btn btn-primary action-btn";
+    btn.style.paddingLeft="0";
+    btn.style.paddingRight="0";
+    btn.innerHTML = logSvg;
+    btn.href = window.location.origin + "/account/" + id;
+    return btn;
+}
+
 function deleteBtn(id) {
     const btn = document.createElement("BUTTON");
     btn.className = "btn btn-danger delete-account action-btn";
@@ -135,7 +150,7 @@ function trElement(changeAvoidAccount, data) {
     tr.innerHTML =
         `<td>${data['id']}</td>
          <td>${changeTypeInputHTML}</td>
-         <td style="cursor: pointer;" class="email" onclick="window.location = window.location.origin+'/account/'+${data['id']}">${data['email']}</td>
+         <td>${data['email']}</td>
          <td>${data['paid_type'] || "-"}</td>
          <td class="date">${formatDate(data['date'])}</td>
          <td>${formatDate(data['finded_date']) || "-"}</td>
@@ -146,6 +161,7 @@ function trElement(changeAvoidAccount, data) {
 
     const actionTd = document.createElement("TD");
 
+    actionTd.appendChild(logBtn(data['id']));
     actionTd.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
     actionTd.appendChild(editBtn(data['id']));
     actionTd.appendChild(deleteBtn(data['id']));
