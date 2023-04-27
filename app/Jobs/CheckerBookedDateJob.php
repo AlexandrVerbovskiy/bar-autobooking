@@ -117,12 +117,7 @@ class CheckerBookedDateJob implements ShouldQueue
                     $this->sendMessageBot($res['message']);
             }
         } catch (\Exception $e) {
-            if (isset($account) && $account) {
-                $this->sendMessageDevBot("Searcher: "."Account: ".$account->id." ". $e->getMessage());
-                $this->saveErrorLog($account->id, $e->getMessage());
-            }else{
-                $this->sendMessageDevBot("Searcher: ". $e->getMessage());
-            }
+            $this->unpredictableError($account, $e->getMessage());
         }
     }
 }

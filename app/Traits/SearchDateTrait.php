@@ -36,6 +36,17 @@ trait SearchDateTrait
         ]);
     }
 
+    private function unpredictableError($account, $message){
+        if (isset($account) && $account) {
+            $this->sendMessageDevBot("Searcher: "."Account: ".$account->id." ". $message);
+            $this->saveErrorLog($account->id, $message);
+            $account->fetching_now = false;
+            $account->save();
+        }else{
+            $this->sendMessageDevBot("Searcher: ". $message);
+        }
+    }
+
     private function defaultBlockedSessionTime()
     {
         $accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();
@@ -410,12 +421,7 @@ trait SearchDateTrait
             if (!$changed) $this->changeActiveAccount($account);
             return true;
         } catch (\Exception $e) {
-            if (isset($account) && $account) {
-                $this->sendMessageDevBot("Searcher: "."Account: ".$account->id." ". $e->getMessage());
-                $this->saveErrorLog($account->id, $e->getMessage());
-            }else{
-                $this->sendMessageDevBot("Searcher: ". $e->getMessage());
-            }
+            $this->unpredictableError($account, $e->getMessage());
             return true;
         }
     }
