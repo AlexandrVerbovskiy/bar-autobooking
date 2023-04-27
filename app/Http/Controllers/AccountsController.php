@@ -109,7 +109,7 @@ class AccountsController
             file_put_contents("log.txt", $e->getMessage());
             return redirect()
                 ->back()
-                ->with('error', "Something went wrong")
+                ->with('error', $e->getMessage())
                 ->withInput(\Illuminate\Support\Facades\Request::except(''));
         }
     }
