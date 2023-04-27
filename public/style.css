@@ -2,31 +2,32 @@ body {
     font-family: 'Nunito', sans-serif;
 }
 
-.btn-secondary.rewrite{
+.btn-secondary.rewrite {
     background-color: #86888b;
     transition: all 0.2s linear;
 }
 
-.btn-secondary.rewrite:hover{
+.btn-secondary.rewrite:hover {
     background-color: #606060;
 }
 
-table{
+table {
     text-align: center;
 }
 
-table td:last-of-type{
+table td:last-of-type {
     text-align: start;
     width: 150px;
 }
 
-table .action-btn{
-    width:40px;
+table .action-btn {
+    width: 40px;
 }
 
-.priority{
+.priority {
     width: 60px;
 }
+
 .priority::-webkit-outer-spin-button,
 .priority::-webkit-inner-spin-button {
     -webkit-appearance: none;
@@ -38,7 +39,30 @@ table .action-btn{
     -moz-appearance: textfield;
 }
 
-.message:has(div){
+.message:has(div) {
     margin-bottom: -60px;
     margin-top: 60px;
+}
+
+.add-btn > span {
+    font-weight: 900;
+    font-size: 22px;
+    line-height: 22px;
+}
+
+.proxy button {
+    width: 40px;
+    background-color: transparent;
+    font-weight: 900;
+    font-size: 22px;
+    line-height: 22px;
+    transform: rotate(45deg)
+}
+
+.proxy input:not([hidden]){
+    width: calc((100% - 40px)/3);
+}
+
+.proxy-main:has(.proxy) .proxy-save{
+    margin-top: 1rem;
 }

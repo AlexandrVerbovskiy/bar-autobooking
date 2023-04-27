@@ -52,6 +52,7 @@ function formatDate($date)
             integrity="sha384-cVKIPhGWiC2Al4u+LWgxfKTRIcfu0JTxR+EQDz/bgldoEyl4H0zUF0QKbrJ0EcQF" crossorigin="anonymous"
             async></script>
     <script src="{{asset("js/message.js")}}"></script>
+    <script src="{{asset("js/index.js")}}"></script>
     <script src="{{asset("js/ajax.js")}}"></script>
 
 </head>
