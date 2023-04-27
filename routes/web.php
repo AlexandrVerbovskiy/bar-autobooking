@@ -5,6 +5,8 @@ use App\Http\Controllers\AccountsController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SessionsController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\LogsController;
+use App\Http\Controllers\TestController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -26,14 +28,16 @@ Route::get('/', function () {
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
 Route::get('/logout', [SessionsController::class, 'destroy']);
-Route::get('/asdfytrhklyuoutippuiyuytrytrt', [\App\Http\Controllers\TestController::class, 'test']);
+Route::get('/asdfytrhklyuoutippuiyuytrytrt', [TestController::class, 'test']);
 
 
 Route::get('/accounts',  [AccountsController::class, 'all']);
 Route::get('/account/{id}',  [AccountsController::class, 'accountInfo']);
 Route::get('/account-create',  [AccountsController::class, 'accountEdit']);
 Route::get('/account-edit/{id}',  [AccountsController::class, 'accountEdit']);
-Route::get('/account-logs/{id}',  [AccountsController::class, 'getAccountLogs']);
+Route::get('/account-logs/{id}',  [LogsController::class, 'getLogs']);
+Route::get('/get-logs',  [LogsController::class, 'getLogs']);
+Route::get('/logs',  [LogsController::class, 'all']);
 
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);
