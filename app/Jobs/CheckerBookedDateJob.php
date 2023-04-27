@@ -45,6 +45,7 @@ class CheckerBookedDateJob implements ShouldQueue
     {
         $account = Account::where("id", $account_id)->first();
         if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
+            var_export("next_start_time higher than now");
             return false;
         }
 
@@ -74,16 +75,15 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
+        $account_id = $this->account_id;
+        if ($account_id) {
+            $server_checked = $this->check_server();
+        }
+
+        if (isset($server_checked) && $server_checked) {
+            $account = $this->validate_account($account_id);
+        }
         try {
-            $account_id = $this->account_id;
-            if ($account_id) {
-                $server_checked = $this->check_server();
-            }
-
-            if (isset($server_checked) && $server_checked) {
-                $account = $this->validate_account($account_id);
-            }
-
             if (isset($account) && $account) {
                 var_dump("checker: " . $account->id);
 
@@ -118,6 +118,9 @@ class CheckerBookedDateJob implements ShouldQueue
             }
         } catch (\Exception $e) {
             $this->sendMessageDevBot($e->getMessage());
+            if (isset($account) && $account) {
+                $this->saveErrorLog($account->id, $e->getMessage());
+            }
         }
     }
 }

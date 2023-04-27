@@ -38,10 +38,11 @@ trait SearchDateTrait
 
     private function defaultBlockedSessionTime()
     {
-        $accounts_count = Account::where("id", ">", "-1")->count();
-        $session_time = StaticModel::where("key", "Session time")->first()->value;
-        $blocked_account_duration = ($accounts_count - 1) * $session_time;
-        return strtotime("+$blocked_account_duration minutes");
+        $accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();
+        $frequency = StaticModel::where("key", "Execution frequency")->first()->value;
+        $frequency = intval($frequency);
+        $blocked_account_duration = ($accounts_count - 1) * $frequency;
+        return strtotime("+$blocked_account_duration seconds");
     }
 
     private function dateFromDateObj($date)
@@ -332,18 +333,18 @@ trait SearchDateTrait
 
     private function getFirstAccount()
     {
-        return Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC')->first();
+        return Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
     private function getNextAccount($account_id)
     {
-        return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC')->first();
+        return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
     private function changeActiveAccount($account, $next_time = null)
     {
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
-        //$account->next_start_time = date('Y-m-d H:i:s', $next_time);
+        $account->next_start_time = date('Y-m-d H:i:s', $next_time);
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->fetching_now = false;
         $account->save();
@@ -373,41 +374,47 @@ trait SearchDateTrait
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
-            //var_dump("Finded account : ", $account);
-            //var_dump("Request: ", Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC')->toSql());
+
             if (!$account) return false;
             $this->setActiveAccount($account);
         } else {
             $account = Account::where("id", $account_id)->first();
         }
 
-        var_dump("Third try: ", date('Y-m-d H:i:s'));
-        var_dump("Active id: $account->id");
-        sleep(10);
+        try {
+            var_dump("Third try: ", date('Y-m-d H:i:s'));
+            var_dump("Active id: $account->id");
+            sleep(10);
+/*
+            $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+            if (is_null($account->time_prev_reset_request_count)) {
+                $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+            }
+            var_dump("searcher: " . $account->id);
 
-        /*$maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-        if (is_null($account->time_prev_reset_request_count)) {
-            $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+            $res = $this->main($account);
+            var_dump('searcher res: ', $res);
+
+            if ($res["error"]) {
+                $this->saveErrorLog($account->id, $res["message"]);
+            } else {
+                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
+            }
+
+            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
+            if (array_key_exists("new_date", $res)) {
+                $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
+            }
+
+            $account->fetching_now = false;
+            $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
+            if (!$changed)*/ $this->changeActiveAccount($account);
+            return true;
+        } catch (\Exception $e) {
+            $this->sendMessageDevBot($e->getMessage());
+            if (isset($account) && $account) {
+                $this->saveErrorLog($account->id, $e->getMessage());
+            }
         }
-        var_dump("searcher: " . $account->id);
-
-        $res = $this->main($account);
-        var_dump('searcher res: ', $res);
-
-        if ($res["error"]) {
-            $this->saveErrorLog($account->id, $res["message"]);
-        } else {
-            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
-        }
-
-        if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
-        if (array_key_exists("new_date", $res)) {
-            $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
-        }
-
-        $account->fetching_now = false;
-        $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
-        if (!$changed)*/ $this->changeActiveAccount($account);
-        return true;
     }
 }

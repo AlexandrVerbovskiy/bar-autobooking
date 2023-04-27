@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\CheckerBookedDateJob;
 use App\Jobs\SearcherJob;
 use App\Models\Account;
+use App\Models\StaticModel;
 use App\Models\Statistic;
 use Illuminate\Console\Command;
 
@@ -15,7 +16,7 @@ class Searcher extends Command
      *
      * @var string
      */
-    protected $signature = 'command:searcher {seconds=0}';
+    protected $signature = 'command:searcher';
 
     /**
      * The console command description.
@@ -32,7 +33,8 @@ class Searcher extends Command
     public function handle()
     {
         try {
-            $seconds = intval($this->argument('seconds'));
+            $seconds = StaticModel::where("key", "Execution frequency")->first()->value;
+            $seconds = intval($seconds);
             if ($seconds < 0 || $seconds > 60) return Command::SUCCESS;
 
             $count = intval(60 / $seconds) - 1;
