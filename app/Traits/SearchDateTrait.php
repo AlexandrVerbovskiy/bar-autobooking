@@ -384,7 +384,7 @@ trait SearchDateTrait
         try {
             var_dump("Third try: ", date('Y-m-d H:i:s'));
             var_dump("Active id: $account->id");
-            
+
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
             if (is_null($account->time_prev_reset_request_count)) {
                 $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
@@ -410,10 +410,13 @@ trait SearchDateTrait
             if (!$changed) $this->changeActiveAccount($account);
             return true;
         } catch (\Exception $e) {
-            $this->sendMessageDevBot($e->getMessage());
             if (isset($account) && $account) {
+                $this->sendMessageDevBot("Searcher: "."Account: ".$account->id." ". $e->getMessage());
                 $this->saveErrorLog($account->id, $e->getMessage());
+            }else{
+                $this->sendMessageDevBot("Searcher: ". $e->getMessage());
             }
+            return true;
         }
     }
 }

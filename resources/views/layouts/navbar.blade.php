@@ -13,8 +13,8 @@
                 <div class="user-box ms-auto">
                     <a class="nav-link @if(Request::segment(1) == 'accounts') active @endif"
                        href="{{url("/accounts")}}">Accounts</a>
-                    <a class="nav-link @if(Request::segment(1) == 'static') active @endif"
-                       href="{{url("/static")}}">Settings</a>
+                    <a class="nav-link @if(Request::segment(1) == 'settings') active @endif"
+                       href="{{url("/settings")}}">Settings</a>
                     <a class="nav-link @if(Request::segment(1) == 'logout') active @endif"
                        href="{{url("/logout")}}"
                        type="submit">Logout</a>
