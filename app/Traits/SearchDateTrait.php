@@ -343,7 +343,7 @@ trait SearchDateTrait
     private function changeActiveAccount($account, $next_time = null)
     {
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
-        $account->next_start_time = date('Y-m-d H:i:s', $next_time);
+        //$account->next_start_time = date('Y-m-d H:i:s', $next_time);
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->fetching_now = false;
         $account->save();
@@ -373,8 +373,8 @@ trait SearchDateTrait
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
-            var_dump("Finded account : ", $account);
-            var_dump("Request: ", Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC')->toSql());
+            //var_dump("Finded account : ", $account);
+            //var_dump("Request: ", Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC')->toSql());
             if (!$account) return false;
             $this->setActiveAccount($account);
         } else {
@@ -382,8 +382,10 @@ trait SearchDateTrait
         }
 
         var_dump("Third try: ", date('Y-m-d H:i:s'));
+        var_dump("Active id: $account->id");
+        sleep(10);
 
-        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+        /*$maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
         if (is_null($account->time_prev_reset_request_count)) {
             $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
         }
@@ -405,7 +407,7 @@ trait SearchDateTrait
 
         $account->fetching_now = false;
         $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
-        if (!$changed) $this->changeActiveAccount($account);
+        if (!$changed)*/ $this->changeActiveAccount($account);
         return true;
     }
 }
