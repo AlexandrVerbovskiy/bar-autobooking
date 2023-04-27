@@ -17,7 +17,17 @@
     <div class="card-header bg-transparent">
         <div class="d-flex align-items-center">
             <h6 class="mb-2 mt-2" style="font-weight: 900;">Logs</h6>
+
+            <div class="ms-auto">
+                <select class="form-select-sm" name="interval_type">
+                    <option value="day">Per day</option>
+                    <option value="week">Per week</option>
+                    <option value="month">Per month</option>
+                    <option value="all">Per all time</option>
+                </select>
+            </div>
         </div>
+
     </div>
     <div class="card-body">
         <div class="row" data-toggle="buttons" style="padding-left: 0.75rem; padding-right: 0.75rem;">
@@ -79,7 +89,8 @@
             canShowMore: true,
             start: 0,
             orderType: "desc",
-            orderKey: "id"
+            orderKey: "id",
+            timeIntervalType: "day"
         },
         "error": {
             keys: errorsKeys,
@@ -87,7 +98,8 @@
             canShowMore: true,
             start: 0,
             orderType: "desc",
-            orderKey: "id"
+            orderKey: "id",
+            timeIntervalType: "day"
         }
     }
 
@@ -116,6 +128,7 @@
         url += "&start=" + logs[localType]['start'];
         url += "&order_by=" + logs[localType]['orderKey'];
         url += "&order_type=" + logs[localType]['orderType'];
+        url += "&interval_type=" + logs[localType]['timeIntervalType'];
 
         get(url, data => {
             logs[localType]['canShowMore'] = data["can_show_more"];
@@ -128,6 +141,15 @@
     function onChangeLogsType(localType) {
         type = localType;
         if (logs[type]['data'].length < 1 && logs[type]['canShowMore']) getLogs(type);
+        document.querySelector("[name='interval_type']").value = logs[type]['timeIntervalType'];
+    }
+
+    function logsReset(){
+        logs[type]["data"] = [];
+        logs[type]["start"] = 0;
+        logs[type]["canShowMore"] = true;
+        document.querySelector("#" + type + " tbody").innerHTML = "";
+        getLogs(type);
     }
 
     let windowHeight = $(window).height();
@@ -160,12 +182,13 @@
                 e.target.classList.add("sorting_desc")
                 logs[type]["orderType"] = "desc";
             }
-            logs[type]["data"] = [];
-            logs[type]["start"] = 0;
-            logs[type]["canShowMore"] = true;
-            document.querySelector("#" + type + " tbody").innerHTML = "";
-            getLogs(type);
+            logsReset();
         })
+    })
+
+    document.querySelector("[name='interval_type']").addEventListener("change", e=>{
+        logs[type]['timeIntervalType'] = e.target.value;
+        logsReset();
     })
 </script>
 

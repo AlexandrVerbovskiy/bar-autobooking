@@ -89,7 +89,6 @@ class CheckerBookedDateJob implements ShouldQueue
 
                 $account->fetching_now = true;
                 $account->save();
-
                 $res = $this->main($account);
 
                 $account->fetching_now = false;
