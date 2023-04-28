@@ -63,13 +63,19 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function unpaidUsersAlgorithm($cookie, $link)
+    public function unpaidUsersAlgorithm($cookie, $link, $account)
     {
+        var_dump("unpayed continue started: ".$account->id);
         $fourthResult = $this->unpaidContinueActionInfo($cookie, $link);
+        var_dump("unpayed continue ended: ".$account->id);
+
         if (!$fourthResult)
             return ["error" => true, "page" => "unpaid_continue_action_info"];
 
+        var_dump("unpayed payment page started: ".$account->id);
         $fifthResult = $this->paymentPageInfo($fourthResult['cookie'], $fourthResult['link']);
+        var_dump("unpayed payment page ended: ".$account->id);
+
         if (!$fifthResult)
             return ["error" => true, "page" => "payment_page_info"];
 
@@ -140,20 +146,25 @@ trait SearchDateTrait
         return ["cookie" => $cookie, "day" => $finded['day'], "time" => $higher_time];
     }
 
-    public function paidUsersAlgorithm($cookie, $link, $city = null)
+    public function paidUsersAlgorithm($cookie, $link, $account, $city = null)
     {
+        var_dump("continue started: ".$account->id);
         $fourthResult = $this->continueActionInfo($cookie, $link);
+        var_dump("continue ended: ".$account->id);
         if (!$fourthResult)
             return ["error" => true, "page" => "continue_action_info"];
 
         $main_link = $fourthResult['link'];
+        var_dump("appointmentPageInfo started: ".$account->id);
         $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link, $city);
+        var_dump("appointmentPageInfo started: ".$account->id);
         if (!$fifthResult)
             return ["error" => true, "page" => "appointment_page_info"];
 
         $cookie = $fifthResult['cookie'];
         $actual_cities = $fifthResult['cities'];
         $actual_city_id = null;
+        var_dump("find best city started: ".$account->id);
         foreach ($actual_cities as $key => $actual_city) {
             $actual_city_id = $actual_city["id"];
             $sixthResult = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city_id);
@@ -163,6 +174,7 @@ trait SearchDateTrait
             $actual_cities[$key]['time'] = $sixthResult['time'];
             $cookie = $sixthResult['cookie'];
         }
+        var_dump("find best city ended 1: ".$account->id);
 
         usort($actual_cities, function ($a, $b) {
             return strtotime($a['day']) - strtotime($b['day']);
@@ -175,6 +187,7 @@ trait SearchDateTrait
             $finded['day'] = $res['day'];
             $finded['time'] = $res['time'];
         }
+        var_dump("find best city ended 2: ".$account->id);
 
         $new_url = explode('/times', $main_link)[0];
 
@@ -185,9 +198,13 @@ trait SearchDateTrait
     {
         $type = "paid";
         if ($res['paid']) {
-            $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link']/*, $account->city*/);
+            var_dump("payed started: ".$account->id);
+            $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link'], $account/*, $account->city*/);
+            var_dump("payed ended: ".$account->id);
         } else {
-            $finded_res = $this->unpaidUsersAlgorithm($res['cookie'], $res['link']);
+            var_dump("unpayed started: ".$account->id);
+            $finded_res = $this->unpaidUsersAlgorithm($res['cookie'], $res['link'], $account);
+            var_dump("unpayed ended: ".$account->id);
             $type = "unpaid";
         }
 
