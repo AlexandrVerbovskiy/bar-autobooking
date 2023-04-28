@@ -96,17 +96,18 @@ class CheckerBookedDateJob implements ShouldQueue
                 //$this->selected_proxy = Arr::random($this->proxy);
                 $this->selected_proxy = $this->proxy[0];
 
-                var_dump("main started");
+                var_dump("main started ", $account->id);
 
                 $res = $this->main($account);
 
-                var_dump("main ended1");
+                var_dump("main ended1 ", $account->id);
 
 
                 $account->fetching_now = false;
+                $account->finish_activity = date("Y-m-d H:i:s");
                 $account->save();
 
-                var_dump("main ended2");
+                var_dump("main ended2 ", $account->id);
 
                 if ($res["error"]) {
                     var_dump($res["message"]);
