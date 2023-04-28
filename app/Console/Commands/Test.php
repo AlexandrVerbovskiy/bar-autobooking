@@ -44,34 +44,7 @@ class Test extends Command
                 $this->base($account_id);
                 break;
             case 2:
-                $account = Account::where("id", $account_id)->first();
-                $this->setActiveAccount($account);
-                $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-                if (is_null($account->time_prev_reset_request_count)) {
-                    $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-                }
-                var_dump("searcher: " . $account->id);
-
-                $res = $this->main($account);
-
-                var_dump('searcher res: ', $res);
-
-                $account->fetching_now = false;
-                $account->save();
-
-                if ($res["error"]) {
-                    $this->saveErrorLog($account->id, $res["message"]);
-                } else {
-                    $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
-                }
-
-                if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
-                if (array_key_exists("new_date", $res)) {
-                    $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
-                }
-
-                $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
-                if (!$changed) $this->changeActiveAccount($account);
+                SearcherJob::dispatch(["account_id" => $account_id])->onQueue("searcher");
                 break;
             case 3:
                 $account = Account::where("id", $account_id)->first();
@@ -85,7 +58,7 @@ class Test extends Command
                 $account->save();
 
                 var_dump($account->fetching_now);
-                
+
                 if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
                     $this->sendMessageBot($res['message']);
                 break;
