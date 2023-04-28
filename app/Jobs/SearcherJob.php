@@ -39,6 +39,7 @@ class SearcherJob implements ShouldQueue
     {
         var_dump("First try: ", date('Y-m-d H:i:s'));
         $this->selectProxy();
+        var_dump($this->selected_proxy);
         $this->base($this->account_id);
     }
 }

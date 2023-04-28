@@ -50,17 +50,24 @@ table .action-btn {
     line-height: 22px;
 }
 
-.proxy button {
-    width: 40px;
-    background-color: transparent;
+.proxy-titles .actions,
+.proxy .actions{
+    width: 100px;
+}
+
+.proxy .delete {
     font-weight: 900;
     font-size: 22px;
     line-height: 22px;
+}
+
+.proxy button div{
     transform: rotate(45deg)
 }
 
-.proxy input:not([hidden]){
-    width: calc((100% - 40px)/3);
+.proxy input:not([hidden]),
+.proxy-titles>div:not(.actions){
+    width: calc((100% - 100px)/3);
 }
 
 .proxy-main:has(.proxy) .proxy-save{

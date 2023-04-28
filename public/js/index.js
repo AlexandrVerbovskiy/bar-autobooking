@@ -57,7 +57,10 @@ function proxyRow(elem = null) {
                 <input type="text" placeholder="login" name="login" value="${login}">
                 <input type="text" placeholder="password" name="password" value="${password}">
                 <input type="text" placeholder="address" name="address" value="${address}">
-                <button type="button" class="btn shadow-none" onclick="this.parentElement.remove()">+</button>
+                <div class="actions">
+                    <button class="btn btn-primary action-btn">H</button>
+                    <button class="btn btn-danger delete action-btn" onclick="this.parentElement.remove()"><div>+</div></button>
+                </div>
             </div>`;
 }
 

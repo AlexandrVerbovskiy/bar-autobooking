@@ -65,6 +65,12 @@
                 </div>
                 <hr>
                 <div class="proxy-main">
+                    <div class="d-flex proxy-titles">
+                        <div>Login</div>
+                        <div>Password</div>
+                        <div>IP address</div>
+                        <div class="actions">Actions</div>
+                    </div>
                     <div class="proxy-body">
 
                     </div>
