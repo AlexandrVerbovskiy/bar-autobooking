@@ -89,7 +89,6 @@ trait SiteOperationsTrait
     {
         var_dump("Started");
         $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
-        var_dump($response);
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
