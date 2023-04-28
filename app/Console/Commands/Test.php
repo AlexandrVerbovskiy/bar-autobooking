@@ -62,6 +62,9 @@ class Test extends Command
                 if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
                     $this->sendMessageBot($res['message']);
                 break;
+            case 4:
+                CheckerBookedDateJob::dispatch(["account_id" => $account_id])->onQueue("worker");
+                break;
             default:
                 var_dump("what do you want");
                 break;
