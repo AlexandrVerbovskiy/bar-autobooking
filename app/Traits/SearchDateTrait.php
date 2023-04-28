@@ -282,7 +282,11 @@ trait SearchDateTrait
 
     public function main($account)
     {
+        var_dump("site actions started");
+
         $res = $this->siteActions($account);
+
+        var_dump("site actions ended");
 
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
             $account->appointment_time = $res['res']['appointment_time'];
@@ -293,12 +297,16 @@ trait SearchDateTrait
 
         $account->save();
 
+        var_dump("appointment and time saved ended");
+
         if (array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
         if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "action_type" => $res['action_type'], "type" => $res['type'], "message" => $res['message']];
         if (!array_key_exists('res', $res)) return ["error" => false];
 
         $finded_date = $res['res']['date'];
         $finded_city = $res['res']['city'];
+
+        var_dump("Finded date: $finded_date. Finded city: $finded_city");
 
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
         if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, "new_date" => $finded_date, "city" => $finded_city];
@@ -307,6 +315,8 @@ trait SearchDateTrait
         $account->finded_date = $finded_date;
         $account->finded_city = $finded_city;
         $account->save();
+
+        var_dump("Finded saved");
 
         if (!is_null($date))
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"];
