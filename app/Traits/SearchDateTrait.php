@@ -209,21 +209,30 @@ trait SearchDateTrait
 
     public function siteActions($account)
     {
+        var_dump("sign in form started");
         $firstResult = $this->signInFormInfo();
+        var_dump("sign in form ended");
         if (!$firstResult)
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
+        var_dump("sign in started");
         $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
+        var_dump("sign in ended");
+
         if (!$secondResult) {
             $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
         }
 
+        var_dump("accountPageInfo started");
         $thirdResult = $this->accountPageInfo($secondResult['cookie']);
+        var_dump("accountPageInfo ended");
         if (!$thirdResult)
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
+        var_dump("main algo started");
         $res = $this->findDateMainAlgorythm($thirdResult, $account);
+        var_dump("main algo ended");
         return $res;
     }
 
