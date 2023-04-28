@@ -374,9 +374,9 @@ trait SearchDateTrait
 
         $i = 0;
         while ($i < $count_visited) {
-            //->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+            //->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND (finded_date is null or finded_date > '$date')")
             $accounts = DB::table('accounts')
-                ->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND (finded_date is null or finded_date > '$date')")
+                ->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
                 ->orderByRaw('ISNULL(priority), priority ASC')
                 ->get();
 
