@@ -36,8 +36,16 @@ trait SearchDateTrait
         ]);
     }
 
-    private function unpredictableError($account, $message){
-        if (isset($account) && $account) {
+    private function unpredictableError($account, $content, $type="Unpredictable"){
+        $message = $type."!";
+        $has_account = isset($account)&& $account;
+
+        if($has_account) $message.=" Account: ".$account->id;
+        if($this->selected_proxy) $message.=" Proxy: ".$this->selected_proxy;
+
+        $message.=" Error: ".$content;
+
+        if ($has_account) {
             $this->sendMessageDevBot("Searcher: "."Account: "." Proxy: $this->selected_proxy".$account->id." ". $message);
             $this->saveErrorLog($account->id, $message);
             $account->fetching_now = false;
