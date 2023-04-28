@@ -43,8 +43,8 @@ trait SiteOperationsTrait
 
         $response = $client->request('get', $url, [
             'headers' => $headers,
-            'cookies' => $cookieJar/*,
-            "proxy" => "http://$this->proxyAuth@$this->proxy"*/
+            'cookies' => $cookieJar,
+            "proxy" => "http://$this->proxyAuth@$this->proxy"
         ]);
 
         if ($response) {
@@ -88,7 +88,7 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
-            /*"proxy" => "http://$this->proxyAuth@$this->proxy",*/
+            "proxy" => "http://$this->proxyAuth@$this->proxy",
             'cookies' => $cookie,
         ]);
 
