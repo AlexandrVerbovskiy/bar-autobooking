@@ -46,14 +46,14 @@ class CheckerBookedDateJob implements ShouldQueue
     {
         $account = Account::where("id", $account_id)->first();
         if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
-            var_export("next_start_time higher than now");
+            var_dump("next_start_time higher than now");
             return false;
         }
 
         $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
 
         if ($account->count_requests >= $maxCountRequests) {
-            var_export("limit requests used");
+            var_dump("limit requests used");
             return false;
         }
 
