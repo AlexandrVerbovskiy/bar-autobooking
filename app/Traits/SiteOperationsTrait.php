@@ -11,8 +11,24 @@ trait SiteOperationsTrait
 {
     private $site_link = "https://ais.usvisa-info.com";
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
-    private $proxy = "86.38.177.114:50100";
-    private $proxyAuth = "Selkostyukvitaly98:Z0d4CsI";
+    private $proxy = [
+        ["ip" => "185.241.150.218:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
+        ["ip" => "86.38.177.150:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
+        ["ip" => "86.38.177.198:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
+        ["ip" => "86.38.177.6:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
+        ["ip" => "86.38.177.210:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
+    ];
+    private $selected_proxy = null;
+
+    private function addProxy($data)
+    {
+        if (!is_null($this->selected_proxy)) {
+            $auth = $this->selected_proxy['auth'];
+            $ip = $this->selected_proxy['ip'];
+            $data["proxy"] = "http://$auth@$ip";
+        }
+        return $data;
+    }
 
     private function getCity($city)
     {
@@ -40,12 +56,9 @@ trait SiteOperationsTrait
         if (isset($token)) $headers["X-CSRF-Token"] = $token;
 
         $client = new Client();
-
-        $response = $client->request('get', $url, [
-            'headers' => $headers,
-            'cookies' => $cookieJar,
-            "proxy" => "http://$this->proxyAuth@$this->proxy"
-        ]);
+        $send_data = ['headers' => $headers, 'cookies' => $cookieJar];
+        $send_data = $this->addProxy($send_data);
+        $response = $client->request('get', $url, $send_data);
 
         if ($response) {
             $body = (string)$response->getBody()->getContents();
@@ -70,15 +83,15 @@ trait SiteOperationsTrait
     public function signIn($cookie, $token, $email, $password)
     {
         $client = new Client();
-        $response = $client->post('https://ais.usvisa-info.com/en-il/niv/users/sign_in', [
-            'headers' => [
-                'Accept' => '*/*;q=0.5, text/javascript, application/javascript, application/ecmascript, application/x-ecmascript',
-                'Accept-Language' => 'uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7,zh-TW;q=0.6,zh;q=0.5,ru;q=0.4',
-                'Content-Type' => 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-CSRF-Token' => $token,
-                'User-Agent' => $this->userAgent,
 
-            ],
+        $send_data = ['headers' => [
+            'Accept' => '*/*;q=0.5, text/javascript, application/javascript, application/ecmascript, application/x-ecmascript',
+            'Accept-Language' => 'uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7,zh-TW;q=0.6,zh;q=0.5,ru;q=0.4',
+            'Content-Type' => 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-CSRF-Token' => $token,
+            'User-Agent' => $this->userAgent,
+
+        ],
             'form_params' => [
                 'utf8' => '✓',
                 'user' => [
@@ -88,9 +101,10 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
-            "proxy" => "http://$this->proxyAuth@$this->proxy",
-            'cookies' => $cookie,
-        ]);
+            'cookies' => $cookie];
+
+        $send_data = $this->addProxy($send_data);
+        $response = $client->post('https://ais.usvisa-info.com/en-il/niv/users/sign_in', $send_data);
 
 
         $body = $response->getBody()->getContents();
@@ -190,18 +204,18 @@ trait SiteOperationsTrait
         /*if ($crawler->filter('#consulate_date_time_not_available')->first()->count() > 0) {
             $cities = [];
         } else {*/
-            //$city = $this->getCity($city);
-            $cities = $city_select->filter('option')->each(function ($option) {
-                if ($option->attr('value')) return [
-                    'id' => $option->attr('value'),
-                    'name' => $option->text()
-                ];
-                return null;
-            });
-            foreach ($cities as $key => $elem) {
-                if (is_null($elem)) unset($cities[$key]);
-            }
-       //}
+        //$city = $this->getCity($city);
+        $cities = $city_select->filter('option')->each(function ($option) {
+            if ($option->attr('value')) return [
+                'id' => $option->attr('value'),
+                'name' => $option->text()
+            ];
+            return null;
+        });
+        foreach ($cities as $key => $elem) {
+            if (is_null($elem)) unset($cities[$key]);
+        }
+        //}
 
         //$city_id =$city_select->filterXPath("//option[contains(text(), '$city')]")->attr("value");
 
@@ -281,7 +295,7 @@ trait SiteOperationsTrait
     public function saveNewDate($cookie, $link, $date, $time, $city_id, $token)
     {
         $client = new Client();
-        $response = $client->post($link, [
+        $send_data = [
             'headers' => [
                 'Accept' => '*/*;q=0.5, text/javascript, application/javascript, application/ecmascript, application/x-ecmascript',
                 'Accept-Language' => 'uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7,zh-TW;q=0.6,zh;q=0.5,ru;q=0.4',
@@ -303,7 +317,9 @@ trait SiteOperationsTrait
                 ]
             ],
             'cookies' => $cookie,
-            'proxy' => "http://$this->proxyAuth@$this->proxy",
-        ]);
+        ];
+
+        $send_data = $this->addProxy($send_data);
+        $response = $client->post($link, $send_data);
     }
 }
