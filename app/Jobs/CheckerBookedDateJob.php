@@ -12,7 +12,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Arr;
 
 class CheckerBookedDateJob implements ShouldQueue
 {
@@ -93,8 +92,7 @@ class CheckerBookedDateJob implements ShouldQueue
                 $account->finish_activity = null;
                 $account->save();
 
-                //$this->selected_proxy = Arr::random($this->proxy);
-                $this->selected_proxy = $this->proxy[1];
+                $this->selectProxy();
 
                 var_dump("main started ", $account->id);
 
