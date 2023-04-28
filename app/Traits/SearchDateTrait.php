@@ -38,7 +38,7 @@ trait SearchDateTrait
 
     private function unpredictableError($account, $message){
         if (isset($account) && $account) {
-            $this->sendMessageDevBot("Searcher: "."Account: ".$account->id." ". $message);
+            $this->sendMessageDevBot("Searcher: "."Account: "." Proxy: $this->selected_proxy".$account->id." ". $message);
             $this->saveErrorLog($account->id, $message);
             $account->fetching_now = false;
             $account->save();
@@ -415,7 +415,7 @@ trait SearchDateTrait
                 $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
             }
 
-            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]);
+            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]." Proxy: $this->selected_proxy");
             if (array_key_exists("new_date", $res)) {
                 $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
             }
