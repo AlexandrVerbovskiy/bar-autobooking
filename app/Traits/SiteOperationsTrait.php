@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use GuzzleHttp\Client;
+use Illuminate\Support\Arr;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\HandlerStack;
@@ -11,8 +12,10 @@ trait SiteOperationsTrait
 {
     private $site_link = "https://ais.usvisa-info.com";
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
+
+    //["ip" => "185.241.150.218:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
+
     private $proxy = [
-        ["ip" => "185.241.150.218:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
         ["ip" => "86.38.177.150:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
         ["ip" => "86.38.177.198:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
         ["ip" => "86.38.177.6:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
@@ -29,6 +32,11 @@ trait SiteOperationsTrait
         }
         return $data;
     }
+
+    private function selectProxy(){
+        $this->selected_proxy = Arr::random($this->proxy);
+    }
+
 
     private function getCity($city)
     {

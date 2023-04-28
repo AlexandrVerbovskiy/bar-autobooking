@@ -11,7 +11,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Arr;
 
 class SearcherJob implements ShouldQueue
 {
@@ -39,8 +38,7 @@ class SearcherJob implements ShouldQueue
     public function handle()
     {
         var_dump("First try: ", date('Y-m-d H:i:s'));
-        //$this->selected_proxy = Arr::random($this->proxy);
-        $this->selected_proxy = $this->proxy[1];
+        $this->selectProxy();
         $this->base($this->account_id);
     }
 }
