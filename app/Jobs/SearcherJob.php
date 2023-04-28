@@ -39,7 +39,8 @@ class SearcherJob implements ShouldQueue
     public function handle()
     {
         var_dump("First try: ", date('Y-m-d H:i:s'));
-        $this->selected_proxy = Arr::random($this->proxy);
+        //$this->selected_proxy = Arr::random($this->proxy);
+        $this->selected_proxy = $this->proxy[0];
         $this->base($this->account_id);
     }
 }

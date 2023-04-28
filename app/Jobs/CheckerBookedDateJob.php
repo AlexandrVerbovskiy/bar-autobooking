@@ -91,7 +91,9 @@ class CheckerBookedDateJob implements ShouldQueue
                 $account->fetching_now = true;
                 $account->save();
 
-                $this->selected_proxy = Arr::random($this->proxy);
+                //$this->selected_proxy = Arr::random($this->proxy);
+                $this->selected_proxy = $this->proxy[0];
+
                 $res = $this->main($account);
 
                 $account->fetching_now = false;
