@@ -56,7 +56,7 @@ trait SiteOperationsTrait
         if (isset($token)) $headers["X-CSRF-Token"] = $token;
 
         $client = new Client();
-        $send_data = ['headers' => $headers, 'cookies' => $cookieJar];
+        $send_data = ['headers' => $headers, 'cookies' => $cookieJar, 'timeout' => 5];
         $send_data = $this->addProxy($send_data);
         $response = $client->request('get', $url, $send_data);
 
@@ -101,6 +101,7 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
+            'timeout' => 5,
             'cookies' => $cookie];
 
         $send_data = $this->addProxy($send_data);
