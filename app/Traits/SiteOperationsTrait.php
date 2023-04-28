@@ -151,6 +151,8 @@ trait SiteOperationsTrait
             return false;
         }
 
+        var_dump("Application response: ", $response);
+
         if (!$response['cookie']) return false;
         return ["cookie" => $response['cookie'], "appointment_time" => $filtered_date, "link" => $link, "paid" => $paid];
     }

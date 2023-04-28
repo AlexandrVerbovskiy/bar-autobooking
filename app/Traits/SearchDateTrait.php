@@ -209,30 +209,30 @@ trait SearchDateTrait
 
     public function siteActions($account)
     {
-        var_dump("sign in form started");
+        var_dump("sign in form started: ", $account->id);
         $firstResult = $this->signInFormInfo();
-        var_dump("sign in form ended");
+        var_dump("sign in form ended: ", $account->id);
         if (!$firstResult)
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-        var_dump("sign in started");
+        var_dump("sign in started: ", $account->id);
         $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-        var_dump("sign in ended");
+        var_dump("sign in ended: ", $account->id);
 
         if (!$secondResult) {
             $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
         }
 
-        var_dump("accountPageInfo started");
+        var_dump("accountPageInfo started: ", $account->id);
         $thirdResult = $this->accountPageInfo($secondResult['cookie']);
-        var_dump("accountPageInfo ended");
+        var_dump("accountPageInfo ended: ", $account->id);
         if (!$thirdResult)
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-        var_dump("main algo started");
+        var_dump("main algo started: ", $account->id);
         $res = $this->findDateMainAlgorythm($thirdResult, $account);
-        var_dump("main algo ended");
+        var_dump("main algo ended: ", $account->id);
         return $res;
     }
 
@@ -291,11 +291,11 @@ trait SearchDateTrait
 
     public function main($account)
     {
-        var_dump("site actions started");
+        var_dump("site actions started: ".$account->id);
 
         $res = $this->siteActions($account);
 
-        var_dump("site actions ended");
+        var_dump("site actions ended: ".$account->id);
 
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
             $account->appointment_time = $res['res']['appointment_time'];
@@ -306,7 +306,7 @@ trait SearchDateTrait
 
         $account->save();
 
-        var_dump("appointment and time saved ended");
+        var_dump("appointment and time saved ended: ".$account->id);
 
         if (array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
         if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "action_type" => $res['action_type'], "type" => $res['type'], "message" => $res['message']];
@@ -315,7 +315,7 @@ trait SearchDateTrait
         $finded_date = $res['res']['date'];
         $finded_city = $res['res']['city'];
 
-        var_dump("Finded date: $finded_date. Finded city: $finded_city");
+        var_dump("Finded date: $finded_date. Finded city: $finded_city: ".$account->id);
 
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
         if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, "new_date" => $finded_date, "city" => $finded_city];
@@ -325,7 +325,7 @@ trait SearchDateTrait
         $account->finded_city = $finded_city;
         $account->save();
 
-        var_dump("Finded saved");
+        var_dump("Finded saved: ".$account->id);
 
         if (!is_null($date))
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"];
@@ -399,8 +399,6 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
-        var_dump("Second try: ", date('Y-m-d H:i:s'));
-
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
@@ -412,7 +410,6 @@ trait SearchDateTrait
         $this->setActiveAccount($account);
 
         try {
-            var_dump("Third try: ", date('Y-m-d H:i:s'));
             var_dump("Active id: $account->id");
 
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
