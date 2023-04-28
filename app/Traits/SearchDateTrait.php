@@ -357,7 +357,6 @@ trait SearchDateTrait
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
         $account->next_start_time = date('Y-m-d H:i:s', $next_time);
         $account->finish_activity = date('Y-m-d H:i:s');
-        $account->fetching_now = false;
         $account->save();
     }
 
@@ -385,12 +384,12 @@ trait SearchDateTrait
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
-
             if (!$account) return false;
-            $this->setActiveAccount($account);
         } else {
             $account = Account::where("id", $account_id)->first();
         }
+
+        $this->setActiveAccount($account);
 
         try {
             var_dump("Third try: ", date('Y-m-d H:i:s'));
@@ -403,7 +402,11 @@ trait SearchDateTrait
             var_dump("searcher: " . $account->id);
 
             $res = $this->main($account);
+
             var_dump('searcher res: ', $res);
+
+            $account->fetching_now = false;
+            $account->save();
 
             if ($res["error"]) {
                 $this->saveErrorLog($account->id, $res["message"]);
@@ -416,7 +419,6 @@ trait SearchDateTrait
                 $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
             }
 
-            $account->fetching_now = false;
             $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
             if (!$changed) $this->changeActiveAccount($account);
             return true;
