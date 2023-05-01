@@ -52,12 +52,6 @@ trait SiteOperationsTrait
         return "Tel Aviv";
     }
 
-    private function dateFromDateObj($date)
-    {
-        $res = str_replace('-', '/', $date);
-        $res = strtotime($res);
-        return $res;
-    }
 
     private function curlGet($url, $cookie = null, $token = null)
     {
