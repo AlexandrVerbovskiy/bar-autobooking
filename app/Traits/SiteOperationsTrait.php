@@ -39,12 +39,12 @@ trait SiteOperationsTrait
         return $data;
     }
 
-    private function selectProxy()
+    private function setProxy($proxy)
     {
         $random_proxy = Proxy::inRandomOrder()->first();
         if (!$random_proxy) return;
-        $auth = $random_proxy->login . ":" . $random_proxy->password;
-        $ip = $random_proxy->address;
+        $auth = $proxy->login . ":" . $proxy->password;
+        $ip = $proxy->address;
         $this->selected_proxy = ["auth" => $auth, "ip" => $ip];
     }
 
@@ -53,13 +53,6 @@ trait SiteOperationsTrait
     {
         if (strtolower($city) == "jerusalem") return "Jerusalem";
         return "Tel Aviv";
-    }
-
-    private function dateFromDateObj($date)
-    {
-        $res = str_replace('-', '/', $date);
-        $res = strtotime($res);
-        return $res;
     }
 
     private function curlGet($url, $cookie = null, $token = null)
