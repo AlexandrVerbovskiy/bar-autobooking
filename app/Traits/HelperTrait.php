@@ -85,14 +85,17 @@ trait HelperTrait
             $send_data['timeout'] = 10;
             return $client->request($type, $url, $send_data);
         } catch (RequestException $e) {
-            if ($e->hasResponse()) {
-                $response = $e->getResponse();
-                $status = $response->getStatusCode();
-                $message = "HTTP status code: $status. Message: " . $response->getBody();
+            $message = $e->getMessage();
+
+            if (str_contains($message, "cURL error 5")) {
+                $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+                $proxy->hidden = true;
+                $proxy->error = $message;
+                $proxy->save();
+                throw new \Exception("Something is wrong with the proxy (".$this->selected_proxy["ip"]."), please check if it is paid and if its data is recorded correctly");
             } else {
-                $message = "HTTP request failed without a response.";
+                throw new \Exception($message);
             }
-            throw new \Exception($message);
         }
     }
 
@@ -117,18 +120,17 @@ trait HelperTrait
 
     private function unpredictableError($account, $e, $type = "Unpredictable")
     {
-        var_dump($e);
         $message = $type . "!";
         $has_account = isset($account) && $account;
 
-        $message .= " Error: ".$e->getMessage();
+        $message .= " Error: " . $e->getMessage().".";
 
-        if ($this->selected_proxy){
+        if ($this->selected_proxy) {
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();
             $message .= " Proxy: " . $proxy->id;
-        }else{
+        } else {
             $this->setDectiveServerIp();
         }
 
