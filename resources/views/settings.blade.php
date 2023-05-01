@@ -143,7 +143,7 @@
         }, () => document.querySelector("#accept_saving_proxy .btn-secondary").click())
     }
 
-    const localProxyRow = proxyRow.bind(undefined, "proxyFieldSpanDoubleClick", "proxyFieldInputBlur", "proxyFieldInputChange")
+    const localProxyRow = proxyRow.bind(undefined, "proxyFieldSpanDoubleClick", "proxyFieldInputChange", "proxyFieldInputBlur")
 
     const proxyToGenerate = @json($proxy);
     proxyToGenerate.forEach(elem => {
