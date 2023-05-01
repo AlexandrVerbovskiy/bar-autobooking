@@ -22,7 +22,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
     private $account_id = null;
     private $getted_proxy = null;
-    
+
     /**
      * Create a new job instance.
      *
@@ -64,13 +64,14 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         if ($account->fetching_now) {
-            ControllerJob::dispatch(['type'=>'checker', 'data'=>["account_id" => $account_id]])->onQueue("controller")->delay(now()->addSecond());
+            ControllerJob::dispatch(['type' => 'checker', 'data' => ["account_id" => $account_id]])->onQueue("controller")->delay(now()->addSecond());
             return false;
         }
         return $account;
     }
 
-    private function mainCheckerBookedDate($account){
+    private function mainCheckerBookedDate($account)
+    {
         $account->fetching_now = true;
         $account->start_activity = date("Y-m-d H:i:s");
         $account->finish_activity = null;
@@ -81,9 +82,9 @@ class CheckerBookedDateJob implements ShouldQueue
         var_dump("main started ", $account->id);
 
         $res = $this->main($account);
-        if($this->getted_proxy) {
+        if ($this->getted_proxy) {
             $this->setDectiveProxyById($this->getted_proxy->id);
-        }else{
+        } else {
             $this->setDectiveServerIp();
         }
 
@@ -137,6 +138,7 @@ class CheckerBookedDateJob implements ShouldQueue
                 if (isset($account) && $account) {
                     $this->mainCheckerBookedDate($account);
                 }
+                $this->mainProxyDeactivate();
             } catch (\Exception $e) {
                 $this->unpredictableError($account, $e, "Checker");
             }

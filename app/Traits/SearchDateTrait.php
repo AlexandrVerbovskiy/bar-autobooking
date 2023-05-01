@@ -376,7 +376,7 @@ trait SearchDateTrait
             }
             return true;
         } catch (\Exception $e) {
-            $this->unpredictableError($account, $e);
+            $this->unpredictableError($account, $e, "Searcher");
             return true;
         }
     }
