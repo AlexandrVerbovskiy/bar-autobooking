@@ -17,7 +17,7 @@
             <div class="mx-auto">
                 <div class="card">
                     <div class="card-body" style=" overflow-x: auto;">
-                        <table class="table mb-0 table-striped">
+                        <table class="accounts-table table mb-0 table-striped">
                             <thead>
                             <tr>
                                 <th scope="col">#</th>

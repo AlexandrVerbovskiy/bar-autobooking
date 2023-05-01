@@ -15,13 +15,22 @@ table {
     text-align: center;
 }
 
-table td:last-of-type {
+.accounts-table td:last-of-type {
     text-align: start;
     width: 200px;
 }
 
 table .action-btn {
     width: 40px;
+}
+
+.proxy-table td:last-of-type{
+    width: 100px;
+}
+
+table .actions{
+    display: flex;
+    justify-content: space-between;
 }
 
 .priority {
@@ -48,28 +57,4 @@ table .action-btn {
     font-weight: 900;
     font-size: 22px;
     line-height: 22px;
-}
-
-.proxy-titles .actions,
-.proxy .actions{
-    width: 100px;
-}
-
-.proxy .delete {
-    font-weight: 900;
-    font-size: 22px;
-    line-height: 22px;
-}
-
-.proxy button div{
-    transform: rotate(45deg)
-}
-
-.proxy input:not([hidden]),
-.proxy-titles>div:not(.actions){
-    width: calc((100% - 100px)/3);
-}
-
-.proxy-main:has(.proxy) .proxy-save{
-    margin-top: 1rem;
 }
