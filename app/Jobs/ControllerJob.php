@@ -40,35 +40,31 @@ class ControllerJob implements ShouldQueue
      */
     public function handle()
     {
-        try {
-            $proxy = Proxy::where("active", false)->where("hidden", false)->first();
-            $need_restart = false;
+        $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+        $need_restart = false;
 
-            if (!$proxy) {
-                $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
-                if ($is_server_ip_in_use->value == "false") $need_restart = true;
-            }
+        if (!$proxy) {
+            $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
+            if ($is_server_ip_in_use->value == "false") $need_restart = true;
+        }
 
-            if ($need_restart) {
-                ControllerJob::dispatch(["data" => $this->data, "type" => $this->type])
-                    ->onQueue("controller")
-                    ->delay(now()->addSecond());
+        if ($need_restart) {
+            ControllerJob::dispatch(["data" => $this->data, "type" => $this->type])
+                ->onQueue("controller")
+                ->delay(now()->addSecond());
+        } else {
+            if ($proxy) {
+                $this->data['proxy'] = $proxy;
+                $this->setActiveProxy($proxy);
             } else {
-                if ($proxy) {
-                    $this->data['proxy'] = $proxy;
-                    $this->setActiveProxy($proxy);
-                } else {
-                    $this->setActiveServerIp();
-                }
-
-                if ($this->type == "searcher") {
-                    SearcherJob::dispatch($this->data)->onQueue("searcher");
-                } else if ($this->type == "checker") {
-                    CheckerBookedDateJob::dispatch($this->data)->onQueue("checker");
-                }
+                $this->setActiveServerIp();
             }
-        }catch (\Exception $e){
-            var_dump($e);
+
+            if ($this->type == "searcher") {
+                SearcherJob::dispatch($this->data)->onQueue("searcher");
+            } else if ($this->type == "checker") {
+                CheckerBookedDateJob::dispatch($this->data)->onQueue("checker");
+            }
         }
     }
 }

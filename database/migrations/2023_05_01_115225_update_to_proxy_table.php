@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::table('proxy', function (Blueprint $table) {
             $table->boolean('active')->default(false);
             $table->boolean('hidden')->default(false);
-            $table->string('error')->nullable()->default(null);
+            $table->text('error')->nullable()->default(null);
         });
     }
 
@@ -30,7 +30,7 @@ return new class extends Migration
         Schema::table('proxy', function (Blueprint $table) {
             $table->dropColumn('active');
             $table->dropColumn('hidden');
-            $table->dropColumn('status');
+            $table->dropColumn('error');
         });
     }
 };
