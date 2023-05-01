@@ -45,7 +45,7 @@ class ControllerJob implements ShouldQueue
 
         if (!$proxy) {
             $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
-            if ($is_server_ip_in_use->value == "false") $need_restart = true;
+            if ($is_server_ip_in_use->value == "true") $need_restart = true;
         }
 
         if ($need_restart) {

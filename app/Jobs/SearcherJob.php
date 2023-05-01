@@ -41,5 +41,6 @@ class SearcherJob implements ShouldQueue
     {
         $this->setProxy($this->getted_proxy);
         $this->base($this->account_id);
+        $this->mainProxyDeactivate();
     }
 }

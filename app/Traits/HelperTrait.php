@@ -118,6 +118,15 @@ trait HelperTrait
         ]);
     }
 
+    private function mainProxyDeactivate(){
+        if ($this->selected_proxy) {
+            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+            $proxy->active = false;
+            $proxy->save();
+        } else {
+            $this->setDectiveServerIp();
+        }
+    }
     private function unpredictableError($account, $e, $type = "Unpredictable")
     {
         $message = $type . "!";
@@ -125,14 +134,8 @@ trait HelperTrait
 
         $message .= " Error: " . $e->getMessage().".";
 
-        if ($this->selected_proxy) {
-            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
-            $proxy->active = false;
-            $proxy->save();
-            $message .= " Proxy: " . $proxy->id;
-        } else {
-            $this->setDectiveServerIp();
-        }
+        $this->mainProxyDeactivate();
+        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
 
         if ($has_account) {
             $message .= " Account: " . $account->id;
