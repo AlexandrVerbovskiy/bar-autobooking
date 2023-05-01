@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Traits;
 
 use App\Models\Account;
@@ -6,10 +7,13 @@ use App\Models\GlobalValue;
 use App\Models\Log;
 use App\Models\Proxy;
 use App\Models\StaticModel;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\RequestException;
 
 trait HelperTrait
 {
-    private function setProxyStatus($proxy, $status){
+    private function setProxyStatus($proxy, $status)
+    {
         $proxy->active = $status;
         $proxy->save();
     }
@@ -73,6 +77,24 @@ trait HelperTrait
         return $res;
     }
 
+    private function guzzleWrapper($type, $url, $send_data)
+    {
+        try {
+            $client = new Client();
+            $send_data = $this->addProxy($send_data);
+            return $client->request($type, $url, $send_data);
+        } catch (RequestException $e) {
+            if ($e->hasResponse()) {
+                $response = $e->getResponse();
+                $status = $response->getStatusCode();
+                $message = "HTTP status code: $status. Message: " . $response->getBody();
+            } else {
+                $message = "HTTP request failed without a response.";
+            }
+            throw new \Exception($message);
+        }
+    }
+
     private function saveSuccessLog($account_id, $new_date, $city)
     {
         Log::create([
@@ -94,11 +116,11 @@ trait HelperTrait
 
     private function unpredictableError($account, $e, $type = "Unpredictable")
     {
+        var_dump($e);
         $message = $type . "!";
         $has_account = isset($account) && $account;
 
         $message .= " Error: ".$e->getMessage();
-
 
         if ($this->selected_proxy){
             $proxy = Proxy::where("id", $this->selected_proxy->id)->first();
@@ -111,7 +133,7 @@ trait HelperTrait
 
         if ($has_account) {
             $message .= " Account: " . $account->id;
-            $this->sendMessageDevBot("Searcher:".$message);
+            $this->sendMessageDevBot($message);
             $this->saveErrorLog($account->id, $message);
             $account->fetching_now = false;
             $account->save();
