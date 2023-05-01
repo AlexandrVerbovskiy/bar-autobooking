@@ -4,10 +4,8 @@ namespace App\Traits;
 
 use App\Models\Proxy;
 use GuzzleHttp\Client;
-use Illuminate\Support\Arr;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\CookieJar;
-use GuzzleHttp\HandlerStack;
 
 trait SiteOperationsTrait
 {
@@ -41,8 +39,7 @@ trait SiteOperationsTrait
 
     private function setProxy($proxy)
     {
-        $random_proxy = Proxy::inRandomOrder()->first();
-        if (!$random_proxy) return;
+        if (!$proxy) return;
         $auth = $proxy->login . ":" . $proxy->password;
         $ip = $proxy->address;
         $this->selected_proxy = ["auth" => $auth, "ip" => $ip];
@@ -67,10 +64,8 @@ trait SiteOperationsTrait
         }
         if (isset($token)) $headers["X-CSRF-Token"] = $token;
 
-        $client = new Client();
         $send_data = ['headers' => $headers, 'cookies' => $cookieJar, 'timeout' => $this->send_timeout];
-        $send_data = $this->addProxy($send_data);
-        $response = $client->request('get', $url, $send_data);
+        $response = $this->guzzleWrapper("get", $url, $send_data);
 
         if ($response) {
             $body = (string)$response->getBody()->getContents();
@@ -82,7 +77,7 @@ trait SiteOperationsTrait
 
     public function signInFormInfo()
     {
-        $response = $this->curlGet($this->site_link.'/en-il/niv/users/sign_in');
+        $response = $this->curlGet($this->site_link . '/en-il/niv/users/sign_in');
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
@@ -116,9 +111,7 @@ trait SiteOperationsTrait
             'timeout' => $this->send_timeout,
             'cookies' => $cookie];
 
-        $send_data = $this->addProxy($send_data);
-        $response = $client->post($this->site_link.'/en-il/niv/users/sign_in', $send_data);
-
+        $response = $this->guzzleWrapper("post", $this->site_link . '/en-il/niv/users/sign_in', $send_data);
 
         $body = $response->getBody()->getContents();
 
@@ -131,7 +124,7 @@ trait SiteOperationsTrait
 
     public function accountPageInfo($cookie)
     {
-        $response = $this->curlGet($this->site_link.'/en-il/niv/account', $cookie);
+        $response = $this->curlGet($this->site_link . '/en-il/niv/account', $cookie);
         $crawler = new Crawler($response['body']);
         $filtered_date = null;
 
@@ -333,7 +326,7 @@ trait SiteOperationsTrait
             'timeout' => $this->send_timeout
         ];
 
-        $send_data = $this->addProxy($send_data);
-        $response = $client->post($link, $send_data);
+        $this->guzzleWrapper($link, $send_data);
+
     }
 }

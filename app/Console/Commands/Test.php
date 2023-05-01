@@ -6,6 +6,7 @@ use App\Jobs\CheckerBookedDateJob;
 use App\Jobs\SearcherJob;
 use App\Jobs\ControllerJob;
 use App\Models\Account;
+use App\Models\Proxy;
 use App\Models\StaticModel;
 use App\Traits\SearchDateTrait;
 use GuzzleHttp\Client;
@@ -41,12 +42,16 @@ class Test extends Command
         $account_id = $this->argument('id');
         switch ($this->argument('number')) {
             case 1:
+                $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+                $this->setProxy($proxy);
                 $this->base($account_id);
                 break;
             case 2:
-                SearcherJob::dispatch(["account_id" => $account_id])->onQueue("searcher");
+                ControllerJob::dispatch(["type"=>"searcher", "data"=>["account_id" => $account_id]])->onQueue("controller");
                 break;
             case 3:
+                $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+                $this->setProxy($proxy);
                 $account = Account::where("id", $account_id)->first();
 
                 $account->fetching_now = true;
@@ -63,7 +68,7 @@ class Test extends Command
                     $this->sendMessageBot($res['message']);
                 break;
             case 4:
-                CheckerBookedDateJob::dispatch(["account_id" => $account_id])->onQueue("worker");
+                ControllerJob::dispatch(["type"=>"checker", "data"=>["account_id" => $account_id]])->onQueue("controller");
                 break;
             default:
                 var_dump("what do you want");

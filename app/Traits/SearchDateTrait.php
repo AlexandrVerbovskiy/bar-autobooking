@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 trait SearchDateTrait
 {
     use TelegramTrait;
-    use SiteOperationsTrait;
     use HelperTrait;
+    use SiteOperationsTrait;
 
     private $suspicion_ban = false;
 
