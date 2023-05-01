@@ -46,7 +46,7 @@ trait SearchDateTrait
         $message .= " Error: " . $content;
 
         if ($has_account) {
-            $this->sendMessageDevBot("Searcher: " . "Account: " . " Proxy: $this->selected_proxy" . $account->id . " " . $message);
+            $this->sendMessageDevBot("Searcher: ".$message);
             $this->saveErrorLog($account->id, $message);
             $account->fetching_now = false;
             $account->save();
