@@ -39,7 +39,7 @@ function formatDate(date) {
 //base methods
 
 //elements templates
-function proxyRow(elem = null) {
+function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur ,elem = null) {
     let id = "";
     let login = "";
     let password = "";
@@ -52,16 +52,29 @@ function proxyRow(elem = null) {
     }
 
     const idIInput = id ? `<input type="hidden" name="id" value="${id}">` : ``;
-    return `<div class="proxy col-12 d-flex flex-wrap justify-content-end d-flex">
-                ${idIInput}
-                <input type="text" placeholder="login" name="login" value="${login}">
-                <input type="text" placeholder="password" name="password" value="${password}">
-                <input type="text" placeholder="address" name="address" value="${address}">
-                <div class="actions">
-                    <button class="btn btn-primary action-btn">H</button>
-                    <button class="btn btn-danger delete action-btn" onclick="this.parentElement.remove()"><div>+</div></button>
-                </div>
-            </div>`;
+    return `<tr>
+                <td><div class="proxy-field vertical-center">${idIInput}
+                    <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
+                        style="display: none" placeholder="login" name="login" value="${login}">
+                    <span onclick="${onFieldClick}(this)">${login}</span>
+                </div></td>
+                <td><div class="proxy-field vertical-center">
+                    <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
+                        style="display: none" placeholder="password" name="password" value="${password}">
+                    <span onclick="${onFieldClick}(this)">${password}</span>
+                </div></td>
+                <td><div class="proxy-field vertical-center">
+                    <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
+                        style="display: none" placeholder="address" name="address" value="${address}">
+                    <span onclick="${onFieldClick}(this)">${address}</span>
+                </div></td>
+                <td>
+                    <div class="actions">
+                        <button class="btn btn-primary action-btn">H</button>
+                        <button class="btn btn-danger action-btn" onclick="this.parentElement.remove()"><div>-</div></button>
+                    </div>
+                </td>
+            </tr>`;
 }
 
 function deleteModal(id, email) {
@@ -163,12 +176,15 @@ function trElement(changeAvoidAccount, data) {
 `;
 
     const actionTd = document.createElement("TD");
+    const actionDiv = document.createElement("DIV");
+    actionDiv.classList.add("actions");
 
-    actionTd.appendChild(logBtn(data['id']));
-    actionTd.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
-    actionTd.appendChild(editBtn(data['id']));
-    actionTd.appendChild(deleteBtn(data['id']));
-    actionTd.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
+    actionDiv.appendChild(logBtn(data['id']));
+    actionDiv.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
+    actionDiv.appendChild(editBtn(data['id']));
+    actionDiv.appendChild(deleteBtn(data['id']));
+    actionDiv.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
+    actionTd.appendChild(actionDiv);
     tr.appendChild(actionTd);
     return tr;
 }

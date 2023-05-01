@@ -2611,3 +2611,13 @@ input.search-control-2::placeholder {
 .nav-link.active {
     color: #008cff;
 }
+
+.proxy-main tr input{
+    width: 100%;
+}
+
+.proxy-main .vertical-center{
+    display: flex;
+    align-items: center;
+    height: 40px;
+}

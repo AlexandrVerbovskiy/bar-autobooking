@@ -64,16 +64,19 @@
                     </div>
                 </div>
                 <hr>
-                <div class="proxy-main">
-                    <div class="d-flex proxy-titles">
-                        <div>Login</div>
-                        <div>Password</div>
-                        <div>IP address</div>
-                        <div class="actions">Actions</div>
-                    </div>
-                    <div class="proxy-body">
-
-                    </div>
+                <div class="proxy-main row g-3">
+                    <table class="proxy-table table mb-0 table-striped g-3">
+                        <thead>
+                        <tr>
+                            <th scope="col">Login</th>
+                            <th scope="col">Password</th>
+                            <th scope="col">IP address</th>
+                            <th scope="col" class="actions">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody class="proxy-body">
+                        </tbody>
+                    </table>
                     <div class="col-12 d-flex flex-wrap justify-content-end">
                         <button type="button" class="btn btn-primary px-5 proxy-save">Save</button>
                     </div>
@@ -119,16 +122,32 @@
 </div>
 
 <script>
+    function proxyFieldSpanDoubleClick(elem){
+        elem.parentElement.querySelector("input[type=text]").style.display="inline";
+        elem.style.display="none";
+    }
+
+    function proxyFieldInputBlur(elem){
+        elem.style.display="none";
+        elem.parentElement.querySelector("span").style.display="inline";
+    }
+
+    function proxyFieldInputChange(elem){
+        elem.parentElement.querySelector("span").innerHTML = elem.value;
+    }
+
     function saveProxy() {
         post("{{'/save-proxy'}}", proxy, (res) => {
             document.querySelector("#accept_saving_proxy .btn-secondary").click();
             location.reload();
-        }, ()=>document.querySelector("#accept_saving_proxy .btn-secondary").click())
+        }, () => document.querySelector("#accept_saving_proxy .btn-secondary").click())
     }
+
+    const localProxyRow = proxyRow.bind(undefined, "proxyFieldSpanDoubleClick", "proxyFieldInputBlur", "proxyFieldInputChange")
 
     const proxyToGenerate = @json($proxy);
     proxyToGenerate.forEach(elem => {
-        document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", proxyRow(elem));
+        document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", localProxyRow(elem));
     })
 
     let proxy = [];
@@ -161,7 +180,7 @@
     })
 
     document.querySelector(".add-btn").addEventListener("click", e => {
-        document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", proxyRow());
+        document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", localProxyRow());
     })
 </script>
 @include('layouts.footer')
