@@ -97,26 +97,11 @@ trait HelperTrait
         $message = $type . "!";
         $has_account = isset($account) && $account;
 
-        if ($e->hasResponse()) {
-            $response = $e->getResponse();
-            $status = $response->getStatusCode();
-            $content = " HTTP status code: $status. Error: ".$e->getMessage();
-
-            if($this->selected_proxy->id) {
-                $proxy = Proxy::where("id", $this->selected_proxy->id)->first();
-                if ($proxy) {
-                    $proxy->error = $content;
-                    $proxy->hidden = true;
-                }
-            }
-        } else {
-            $content = " Error: ".$e->getMessage();
-        }
-
-        $message .= $content;
+        $message .= " Error: ".$e->getMessage();
 
 
-        if ($proxy){
+        if ($this->selected_proxy){
+            $proxy = Proxy::where("id", $this->selected_proxy->id)->first();
             $proxy->active = false;
             $proxy->save();
             $message .= " Proxy: " . $proxy->id;
