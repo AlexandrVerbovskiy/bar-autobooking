@@ -367,6 +367,12 @@ trait SearchDateTrait
 
             $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
             if (!$changed) $this->changeActiveAccount($account);
+
+            if($this->getted_proxy) {
+                $this->setDectiveProxyById($this->getted_proxy->id);
+            }else{
+                $this->setDectiveServerIp();
+            }
             return true;
         } catch (\Exception $e) {
             $this->unpredictableError($account, $e);

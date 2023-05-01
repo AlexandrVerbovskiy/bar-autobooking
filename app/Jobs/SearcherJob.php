@@ -40,11 +40,5 @@ class SearcherJob implements ShouldQueue
     {
         $this->setProxy($this->getted_proxy);
         $this->base($this->account_id);
-
-        if($this->getted_proxy) {
-            $this->setDectiveProxyById($this->getted_proxy->id);
-        }else{
-            $this->setDectiveServerIp();
-        }
     }
 }
