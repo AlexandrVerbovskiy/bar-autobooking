@@ -69,6 +69,7 @@ class Test extends Command
                 var_dump("what do you want");
                 break;
         }
+        //test
         return Command::SUCCESS;
     }
 }
