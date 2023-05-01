@@ -82,6 +82,7 @@ trait HelperTrait
         try {
             $client = new Client();
             $send_data = $this->addProxy($send_data);
+            $send_data['timeout'] = 10;
             return $client->request($type, $url, $send_data);
         } catch (RequestException $e) {
             if ($e->hasResponse()) {
@@ -123,7 +124,7 @@ trait HelperTrait
         $message .= " Error: ".$e->getMessage();
 
         if ($this->selected_proxy){
-            $proxy = Proxy::where("id", $this->selected_proxy->id)->first();
+            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();
             $message .= " Proxy: " . $proxy->id;

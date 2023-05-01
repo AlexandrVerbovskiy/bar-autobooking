@@ -42,7 +42,7 @@ trait SiteOperationsTrait
         if (!$proxy) return;
         $auth = $proxy->login . ":" . $proxy->password;
         $ip = $proxy->address;
-        $this->selected_proxy = ["auth" => $auth, "ip" => $ip];
+        $this->selected_proxy = ["id"=>$proxy->id, "auth" => $auth, "ip" => $ip];
     }
 
 
@@ -65,7 +65,7 @@ trait SiteOperationsTrait
         }
         if (isset($token)) $headers["X-CSRF-Token"] = $token;
 
-        $send_data = ['headers' => $headers, 'cookies' => $cookieJar, 'timeout' => $this->send_timeout];
+        $send_data = ['headers' => $headers, 'cookies' => $cookieJar];
         $response = $this->guzzleWrapper("get", $url, $send_data);
 
         if ($response) {
@@ -109,7 +109,6 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
-            'timeout' => 5,
             'cookies' => $cookie];
 
 
