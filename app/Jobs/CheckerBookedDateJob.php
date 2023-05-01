@@ -21,7 +21,8 @@ class CheckerBookedDateJob implements ShouldQueue
     use SearchDateTrait;
 
     private $account_id = null;
-
+    private $getted_proxy = null;
+    
     /**
      * Create a new job instance.
      *

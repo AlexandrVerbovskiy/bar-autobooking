@@ -18,6 +18,7 @@ class SearcherJob implements ShouldQueue
     use SearchDateTrait;
 
     private $account_id = null;
+    private $getted_proxy = null;
 
     /**
      * Create a new job instance.
@@ -38,7 +39,11 @@ class SearcherJob implements ShouldQueue
      */
     public function handle()
     {
-        $this->setProxy($this->getted_proxy);
-        $this->base($this->account_id);
+        try {
+            $this->setProxy($this->getted_proxy);
+            $this->base($this->account_id);
+        }catch (\Exception $e){
+            var_dump($e);
+        }
     }
 }

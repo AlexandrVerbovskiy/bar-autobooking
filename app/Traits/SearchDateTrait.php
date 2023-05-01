@@ -289,6 +289,7 @@ trait SearchDateTrait
             ->get();
 
         foreach ($accounts as $obj_account) {
+            var_dump("checker to: ".$obj_account->id);
             ControllerJob::dispatch(['type'=>'checker', 'data'=>["account_id" => $obj_account->id]])->onQueue("controller");
         }
     }
@@ -368,8 +369,8 @@ trait SearchDateTrait
             $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
             if (!$changed) $this->changeActiveAccount($account);
 
-            if($this->getted_proxy) {
-                $this->setDectiveProxyById($this->getted_proxy->id);
+            if($this->selected_proxy) {
+                $this->setDectiveProxyById($this->selected_proxy["id"]);
             }else{
                 $this->setDectiveServerIp();
             }
