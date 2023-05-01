@@ -25,6 +25,7 @@ trait SiteOperationsTrait
 
     private $site_link = "https://ais.usvisa-info.com";
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
+    private $send_timeout = 10;
 
     private $selected_proxy = null;
 
@@ -38,12 +39,13 @@ trait SiteOperationsTrait
         return $data;
     }
 
-    private function selectProxy(){
+    private function selectProxy()
+    {
         $random_proxy = Proxy::inRandomOrder()->first();
-        if(!$random_proxy) return;
-        $auth = $random_proxy->login.":".$random_proxy->password;
+        if (!$random_proxy) return;
+        $auth = $random_proxy->login . ":" . $random_proxy->password;
         $ip = $random_proxy->address;
-        $this->selected_proxy = ["auth"=>$auth, "ip"=>$ip];
+        $this->selected_proxy = ["auth" => $auth, "ip" => $ip];
     }
 
 
@@ -73,7 +75,7 @@ trait SiteOperationsTrait
         if (isset($token)) $headers["X-CSRF-Token"] = $token;
 
         $client = new Client();
-        $send_data = ['headers' => $headers, 'cookies' => $cookieJar, 'timeout' => 5];
+        $send_data = ['headers' => $headers, 'cookies' => $cookieJar, 'timeout' => $this->send_timeout];
         $send_data = $this->addProxy($send_data);
         $response = $client->request('get', $url, $send_data);
 
@@ -87,8 +89,7 @@ trait SiteOperationsTrait
 
     public function signInFormInfo()
     {
-        var_dump("Started");
-        $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/users/sign_in');
+        $response = $this->curlGet($this->site_link.'/en-il/niv/users/sign_in');
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
@@ -119,11 +120,11 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
-            'timeout' => 5,
+            'timeout' => $this->send_timeout,
             'cookies' => $cookie];
 
         $send_data = $this->addProxy($send_data);
-        $response = $client->post('https://ais.usvisa-info.com/en-il/niv/users/sign_in', $send_data);
+        $response = $client->post($this->site_link.'/en-il/niv/users/sign_in', $send_data);
 
 
         $body = $response->getBody()->getContents();
@@ -137,7 +138,7 @@ trait SiteOperationsTrait
 
     public function accountPageInfo($cookie)
     {
-        $response = $this->curlGet('https://ais.usvisa-info.com/en-il/niv/account', $cookie);
+        $response = $this->curlGet($this->site_link.'/en-il/niv/account', $cookie);
         $crawler = new Crawler($response['body']);
         $filtered_date = null;
 
@@ -336,6 +337,7 @@ trait SiteOperationsTrait
                 ]
             ],
             'cookies' => $cookie,
+            'timeout' => $this->send_timeout
         ];
 
         $send_data = $this->addProxy($send_data);
