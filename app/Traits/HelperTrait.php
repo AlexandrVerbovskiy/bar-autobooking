@@ -95,29 +95,43 @@ trait HelperTrait
     private function unpredictableError($account, $e, $type = "Unpredictable")
     {
         $message = $type . "!";
+        $has_account = isset($account) && $account;
 
         if ($e->hasResponse()) {
             $response = $e->getResponse();
             $status = $response->getStatusCode();
-            $content = "HTTP status code: $status. Error: ".$e->getMessage();
+            $content = " HTTP status code: $status. Error: ".$e->getMessage();
+
+            if($this->selected_proxy->id) {
+                $proxy = Proxy::where("id", $this->selected_proxy->id)->first();
+                if ($proxy) {
+                    $proxy->error = $content;
+                    $proxy->hidden = true;
+                }
+            }
         } else {
-            $content = "Error: ".$e->getMessage();
+            $content = " Error: ".$e->getMessage();
         }
-
-        $has_account = isset($account) && $account;
-
-        if ($has_account) $message .= " Account: " . $account->id;
-        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy;
 
         $message .= $content;
 
+
+        if ($proxy){
+            $proxy->active = false;
+            $proxy->save();
+            $message .= " Proxy: " . $proxy->id;
+        }else{
+            $this->setDectiveServerIp();
+        }
+
         if ($has_account) {
-            $this->sendMessageDevBot("Searcher: ".$message);
+            $message .= " Account: " . $account->id;
+            $this->sendMessageDevBot("Searcher:".$message);
             $this->saveErrorLog($account->id, $message);
             $account->fetching_now = false;
             $account->save();
         } else {
-            $this->sendMessageDevBot("Searcher: " . $message);
+            $this->sendMessageDevBot("Searcher:" . $message);
         }
     }
 }
