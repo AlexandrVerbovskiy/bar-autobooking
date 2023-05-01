@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Jobs\CheckerBookedDateJob;
+use App\Jobs\ControllerJob;
 use App\Jobs\SearcherJob;
 use App\Models\Account;
 use App\Models\StaticModel;
@@ -50,13 +51,13 @@ class Searcher extends Command
                 if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                     Account::where("id", ">", "-1")->update(['next_start_time' => null]);
                     $account = Account::inRandomOrder()->first();
-                    SearcherJob::dispatch(["account_id" => $account->id, "suspicion_ban" => $suspicion_ban])->onQueue("searcher");
+                    ControllerJob::dispatch(['type' => 'searcher', 'data' => ["account_id" => $account->id, "suspicion_ban" => $suspicion_ban]])->onQueue("controller");
                 } else {
                     for ($i = 0; $i < $count; $i++) {
-                        SearcherJob::dispatch(["suspicion_ban" => $suspicion_ban])->onQueue("searcher");
+                        ControllerJob::dispatch(['type' => 'searcher', 'data' => ["suspicion_ban" => $suspicion_ban]])->onQueue("controller");
                         sleep($seconds);
                     }
-                    SearcherJob::dispatch(["suspicion_ban" => $suspicion_ban])->onQueue("searcher");
+                    ControllerJob::dispatch(['type' => 'searcher', 'data' => ["suspicion_ban" => $suspicion_ban]])->onQueue("controller");
                 }
             }
         } catch (\Exception $e) {

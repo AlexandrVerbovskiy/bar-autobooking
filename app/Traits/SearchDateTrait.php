@@ -2,7 +2,7 @@
 
 namespace App\Traits;
 
-use App\Jobs\CheckerBookedDateJob;
+use App\Jobs\ControllerJob;
 use App\Models\Account;
 use App\Models\Log;
 use App\Models\StaticModel;
@@ -13,63 +13,9 @@ trait SearchDateTrait
 {
     use TelegramTrait;
     use SiteOperationsTrait;
+    use HelperTrait;
 
     private $suspicion_ban = false;
-
-    private function saveSuccessLog($account_id, $new_date, $city)
-    {
-        Log::create([
-            "account_id" => $account_id,
-            "success" => true,
-            "available_date" => $new_date,
-            "available_city" => $city
-        ]);
-    }
-
-    private function saveErrorLog($account_id, $message)
-    {
-        Log::create([
-            "account_id" => $account_id,
-            "success" => false,
-            "error_message" => $message
-        ]);
-    }
-
-    private function unpredictableError($account, $content, $type = "Unpredictable")
-    {
-        $message = $type . "!";
-        $has_account = isset($account) && $account;
-
-        if ($has_account) $message .= " Account: " . $account->id;
-        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy;
-
-        $message .= " Error: " . $content;
-
-        if ($has_account) {
-            $this->sendMessageDevBot("Searcher: ".$message);
-            $this->saveErrorLog($account->id, $message);
-            $account->fetching_now = false;
-            $account->save();
-        } else {
-            $this->sendMessageDevBot("Searcher: " . $message);
-        }
-    }
-
-    private function defaultBlockedSessionTime()
-    {
-        $accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();
-        $frequency = StaticModel::where("key", "Execution frequency")->first()->value;
-        $frequency = intval($frequency);
-        $blocked_account_duration = ($accounts_count - 1) * $frequency;
-        return strtotime("+$blocked_account_duration seconds");
-    }
-
-    private function dateFromDateObj($date)
-    {
-        $res = str_replace('-', '/', $date);
-        $res = strtotime($res);
-        return $res;
-    }
 
     public function unpaidUsersAlgorithm($cookie, $link, $account)
     {
@@ -343,7 +289,7 @@ trait SearchDateTrait
             ->get();
 
         foreach ($accounts as $obj_account) {
-            CheckerBookedDateJob::dispatch(["account_id" => $obj_account->id])->onQueue("worker");
+            ControllerJob::dispatch(['type'=>'checker', 'data'=>["account_id" => $obj_account->id]])->onQueue("controller");
         }
     }
 
@@ -421,9 +367,15 @@ trait SearchDateTrait
 
             $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
             if (!$changed) $this->changeActiveAccount($account);
+
+            if($this->getted_proxy) {
+                $this->setDectiveProxyById($this->getted_proxy->id);
+            }else{
+                $this->setDectiveServerIp();
+            }
             return true;
         } catch (\Exception $e) {
-            $this->unpredictableError($account, $e->getMessage());
+            $this->unpredictableError($account, $e);
             return true;
         }
     }

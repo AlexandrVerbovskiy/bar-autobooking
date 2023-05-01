@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\CheckerBookedDateJob;
 use App\Jobs\SearcherJob;
-use App\Jobs\TestJob;
+use App\Jobs\ControllerJob;
 use App\Models\Account;
 use App\Models\StaticModel;
 use App\Traits\SearchDateTrait;
