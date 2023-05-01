@@ -45,19 +45,19 @@ class CheckerBookedDateJob implements ShouldQueue
     {
         $account = Account::where("id", $account_id)->first();
         if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
-            var_dump("next_start_time higher than now");
+            var_dump("Next_start_time higher than now. Account id: $account_id");
             return false;
         }
 
         $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
 
         if ($account->count_requests >= $maxCountRequests) {
-            var_dump("limit requests used");
+            var_dump("Limit requests used. Account id: $account_id");
             return false;
         }
 
         if ($account->booked) {
-            var_dump("closed because booked");
+            var_dump("Closed because booked. Account id: $account_id");
             return false;
         }
 
@@ -68,6 +68,45 @@ class CheckerBookedDateJob implements ShouldQueue
         return $account;
     }
 
+    private function mainCheckerBookedDate($account){
+        $account->fetching_now = true;
+        $account->start_activity = date("Y-m-d H:i:s");
+        $account->finish_activity = null;
+        $account->save();
+
+        $this->selectProxy();
+
+        var_dump("main started ", $account->id);
+
+        $res = $this->main($account);
+
+        var_dump("Worker. Account id: $account->id. Res: ", $res);
+
+        $account->fetching_now = false;
+        $account->finish_activity = date("Y-m-d H:i:s");
+        $account->save();
+
+        if ($res["error"]) {
+            $this->saveErrorLog($account->id, $res["message"]);
+        } else {
+            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
+        }
+
+        if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+
+        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+        $this->changeUserStatusByRes($res, $account, $maxCountRequests);
+
+        if ($account->count_blocked >= 2) {
+            $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+            $account->next_start_time = date('Y-m-d H:i:s', $block_time);
+            $account->save();
+        }
+
+        if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
+            $this->sendMessageBot($res['message']);
+    }
+
     /**
      * Execute the job.
      *
@@ -76,60 +115,25 @@ class CheckerBookedDateJob implements ShouldQueue
     public function handle()
     {
         $account_id = $this->account_id;
-        if ($account_id) {
-            $server_checked = $this->check_server();
-        }
+        $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
-        if (isset($server_checked) && $server_checked) {
-            $account = $this->validate_account($account_id);
-        }
-        try {
-            if (isset($account) && $account) {
-                var_dump("checker: " . $account->id);
-
-                $account->fetching_now = true;
-                $account->start_activity = date("Y-m-d H:i:s");
-                $account->finish_activity = null;
-                $account->save();
-
-                $this->selectProxy();
-
-                var_dump("main started ", $account->id);
-
-                $res = $this->main($account);
-
-                var_dump("main ended1 ", $account->id);
-
-
-                $account->fetching_now = false;
-                $account->finish_activity = date("Y-m-d H:i:s");
-                $account->save();
-
-                var_dump("main ended2 ", $account->id);
-
-                if ($res["error"]) {
-                    var_dump($res["message"]);
-                    $this->saveErrorLog($account->id, $res["message"]);
-                } else {
-                    $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
-                }
-
-                if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-
-                $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-                $this->changeUserStatusByRes($res, $account, $maxCountRequests);
-
-                if ($account->count_blocked >= 2) {
-                    $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-                    $account->next_start_time = date('Y-m-d H:i:s', $block_time);
-                    $account->save();
-                }
-
-                if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
-                    $this->sendMessageBot($res['message']);
+        $i = 0;
+        while ($i < $count_visited) {
+            if ($account_id) {
+                $server_checked = $this->check_server();
             }
-        } catch (\Exception $e) {
-            $this->unpredictableError($account, $e->getMessage());
+
+            if (isset($server_checked) && $server_checked) {
+                $account = $this->validate_account($account_id);
+            }
+            try {
+                if (isset($account) && $account) {
+                    $this->mainCheckerBookedDate($account);
+                }
+            } catch (\Exception $e) {
+                $this->unpredictableError($account, $e->getMessage());
+            }
+            $i++;
         }
     }
 }

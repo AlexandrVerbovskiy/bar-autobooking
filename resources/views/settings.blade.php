@@ -53,6 +53,7 @@
             </div>
         </div>
 
+        <!--
         <div class="card border-top border-0 border-4 border-primary">
             <div class="card-body p-5">
                 <div class="card-title d-flex align-items-center">
@@ -115,12 +116,12 @@
         </div>
 
         <button class="d-none" data-bs-toggle="modal" data-bs-target="#filling_error"></button>
-
+        -->
     </div>
 </div>
 
 <script>
-    function saveProxy() {
+    /*function saveProxy() {
         post("{{'/save-proxy'}}", proxy, (res) => {
             document.querySelector("#accept_saving_proxy .btn-secondary").click();
             location.reload();
@@ -163,6 +164,6 @@
 
     document.querySelector(".add-btn").addEventListener("click", e => {
         document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", proxyRow());
-    })
+    })*/
 </script>
 @include('layouts.footer')

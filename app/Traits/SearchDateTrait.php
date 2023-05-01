@@ -15,7 +15,6 @@ trait SearchDateTrait
     use SiteOperationsTrait;
 
     private $suspicion_ban = false;
-    private $site_link = "https://ais.usvisa-info.com";
 
     private function saveSuccessLog($account_id, $new_date, $city)
     {
@@ -36,22 +35,23 @@ trait SearchDateTrait
         ]);
     }
 
-    private function unpredictableError($account, $content, $type="Unpredictable"){
-        $message = $type."!";
-        $has_account = isset($account)&& $account;
+    private function unpredictableError($account, $content, $type = "Unpredictable")
+    {
+        $message = $type . "!";
+        $has_account = isset($account) && $account;
 
-        if($has_account) $message.=" Account: ".$account->id;
-        if($this->selected_proxy) $message.=" Proxy: ".$this->selected_proxy;
+        if ($has_account) $message .= " Account: " . $account->id;
+        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy;
 
-        $message.=" Error: ".$content;
+        $message .= " Error: " . $content;
 
         if ($has_account) {
-            $this->sendMessageDevBot("Searcher: "."Account: "." Proxy: $this->selected_proxy".$account->id." ". $message);
+            $this->sendMessageDevBot("Searcher: " . "Account: " . " Proxy: $this->selected_proxy" . $account->id . " " . $message);
             $this->saveErrorLog($account->id, $message);
             $account->fetching_now = false;
             $account->save();
-        }else{
-            $this->sendMessageDevBot("Searcher: ". $message);
+        } else {
+            $this->sendMessageDevBot("Searcher: " . $message);
         }
     }
 
@@ -73,16 +73,12 @@ trait SearchDateTrait
 
     public function unpaidUsersAlgorithm($cookie, $link, $account)
     {
-        var_dump("unpayed continue started: ".$account->id);
         $fourthResult = $this->unpaidContinueActionInfo($cookie, $link);
-        var_dump("unpayed continue ended: ".$account->id);
 
         if (!$fourthResult)
             return ["error" => true, "page" => "unpaid_continue_action_info"];
 
-        var_dump("unpayed payment page started: ".$account->id);
         $fifthResult = $this->paymentPageInfo($fourthResult['cookie'], $fourthResult['link']);
-        var_dump("unpayed payment page ended: ".$account->id);
 
         if (!$fifthResult)
             return ["error" => true, "page" => "payment_page_info"];
@@ -156,23 +152,18 @@ trait SearchDateTrait
 
     public function paidUsersAlgorithm($cookie, $link, $account, $city = null)
     {
-        var_dump("continue started: ".$account->id);
         $fourthResult = $this->continueActionInfo($cookie, $link);
-        var_dump("continue ended: ".$account->id);
         if (!$fourthResult)
             return ["error" => true, "page" => "continue_action_info"];
 
         $main_link = $fourthResult['link'];
-        var_dump("appointmentPageInfo started: ".$account->id);
         $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link, $city);
-        var_dump("appointmentPageInfo started: ".$account->id);
         if (!$fifthResult)
             return ["error" => true, "page" => "appointment_page_info"];
 
         $cookie = $fifthResult['cookie'];
         $actual_cities = $fifthResult['cities'];
         $actual_city_id = null;
-        var_dump("find best city started: ".$account->id);
         foreach ($actual_cities as $key => $actual_city) {
             $actual_city_id = $actual_city["id"];
             $sixthResult = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city_id);
@@ -182,7 +173,6 @@ trait SearchDateTrait
             $actual_cities[$key]['time'] = $sixthResult['time'];
             $cookie = $sixthResult['cookie'];
         }
-        var_dump("find best city ended 1: ".$account->id);
 
         usort($actual_cities, function ($a, $b) {
             return strtotime($a['day']) - strtotime($b['day']);
@@ -195,7 +185,6 @@ trait SearchDateTrait
             $finded['day'] = $res['day'];
             $finded['time'] = $res['time'];
         }
-        var_dump("find best city ended 2: ".$account->id);
 
         $new_url = explode('/times', $main_link)[0];
 
@@ -206,13 +195,9 @@ trait SearchDateTrait
     {
         $type = "paid";
         if ($res['paid']) {
-            var_dump("payed started: ".$account->id);
             $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link'], $account/*, $account->city*/);
-            var_dump("payed ended: ".$account->id);
         } else {
-            var_dump("unpayed started: ".$account->id);
             $finded_res = $this->unpaidUsersAlgorithm($res['cookie'], $res['link'], $account);
-            var_dump("unpayed ended: ".$account->id);
             $type = "unpaid";
         }
 
@@ -234,30 +219,22 @@ trait SearchDateTrait
 
     public function siteActions($account)
     {
-        var_dump("sign in form started: ", $account->id);
         $firstResult = $this->signInFormInfo();
-        var_dump("sign in form ended: ", $account->id);
         if (!$firstResult)
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-        var_dump("sign in started: ", $account->id);
         $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-        var_dump("sign in ended: ", $account->id);
 
         if (!$secondResult) {
             $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
         }
 
-        var_dump("accountPageInfo started: ", $account->id);
         $thirdResult = $this->accountPageInfo($secondResult['cookie']);
-        var_dump("accountPageInfo ended: ", $account->id);
         if (!$thirdResult)
             return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-        var_dump("main algo started: ", $account->id);
         $res = $this->findDateMainAlgorythm($thirdResult, $account);
-        var_dump("main algo ended: ", $account->id);
         return $res;
     }
 
@@ -316,11 +293,7 @@ trait SearchDateTrait
 
     public function main($account)
     {
-        var_dump("site actions started: ".$account->id);
-
         $res = $this->siteActions($account);
-
-        var_dump("site actions ended: ".$account->id);
 
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
             $account->appointment_time = $res['res']['appointment_time'];
@@ -331,16 +304,12 @@ trait SearchDateTrait
 
         $account->save();
 
-        var_dump("appointment and time saved ended: ".$account->id);
-
         if (array_key_exists("error", $res) && !array_key_exists("action_type", $res)) $res['action_type'] = null;
         if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "action_type" => $res['action_type'], "type" => $res['type'], "message" => $res['message']];
         if (!array_key_exists('res', $res)) return ["error" => false];
 
         $finded_date = $res['res']['date'];
         $finded_city = $res['res']['city'];
-
-        var_dump("Finded date: $finded_date. Finded city: $finded_city: ".$account->id);
 
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
         if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, "new_date" => $finded_date, "city" => $finded_city];
@@ -349,8 +318,6 @@ trait SearchDateTrait
         $account->finded_date = $finded_date;
         $account->finded_city = $finded_city;
         $account->save();
-
-        var_dump("Finded saved: ".$account->id);
 
         if (!is_null($date))
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with " . strtoupper($res['type']) . " status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"];
@@ -370,20 +337,13 @@ trait SearchDateTrait
     public
     function bookFirstPayedUserWithDateBefore($date, $maxCountRequests)
     {
-        $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
+        $accounts = DB::table('accounts')
+            ->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+            ->orderByRaw('ISNULL(priority), priority ASC')
+            ->get();
 
-        $i = 0;
-        while ($i < $count_visited) {
-            //->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND (finded_date is null or finded_date > '$date')")
-            $accounts = DB::table('accounts')
-                ->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
-                ->orderByRaw('ISNULL(priority), priority ASC')
-                ->get();
-
-            foreach ($accounts as $obj_account) {
-                CheckerBookedDateJob::dispatch(["account_id" => $obj_account->id])->onQueue("worker");
-            }
-            $i++;
+        foreach ($accounts as $obj_account) {
+            CheckerBookedDateJob::dispatch(["account_id" => $obj_account->id])->onQueue("worker");
         }
     }
 
@@ -435,17 +395,15 @@ trait SearchDateTrait
         $this->setActiveAccount($account);
 
         try {
-            var_dump("Active id: $account->id");
-
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
             if (is_null($account->time_prev_reset_request_count)) {
                 $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
             }
-            var_dump("searcher: " . $account->id);
+            var_dump("Searcher: " . $account->id);
 
             $res = $this->main($account);
 
-            var_dump('searcher res: ', $res);
+            var_dump("Searcher. Account id: $account->id. Res: ", $res);
 
             $account->fetching_now = false;
             $account->save();
@@ -456,7 +414,7 @@ trait SearchDateTrait
                 $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
             }
 
-            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"]." Proxy: $this->selected_proxy");
+            if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"] . " Proxy: $this->selected_proxy");
             if (array_key_exists("new_date", $res)) {
                 $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
             }
