@@ -23,7 +23,6 @@ trait SiteOperationsTrait
 
     private $site_link = "https://ais.usvisa-info.com";
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
-    private $send_timeout = 10;
 
     private $selected_proxy = null;
 
@@ -36,6 +35,7 @@ trait SiteOperationsTrait
         }
         return $data;
     }
+
 
     private function setProxy($proxy)
     {
@@ -50,6 +50,13 @@ trait SiteOperationsTrait
     {
         if (strtolower($city) == "jerusalem") return "Jerusalem";
         return "Tel Aviv";
+    }
+
+    private function dateFromDateObj($date)
+    {
+        $res = str_replace('-', '/', $date);
+        $res = strtotime($res);
+        return $res;
     }
 
     private function curlGet($url, $cookie = null, $token = null)
@@ -108,8 +115,9 @@ trait SiteOperationsTrait
                 'policy_confirmed' => '1',
                 'commit' => 'Sign In'
             ],
-            'timeout' => $this->send_timeout,
+            'timeout' => 5,
             'cookies' => $cookie];
+
 
         $response = $this->guzzleWrapper("post", $this->site_link . '/en-il/niv/users/sign_in', $send_data);
 
@@ -323,7 +331,6 @@ trait SiteOperationsTrait
                 ]
             ],
             'cookies' => $cookie,
-            'timeout' => $this->send_timeout
         ];
 
         $this->guzzleWrapper($link, $send_data);
