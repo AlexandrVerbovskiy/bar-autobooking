@@ -76,15 +76,6 @@
 
                 <div class="row">
                     <div class="col-sm-4">
-                        <p>Actual status:</p>
-                    </div>
-                    <div class="col-sm-8">
-                        <p style="color: {{$account['active_now'] == 1?"lightgreen":"lightcoral"}}">{{$account['active_now'] == 1?"In processing":"Waiting for his turn"}}</p>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-sm-4">
                         <p>Password:</p>
                     </div>
                     <div class="col-sm-8">

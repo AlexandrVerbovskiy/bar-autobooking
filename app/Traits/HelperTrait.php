@@ -87,7 +87,7 @@ trait HelperTrait
         } catch (RequestException $e) {
             $message = $e->getMessage();
 
-            if (str_contains($message, "cURL error 5")) {
+            if (str_contains($message, "cURL error 5:")) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
                 $proxy->error = $message.". Date: ". date("Y-m-d");

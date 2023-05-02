@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Log;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class LogsController
 {
@@ -26,11 +25,11 @@ class LogsController
         if (!is_null($id)) $log_query = $log_query->where("account_id", $id);
 
         if ($interval_type == "day") {
-            $log_query = $log_query->whereDate('logs.created_at', Carbon::today());
+            $log_query = $log_query->whereRaw('DATE(logs.created_at) = CURDATE()');
         } else if ($interval_type == "week") {
-            $log_query = $log_query->whereBetween('logs.created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()]);
+            $log_query = $log_query->whereRaw('WEEK(logs.created_at) = WEEK(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
         } else if ($interval_type == "month") {
-            $log_query = $log_query->whereMonth('logs.created_at', Carbon::now()->month)->whereYear('logs.created_at', Carbon::now()->year);
+            $log_query = $log_query->whereRaw('MONTH(logs.created_at) = MONTH(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
         }
 
         $log_query = $log_query->join("accounts", "accounts.id", "=", "logs.account_id");
