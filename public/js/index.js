@@ -27,7 +27,6 @@ const logSvg = `<svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" 
 <path d="M8 12H12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
-//base methods
 function formatDate(date) {
     if (!date) return "";
     let res = date.split(":");
@@ -36,41 +35,59 @@ function formatDate(date) {
     return res;
 }
 
-//base methods
+function proxyHideBtnInner(hidden) {
+    return (hidden ? hiddenSvg : shownSvg);
+}
+
+function proxyHideClass(hidden){
+    return hidden?"btn-danger":"btn-success";
+}
+
+function strReplacer(elem){
+    elem = elem.replaceAll("<", "&lt;");
+    elem = elem.replaceAll(">", "&gt;");
+    return elem;
+}
 
 //elements templates
-function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur ,elem = null) {
+function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur, onFieldHiddenClick, elem = null) {
     let id = "";
     let login = "";
     let password = "";
     let address = "";
+    let hidden = 0;
+    let lastError = null;
     if (elem != null) {
         id = elem["id"];
         login = elem["login"];
         password = elem["password"];
         address = elem["address"];
+        hidden = elem["hidden"]?1:0;
+        lastError = elem["error"] ?? null;
     }
 
     const idIInput = id ? `<input type="hidden" name="id" value="${id}">` : ``;
-    return `<tr>
+    return `<tr class="proxy">
                 <td><div class="proxy-field vertical-center">${idIInput}
                     <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
                         style="display: none" placeholder="login" name="login" value="${login}">
-                    <span onclick="${onFieldClick}(this)">${login}</span>
+                    <span ondblclick="${onFieldClick}(this)">${login}</span>
                 </div></td>
                 <td><div class="proxy-field vertical-center">
                     <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
                         style="display: none" placeholder="password" name="password" value="${password}">
-                    <span onclick="${onFieldClick}(this)">${password}</span>
+                    <span ondblclick="${onFieldClick}(this)">${password}</span>
                 </div></td>
                 <td><div class="proxy-field vertical-center">
                     <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
                         style="display: none" placeholder="address" name="address" value="${address}">
-                    <span onclick="${onFieldClick}(this)">${address}</span>
+                    <span ondblclick="${onFieldClick}(this)">${address}</span>
                 </div></td>
+                <td class="last-error">${lastError?`<div class="text-danger">${strReplacer(lastError)}</div>`:"<div class='empty'>-</div>"}</td>
                 <td>
                     <div class="actions">
-                        <button class="btn btn-primary action-btn">H</button>
+                        <input type="hidden" name="hidden" value="${hidden}">
+                        <button class="btn ${proxyHideClass(hidden)} action-btn" onclick="${onFieldHiddenClick}(this)">${proxyHideBtnInner(hidden)}</button>
                         <button class="btn btn-danger action-btn" onclick="this.parentElement.remove()"><div>-</div></button>
                     </div>
                 </td>
@@ -134,8 +151,8 @@ function editBtn(id) {
 function logBtn(id) {
     const btn = document.createElement("A");
     btn.className = "btn btn-primary action-btn";
-    btn.style.paddingLeft="0";
-    btn.style.paddingRight="0";
+    btn.style.paddingLeft = "0";
+    btn.style.paddingRight = "0";
     btn.innerHTML = logSvg;
     btn.href = window.location.origin + "/account/" + id;
     return btn;
