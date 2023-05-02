@@ -15,7 +15,7 @@
                         <p>Paid type:</p>
                     </div>
                     <div class="col-sm-8">
-                        <p>{{$account['paid_type']}}</p>
+                        <p>{{$account['paid_type']??"unpredictable"}}</p>
                     </div>
                 </div>
 

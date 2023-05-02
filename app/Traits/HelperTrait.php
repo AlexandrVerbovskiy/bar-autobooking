@@ -90,7 +90,7 @@ trait HelperTrait
             if (str_contains($message, "cURL error 5:")) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
-                $proxy->error = $message.". Date: ". date("Y-m-d");
+                $proxy->error = $message.". Date: ". date("Y-m-d H:i:s");
                 $proxy->save();
                 throw new \Exception("Something is wrong with the proxy (".$this->selected_proxy["ip"]."), please check if it is paid and if its data is recorded correctly");
             } else {

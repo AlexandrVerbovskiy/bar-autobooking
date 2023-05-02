@@ -17,6 +17,8 @@
                        href="{{url("/logs")}}">Logs</a>
                     <a class="nav-link @if(Request::segment(1) == 'settings') active @endif"
                        href="{{url("/settings")}}">Settings</a>
+                    <a class="nav-link @if(Request::segment(1) == 'info') active @endif"
+                       href="{{url("/info")}}">Info</a>
                     <a class="nav-link @if(Request::segment(1) == 'logout') active @endif"
                        href="{{url("/logout")}}"
                        type="submit">Logout</a>

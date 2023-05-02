@@ -22,6 +22,11 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/info', function (){
+    if (!auth()->check()) return redirect()->to('/login');
+    return view('info');
+});
+
 //Route::get('/register', [RegistrationController::class, 'create']);
 //Route::post('/register', [RegistrationController::class, 'store']);
 
