@@ -11,13 +11,13 @@ body {
     background-color: #606060;
 }
 
-table {
+.accounts-table, .dataTable {
     text-align: center;
 }
 
 .accounts-table td:last-of-type {
     text-align: start;
-    width: 200px;
+    width: 183px;
 }
 
 table .action-btn {
@@ -28,7 +28,7 @@ table .action-btn {
     width: 100px;
 }
 
-table .actions{
+table td .actions{
     display: flex;
     justify-content: space-between;
 }
@@ -57,4 +57,13 @@ table .actions{
     font-weight: 900;
     font-size: 22px;
     line-height: 22px;
+}
+
+.proxy .last-error{
+    max-width: 200px;
+}
+
+.proxy .last-error .empty{
+   width: 100%;
+    text-align: center;
 }

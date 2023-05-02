@@ -2613,7 +2613,7 @@ input.search-control-2::placeholder {
 }
 
 .proxy-main tr input{
-    width: 100%;
+    width: auto;
 }
 
 .proxy-main .vertical-center{

@@ -64,13 +64,14 @@
                     </div>
                 </div>
                 <hr>
-                <div class="proxy-main row g-3">
+                <div class="proxy-main row g-3" style="overflow-x: auto;">
                     <table class="proxy-table table mb-0 table-striped g-3">
                         <thead>
                         <tr>
                             <th scope="col">Login</th>
                             <th scope="col">Password</th>
                             <th scope="col">IP address</th>
+                            <th scope="col">Last error</th>
                             <th scope="col" class="actions">Actions</th>
                         </tr>
                         </thead>
@@ -122,18 +123,30 @@
 </div>
 
 <script>
-    function proxyFieldSpanDoubleClick(elem){
-        elem.parentElement.querySelector("input[type=text]").style.display="inline";
-        elem.style.display="none";
+    function proxyFieldSpanDoubleClick(elem) {
+        elem.parentElement.querySelector("input[type=text]").style.display = "inline";
+        elem.parentElement.querySelector("input[type=text]").focus();
+        elem.style.display = "none";
     }
 
-    function proxyFieldInputBlur(elem){
-        elem.style.display="none";
-        elem.parentElement.querySelector("span").style.display="inline";
+    function proxyFieldInputBlur(elem) {
+        elem.style.display = "none";
+        elem.parentElement.querySelector("span").style.display = "inline";
     }
 
-    function proxyFieldInputChange(elem){
+    function proxyFieldInputChange(elem) {
         elem.parentElement.querySelector("span").innerHTML = elem.value;
+    }
+
+    function proxyChangeHiddenClick(elem) {
+        const hidden = !elem.classList.contains("btn-danger");
+
+        if (hidden) elem.classList.remove("btn-success");
+        if (!hidden) elem.classList.remove("btn-danger");
+        elem.classList.add(proxyHideClass(hidden));
+        elem.innerHTML = proxyHideBtnInner(hidden);
+
+        elem.parentElement.querySelector("input[name=hidden]").value = hidden ? 1 : 0;
     }
 
     function saveProxy() {
@@ -143,7 +156,7 @@
         }, () => document.querySelector("#accept_saving_proxy .btn-secondary").click())
     }
 
-    const localProxyRow = proxyRow.bind(undefined, "proxyFieldSpanDoubleClick", "proxyFieldInputChange", "proxyFieldInputBlur")
+    const localProxyRow = proxyRow.bind(undefined, "proxyFieldSpanDoubleClick", "proxyFieldInputChange", "proxyFieldInputBlur", "proxyChangeHiddenClick")
 
     const proxyToGenerate = @json($proxy);
     proxyToGenerate.forEach(elem => {
@@ -161,10 +174,11 @@
             const login = row.querySelector("[name=login]").value;
             const password = row.querySelector("[name=password]").value;
             const address = row.querySelector("[name=address]").value;
+            const hidden = row.querySelector("[name=hidden]").value;
 
             if (!login || !password || !address) return error = "Each field must be filled";
 
-            const proxyToSend = {login, password, address};
+            const proxyToSend = {login, password, address, hidden};
             if (idInput) proxyToSend["id"] = idInput.value;
             proxy.push(proxyToSend);
         })

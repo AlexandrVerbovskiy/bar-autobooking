@@ -45,6 +45,7 @@ class SettingsController
                     $proxy->login = $elem['login'];
                     $proxy->password = $elem['password'];
                     $proxy->address = $elem['address'];
+                    $proxy->hidden = $elem['hidden']??false;
                     $proxy->save();
                     $proxy_ids[] = $proxy->id;
                 } else {
