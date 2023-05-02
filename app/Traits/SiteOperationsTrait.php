@@ -2,8 +2,6 @@
 
 namespace App\Traits;
 
-use App\Models\Proxy;
-use GuzzleHttp\Client;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\CookieJar;
 
@@ -90,8 +88,6 @@ trait SiteOperationsTrait
 
     public function signIn($cookie, $token, $email, $password)
     {
-        $client = new Client();
-
         $send_data = ['headers' => [
             'Accept' => '*/*;q=0.5, text/javascript, application/javascript, application/ecmascript, application/x-ecmascript',
             'Accept-Language' => 'uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7,zh-TW;q=0.6,zh;q=0.5,ru;q=0.4',
@@ -301,7 +297,6 @@ trait SiteOperationsTrait
 
     public function saveNewDate($cookie, $link, $date, $time, $city_id, $token)
     {
-        $client = new Client();
         $send_data = [
             'headers' => [
                 'Accept' => '*/*;q=0.5, text/javascript, application/javascript, application/ecmascript, application/x-ecmascript',
@@ -326,7 +321,6 @@ trait SiteOperationsTrait
             'cookies' => $cookie,
         ];
 
-        $this->guzzleWrapper($link, $send_data);
-
+        $this->guzzleWrapper("post",$link, $send_data);
     }
 }

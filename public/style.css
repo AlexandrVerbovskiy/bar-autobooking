@@ -64,6 +64,5 @@ table td .actions{
 }
 
 .proxy .last-error .empty{
-   width: 100%;
-    text-align: center;
+   margin-left: 30px;
 }
