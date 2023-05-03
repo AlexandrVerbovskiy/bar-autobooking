@@ -254,7 +254,7 @@ trait SearchDateTrait
         if (array_key_exists("error", $res) && $res["error"]) return ["error" => true, "action_type" => $res['action_type'], "type" => $res['type'], "message" => $res['message']];
         if (!array_key_exists('res', $res)) return ["error" => false];
 
-        $finded_date = $res['res']['date'];
+        $finded_date = $res['res']['date']." ".$res['res']['time'];
         $finded_city = $res['res']['city'];
 
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
