@@ -56,9 +56,12 @@ trait SearchDateTrait
             if (count($free_times) > 0) {
                 return ['day' => date('Y-m-d', $res_day), 'times' => $free_times, 'cookie' => $cookie];
             } else {
-                $days = array_flip($days);
                 unset ($days[date('Y-m-d', $res_day)]);
-                $days = array_flip($days);
+                $new_days = [];
+                foreach ($days as $day){
+                    $new_days[] = $day;
+                }
+                $days = $new_days;
                 $i++;
             }
         }
