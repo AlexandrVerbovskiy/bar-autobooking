@@ -339,10 +339,12 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
+        $need_to_deactivate_proxy = true;
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
             if (!$account) {
+                $need_to_deactivate_proxy = false;
                 $this->mainProxyDeactivate();
                 return false;
             }
@@ -361,6 +363,7 @@ trait SearchDateTrait
 
             $res = $this->main($account);
             $this->mainProxyDeactivate();
+            $need_to_deactivate_proxy = false;
 
             var_dump("Searcher. Account id: $account->id. Res: ", $res);
 
@@ -383,7 +386,7 @@ trait SearchDateTrait
 
             return true;
         } catch (\Exception $e) {
-            $this->unpredictableError($account, $e, "Searcher");
+            $this->unpredictableError($account, $e, "Searcher", $need_to_deactivate_proxy);
             return true;
         }
     }

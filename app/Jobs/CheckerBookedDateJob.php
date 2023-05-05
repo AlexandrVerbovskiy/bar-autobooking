@@ -83,11 +83,6 @@ class CheckerBookedDateJob implements ShouldQueue
         var_dump("main started ", $account->id);
 
         $res = $this->main($account);
-        if ($this->getted_proxy) {
-            $this->setDectiveProxyById($this->getted_proxy->id);
-        } else {
-            $this->setDectiveServerIp();
-        }
 
         var_dump("Worker. Account id: $account->id. Res: ", $res);
 
@@ -135,13 +130,14 @@ class CheckerBookedDateJob implements ShouldQueue
             if (isset($server_checked) && $server_checked) {
                 $account = $this->validate_account($account_id);
             }
+
             try {
                 if (isset($account) && $account) {
                     $this->mainCheckerBookedDate($account);
                 }
                 $this->mainProxyDeactivate();
             } catch (\Exception $e) {
-                $this->unpredictableError($account, $e, "Checker");
+                $this->unpredictableError($account, $e, "Checker", true);
             }
             $i++;
         }
