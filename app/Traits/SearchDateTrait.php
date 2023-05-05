@@ -277,7 +277,7 @@ trait SearchDateTrait
         if (!$account->booked) {
             $account->booked = true;
             $account->save();
-            $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
+            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS"];
         } else {
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city"];
@@ -292,10 +292,14 @@ trait SearchDateTrait
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
 
+        if(count($accounts)<1) return;
+
+        $accounts_to_send = [];
         foreach ($accounts as $obj_account) {
+            $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
             var_dump("checker to: ".$obj_account->id);
-            ControllerJob::dispatch(['type'=>'checker', 'data'=>["account_id" => $obj_account->id]])->onQueue("controller");
         }
+        ControllerJob::dispatch(['type'=>'checker', 'data'=>["accounts"=>$accounts_to_send]])->onQueue("controller");
     }
 
     private function getFirstAccount()

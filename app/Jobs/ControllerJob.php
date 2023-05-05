@@ -40,31 +40,54 @@ class ControllerJob implements ShouldQueue
      */
     public function handle()
     {
-        $proxy = Proxy::where("active", false)->where("hidden", false)->first();
-        $need_restart = false;
+        try {
+            $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+            $need_restart = false;
 
-        if (!$proxy) {
-            $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
-            if ($is_server_ip_in_use->value == "true") $need_restart = true;
-        }
+            if (!$proxy) {
+                $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
+                if ($is_server_ip_in_use->value == "true") $need_restart = true;
+            }
 
-        if ($need_restart) {
-            ControllerJob::dispatch(["data" => $this->data, "type" => $this->type])
-                ->onQueue("controller")
-                ->delay(now()->addSecond());
-        } else {
-            if ($proxy) {
-                $this->data['proxy'] = $proxy;
-                $this->setActiveProxy($proxy);
+            if ($need_restart) {
+                ControllerJob::dispatch(["data" => $this->data, "type" => $this->type])
+                    ->onQueue("controller")
+                    ->delay(now()->addSecond());
             } else {
-                $this->setActiveServerIp();
-            }
+                if ($proxy) {
+                    $this->data['proxy'] = $proxy;
+                    $this->setActiveProxy($proxy);
+                } else {
+                    $this->setActiveServerIp();
+                }
 
-            if ($this->type == "searcher") {
-                SearcherJob::dispatch($this->data)->onQueue("searcher");
-            } else if ($this->type == "checker") {
-                CheckerBookedDateJob::dispatch($this->data)->onQueue("checker");
+                if ($this->type == "searcher") {
+                    SearcherJob::dispatch($this->data)->onQueue("searcher");
+                } else if ($this->type == "checker") {
+                    $accounts = $this->data["accounts"];
+
+                    if (count($accounts) > 0) {
+                        $most_priority_account = $accounts[0];
+                        foreach ($accounts as $account) {
+                            if (!is_null($account["priority"]) && $most_priority_account["priority"] > $account["priority"]) $most_priority_account = $account;
+                        }
+
+                        CheckerBookedDateJob::dispatch(["account_id"=>$most_priority_account["id"], "proxy"=>$this->data['proxy']])->onQueue("checker");
+                        $priority = $most_priority_account['priority'];
+                        $id = $most_priority_account["id"];
+                        var_dump("Checker: Account: $id Priority: $priority");
+                        $accounts_to_send = [];
+
+                        foreach ($accounts as $account) {
+                            if ($account["id"] != $most_priority_account["id"]) $accounts_to_send[] = $account;
+                        }
+
+                        if (count($accounts_to_send) > 0) ControllerJob::dispatch(["type" => "checker", "data" =>["accounts"=>$accounts_to_send]])->onQueue("controller");
+                    }
+                }
             }
+        }catch (\Exception $e){
+            var_dump($e);
         }
     }
 }

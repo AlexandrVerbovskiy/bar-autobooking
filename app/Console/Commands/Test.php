@@ -70,6 +70,9 @@ class Test extends Command
             case 4:
                 ControllerJob::dispatch(["type"=>"checker", "data"=>["account_id" => $account_id]])->onQueue("controller");
                 break;
+            case 5:
+                $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
+                break;
             default:
                 var_dump("what do you want");
                 break;
