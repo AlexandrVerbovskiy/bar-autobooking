@@ -230,7 +230,7 @@ trait SearchDateTrait
         if (!$res['error'] && $account->count_requests >= $maxCountRequests) {
             //$block_time = random_int(1, 3);
             $block_time = 1;
-            $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
+            //$this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
             if ($need_to_change) $this->changeActiveAccount($account, strtotime("+$block_time hour"));
             $changed = true;
         }
@@ -338,7 +338,10 @@ trait SearchDateTrait
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
-            if (!$account) return false;
+            if (!$account) {
+                $this->mainProxyDeactivate();
+                return false;
+            }
         } else {
             $account = Account::where("id", $account_id)->first();
         }
@@ -353,6 +356,7 @@ trait SearchDateTrait
             var_dump("Searcher: " . $account->id);
 
             $res = $this->main($account);
+            $this->mainProxyDeactivate();
 
             var_dump("Searcher. Account id: $account->id. Res: ", $res);
 

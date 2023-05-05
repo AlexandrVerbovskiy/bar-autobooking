@@ -87,12 +87,16 @@ trait HelperTrait
         } catch (RequestException $e) {
             $message = $e->getMessage();
 
-            if (str_contains($message, "cURL error 5:")) {
-                $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
-                $proxy->hidden = true;
-                $proxy->error = $message.". Date: ". date("Y-m-d H:i:s");
-                $proxy->save();
-                throw new \Exception("Something is wrong with the proxy (".$this->selected_proxy["ip"]."), please check if it is paid and if its data is recorded correctly");
+            if (str_contains($message, "cURL error 5:") || str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
+                if (!is_null($this->selected_proxy)) {
+                    $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+                    $proxy->hidden = true;
+                    $proxy->error = $message . ". Date: " . date("Y-m-d H:i:s");
+                    $proxy->save();
+                    throw new \Exception("Something is wrong with the proxy (" . $this->selected_proxy["ip"] . "), please check if it is paid and if its data is recorded correctly");
+                } else {
+                    throw new \Exception($message);
+                }
             } else {
                 throw new \Exception($message);
             }
@@ -118,7 +122,8 @@ trait HelperTrait
         ]);
     }
 
-    private function mainProxyDeactivate(){
+    private function mainProxyDeactivate()
+    {
         if ($this->selected_proxy) {
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
@@ -127,12 +132,13 @@ trait HelperTrait
             $this->setDectiveServerIp();
         }
     }
+
     private function unpredictableError($account, $e, $type = "Unpredictable")
     {
         $message = $type . "!";
         $has_account = isset($account) && $account;
 
-        $message .= " Error: " . $e->getMessage().".";
+        $message .= " Error: " . $e->getMessage() . ".";
 
         $this->mainProxyDeactivate();
         if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
