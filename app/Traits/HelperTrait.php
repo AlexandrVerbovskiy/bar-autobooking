@@ -133,14 +133,15 @@ trait HelperTrait
         }
     }
 
-    private function unpredictableError($account, $e, $type = "Unpredictable")
+    private function unpredictableError($account, $e, $type = "Unpredictable", $need_to_deactivate_proxy=false)
     {
         $message = $type . "!";
         $has_account = isset($account) && $account;
 
         $message .= " Error: " . $e->getMessage() . ".";
 
-        $this->mainProxyDeactivate();
+        if($need_to_deactivate_proxy) $this->mainProxyDeactivate();
+
         if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
 
         if ($has_account) {
