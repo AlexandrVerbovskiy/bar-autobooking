@@ -50,6 +50,7 @@ class ControllerJob implements ShouldQueue
             }
 
             if ($need_restart) {
+                var_dump("need_restart");
                 ControllerJob::dispatch(["data" => $this->data, "type" => $this->type])
                     ->onQueue("controller")
                     ->delay(now()->addSecond());
@@ -58,16 +59,16 @@ class ControllerJob implements ShouldQueue
                     $this->data['proxy'] = $proxy;
                     $this->setActiveProxy($proxy);
                 } else {
+                    $this->data['proxy'] = null;
                     $this->setActiveServerIp();
                 }
-
                 if ($this->type == "searcher") {
                     SearcherJob::dispatch($this->data)->onQueue("searcher");
                 } else if ($this->type == "checker") {
                     $accounts = $this->data["accounts"];
-
                     if (count($accounts) > 0) {
                         $most_priority_account = $accounts[0];
+
                         foreach ($accounts as $account) {
                             if (!is_null($account["priority"]) && $most_priority_account["priority"] > $account["priority"]) $most_priority_account = $account;
                         }

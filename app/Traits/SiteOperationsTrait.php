@@ -28,7 +28,7 @@ trait SiteOperationsTrait
         if (!$proxy) return;
         $auth = $proxy->login . ":" . $proxy->password;
         $ip = $proxy->address;
-        $this->selected_proxy = ["id"=>$proxy->id, "auth" => $auth, "ip" => $ip];
+        $this->selected_proxy = ["id" => $proxy->id, "auth" => $auth, "ip" => $ip];
     }
 
 
@@ -60,6 +60,19 @@ trait SiteOperationsTrait
         } else {
             return $response;
         }
+    }
+
+    private function baseContinueAction($cookie, $link, $btn_key)
+    {
+        $response = $this->curlGet($this->site_link . $link, $cookie);
+        $crawler = new Crawler($response['body']);
+        $reshedule_btn = $crawler->filter(".button.primary.small-only-expanded[href$=$btn_key]");
+
+        if ($reshedule_btn->count() < 1) return false;
+        $link = $reshedule_btn->attr("href");
+
+        if (!$response['cookie']) return false;
+        return ["cookie" => $response['cookie'], "link" => $link];
     }
 
     public function signInFormInfo()
@@ -135,28 +148,31 @@ trait SiteOperationsTrait
             }
 
             $paid = true;
+            $schedule_type = "reschedule";
         } else if ($crawler->filter('.alert.application.card.needs_payment')->count() > 0) {
             $link = $crawler->filter('.alert.application.card.needs_payment .button.primary')->attr("href");
             $paid = false;
+            $schedule_type = null;
+        } else if ($crawler->filter('.alert.application.card.ready_to_schedule')->count() > 0) {
+            $link = $crawler->filter('.alert.application.card.ready_to_schedule .button.primary')->attr("href");
+            $paid = true;
+            $schedule_type = "schedule";
         } else {
             return false;
         }
 
         if (!$response['cookie']) return false;
-        return ["cookie" => $response['cookie'], "appointment_time" => $filtered_date, "link" => $link, "paid" => $paid];
+        return ["cookie" => $response['cookie'], "appointment_time" => $filtered_date, "link" => $link, "paid" => $paid, "schedule_type" => $schedule_type];
     }
 
-    public function continueActionInfo($cookie, $link)
+    public function scheduleActionInfo($cookie, $link)
     {
-        $response = $this->curlGet($this->site_link . $link, $cookie);
-        $crawler = new Crawler($response['body']);
-        $reshedule_btn = $crawler->filter('.button.primary.small-only-expanded[href$=appointment]');
+        return $this->baseContinueAction($cookie, $link, "continue");
+    }
 
-        if ($reshedule_btn->count() < 1) return false;
-        $link = $reshedule_btn->attr("href");
-
-        if (!$response['cookie']) return false;
-        return ["cookie" => $response['cookie'], "link" => $link];
+    public function rescheduleActionInfo($cookie, $link)
+    {
+        return $this->baseContinueAction($cookie, $link, "appointment");
     }
 
     public function preappointmentForm($response, $cookie)
@@ -236,15 +252,7 @@ trait SiteOperationsTrait
 
     public function unpaidContinueActionInfo($cookie, $link)
     {
-        $response = $this->curlGet($this->site_link . $link, $cookie);
-        $crawler = new Crawler($response['body']);
-        $reshedule_btn = $crawler->filter('.button.primary.small-only-expanded[href$=continue]');
-
-        if ($reshedule_btn->count() < 1) return false;
-        $link = $reshedule_btn->attr("href");
-
-        if (!$response['cookie']) return false;
-        return ["cookie" => $response['cookie'], "link" => $link];
+        return $this->baseContinueAction($cookie, $link, "continue");
     }
 
     public function paymentPageInfo($cookie, $link)
@@ -310,6 +318,39 @@ trait SiteOperationsTrait
             'cookies' => $cookie,
         ];
 
-        $this->guzzleWrapper("post",$link, $send_data);
+        $this->guzzleWrapper("post", $link, $send_data);
+    }
+
+    public function rescheduleResetContinueAction($cookie, $link)
+    {
+        $response = $this->curlGet($this->site_link . $link, $cookie);
+        $crawler = new Crawler($response['body']);
+        $reshedule_btn = $crawler->filter(".button.small.primary.small-only-expanded[data-method='delete']");
+
+        if ($reshedule_btn->count() < 1) return false;
+        $link = $reshedule_btn->attr("href");
+        var_dump("2");
+        $token = $crawler->filter("[name='csrf-token']")->attr("content");
+        var_dump("3");
+
+        if (!$response['cookie']) return false;
+        return ["cookie" => $response['cookie'], "link" => $link, "token" => $token];
+    }
+
+    public function rescheduleResetAction($cookie, $link, $token)
+    {
+        $send_data = ['headers' => [
+            'Accept' => '*/*;q=0.5, text/javascript, application/javascript, application/ecmascript, application/x-ecmascript',
+            'Accept-Language' => 'uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7,zh-TW;q=0.6,zh;q=0.5,ru;q=0.4',
+            'Content-Type' => 'application/x-www-form-urlencoded; charset=UTF-8',
+            'User-Agent' => $this->userAgent,
+
+        ],
+            'form_params' => [
+                '_method' => 'delete',
+                'authenticity_token' => $token
+            ],
+            'cookies' => $cookie];
+        $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
     }
 }

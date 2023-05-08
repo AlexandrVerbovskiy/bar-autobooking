@@ -27,6 +27,11 @@ const logSvg = `<svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" 
 <path d="M8 12H12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
+const resetSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" viewBox="0 0 16 16">
+  <path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/>
+  <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/>
+</svg>`;
+
 function formatDate(date) {
     if (!date) return "";
     let res = date.split(":");
@@ -39,11 +44,11 @@ function proxyHideBtnInner(hidden) {
     return (hidden ? hiddenSvg : shownSvg);
 }
 
-function proxyHideClass(hidden){
-    return hidden?"btn-danger":"btn-success";
+function proxyHideClass(hidden) {
+    return hidden ? "btn-danger" : "btn-success";
 }
 
-function strReplacer(elem){
+function strReplacer(elem) {
     elem = elem.replaceAll("<", "&lt;");
     elem = elem.replaceAll(">", "&gt;");
     return elem;
@@ -62,13 +67,13 @@ function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur, onFieldHid
         login = elem["login"];
         password = elem["password"];
         address = elem["address"];
-        hidden = elem["hidden"]?1:0;
+        hidden = elem["hidden"] ? 1 : 0;
         lastError = elem["error"] ?? null;
     }
 
     const idIInput = id ? `<input type="hidden" name="id" value="${id}">` : ``;
-    const inputStyles = id? "display: none":"display: inline";
-    const spanStyles = (id? "display: inline;":"display: none;")+" width: 100%; height: 21px; cursor: pointer;";
+    const inputStyles = id ? "display: none" : "display: inline";
+    const spanStyles = (id ? "display: inline;" : "display: none;") + " width: 100%; height: 21px; cursor: pointer;";
 
     return `<tr class="proxy">
                 <td><div class="proxy-field vertical-center">${idIInput}
@@ -86,7 +91,7 @@ function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur, onFieldHid
                         style="${inputStyles}" placeholder="address" name="address" value="${address}">
                     <span style="${spanStyles}" ondblclick="${onFieldClick}(this)">${address}</span>
                 </div></td>
-                <td class="last-error">${lastError?`<div class="text-danger">${strReplacer(lastError)}</div>`:"<div class='empty'>-</div>"}</td>
+                <td class="last-error">${lastError ? `<div class="text-danger">${strReplacer(lastError)}</div>` : "<div class='empty'>-</div>"}</td>
                 <td>
                     <div class="actions">
                         <input type="hidden" name="hidden" value="${hidden}">
@@ -171,7 +176,16 @@ function deleteBtn(id) {
     return btn;
 }
 
-function trElement(changeAvoidAccount, data) {
+function resetBtn(id, onClick) {
+    const btn = document.createElement("BUTTON");
+    btn.className = "btn btn-success reset-appointment action-btn";
+    btn.innerHTML = resetSvg;
+    btn.dataset.id = id;
+    btn.onclick = () => onClick(id, btn);
+    return btn;
+}
+
+function trElement(changeAvoidAccount, resetScheduleType, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.style.height = "50px";
@@ -181,6 +195,8 @@ function trElement(changeAvoidAccount, data) {
     const paidTypeHTML = data['paid_type'] == "unpaid" ? "Notifications" : (data['booked'] ? "Notifications" : "Booking");
     let paidTypeAttributes = data['paid_type'] == "paid" ? `onclick="changeAlgoType(this, ${data['id']})" ` : "";
     paidTypeAttributes += data['paid_type'] == "paid" ? `style="cursor: pointer" ` : "";
+
+    const scheduleType = data['paid_type'] == "paid" ? (data['schedule_type'] ? data['schedule_type'] : "unknown") : "-";
 
     //<td class="city">${data['city']}</td>
     tr.innerHTML =
@@ -192,6 +208,7 @@ function trElement(changeAvoidAccount, data) {
          <td>${formatDate(data['finded_date']) || "-"}</td>
          <td>${data['finded_city'] || "-"}</td>
          <td>${data['success'] === null ? "unknown" : (data['success'] ? "success" : "error")}</td>
+         <td>${scheduleType}</td>
          <td ${paidTypeAttributes}>${paidTypeHTML}</td>
 `;
 
@@ -202,6 +219,7 @@ function trElement(changeAvoidAccount, data) {
     actionDiv.appendChild(logBtn(data['id']));
     actionDiv.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
     actionDiv.appendChild(editBtn(data['id']));
+    if(scheduleType=="reschedule") actionDiv.appendChild(resetBtn(data['id'], resetScheduleType));
     actionDiv.appendChild(deleteBtn(data['id']));
     actionDiv.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
     actionTd.appendChild(actionDiv);

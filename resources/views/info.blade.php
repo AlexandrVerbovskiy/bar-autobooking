@@ -18,6 +18,13 @@
             </div>
 
             <div class="card-body">
+                <h5>Schedule types: </h5>
+                <p style="margin: 0;"><b>Schedule</b> - If you see this status, it means that the algorithm visited the site under this account at least once and found that the paid account had a previous booking.</p>
+                <p style="margin: 0;"><b>Reschedule</b> -If you see this status, it means that the algorithm visited the site under this account at least once and found that the paid account had no previous bookings.</p>
+                <p style="margin: 0;"><b>Unknown</b> - If you see this status, then most likely the bot has not yet visited the site under this account, or there was an error when entering the account.</p>
+            </div>
+
+            <div class="card-body">
                 <h5>Last log types: </h5>
                 <p style="margin: 0;"><b>Success</b> - If you see this status in the column, then the last login to the account was successful and some data was read, you can see detailed information in the row.</p>
                 <p style="margin: 0;"><b>Error</b> - If you see this status in the column, then the last login to the account was performed with an error, you can see detailed information in the row.</p>

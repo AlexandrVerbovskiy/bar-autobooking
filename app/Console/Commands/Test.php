@@ -21,7 +21,7 @@ class Test extends Command
      *
      * @var string
      */
-    protected $signature = 'command:test {number} {id}';
+    protected $signature = 'command:test {number=7} {id=0}';
 
     /**
      * The console command description.
@@ -40,14 +40,15 @@ class Test extends Command
     public function handle()
     {
         $account_id = $this->argument('id');
-        switch ($this->argument('number')) {
+        $number = $this->argument('number');
+        switch ($number) {
             case 1:
                 $proxy = Proxy::where("active", false)->where("hidden", false)->first();
                 $this->setProxy($proxy);
                 $this->base($account_id);
                 break;
             case 2:
-                ControllerJob::dispatch(["type"=>"searcher", "data"=>["account_id" => $account_id]])->onQueue("controller");
+                ControllerJob::dispatch(["type"=>"searcher", "data"=>["account_id"=>$account_id]])->onQueue("controller");
                 break;
             case 3:
                 $proxy = Proxy::where("active", false)->where("hidden", false)->first();
@@ -68,7 +69,7 @@ class Test extends Command
                     $this->sendMessageBot($res['message']);
                 break;
             case 4:
-                ControllerJob::dispatch(["type"=>"checker", "data"=>["account_id" => $account_id]])->onQueue("controller");
+                ControllerJob::dispatch(["type"=>"checker", "data"=>["accounts" => [["id"=>$account_id, "priority"=>null]]]])->onQueue("controller");
                 break;
             case 5:
                 $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
