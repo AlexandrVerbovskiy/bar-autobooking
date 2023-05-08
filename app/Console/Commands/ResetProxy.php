@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Proxy;
+use App\Models\GlobalValue;
 use Illuminate\Console\Command;
 
 class ResetProxy extends Command
@@ -11,7 +12,8 @@ class ResetProxy extends Command
 
     public function handle()
     {
-        Proxy::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -1 MINUTE) AND active=1")->update(["active"=> false]);
+        Proxy::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -2 MINUTE) AND active=1")->update(["active"=> false]);
+        GlobalValue::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -2 MINUTE) AND key='is_server_ip_in_use' AND value='true'")->update(["active"=> "false"]);
         return Command::SUCCESS;
     }
 }

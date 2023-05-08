@@ -77,6 +77,13 @@ trait HelperTrait
         return $res;
     }
 
+    private function validateErrorMessage($message){
+        if(str_contains($message, "cURL error 5:")) return true;
+        if(str_contains($message, "cURL error 56: Proxy CONNECT aborted")) return true;
+        if(str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) return true;
+        return false;
+    }
+
     private function guzzleWrapper($type, $url, $send_data)
     {
         try {
@@ -84,10 +91,9 @@ trait HelperTrait
             $send_data = $this->addProxy($send_data);
             $send_data['timeout'] = 10;
             return $client->request($type, $url, $send_data);
-        } catch (RequestException $e) {
+        } catch (\Exception $e) {
             $message = $e->getMessage();
-
-            if (str_contains($message, "cURL error 5:") || str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
+            if ($this->validateErrorMessage($message)) {
                 if (!is_null($this->selected_proxy)) {
                     $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                     $proxy->hidden = true;
@@ -151,7 +157,9 @@ trait HelperTrait
             $account->fetching_now = false;
             $account->save();
         } else {
-            $this->sendMessageDevBot("Searcher:" . $message);
+            $this->sendMessageDevBot("Unknown:" . $message);
         }
+
+        if(str_contains($e->getMessage(), "Something is wrong with the proxy")) $this->sendMessageMainBot("Error: " . $e->getMessage());
     }
 }

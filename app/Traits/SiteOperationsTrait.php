@@ -7,18 +7,6 @@ use GuzzleHttp\Cookie\CookieJar;
 
 trait SiteOperationsTrait
 {
-    /*
-     *
-     *     //["ip" => "185.241.150.218:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
-    private $proxy = [
-        ["ip" => "86.38.177.150:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
-        ["ip" => "86.38.177.198:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
-        ["ip" => "86.38.177.6:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
-        ["ip" => "86.38.177.210:50100", "auth" => "Selkostyukvitaly98:Z0d4CsI"],
-    ];
-     * */
-
-
     private $site_link = "https://ais.usvisa-info.com";
     private $userAgent = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36";
 
@@ -77,6 +65,7 @@ trait SiteOperationsTrait
     public function signInFormInfo()
     {
         $response = $this->curlGet($this->site_link . '/en-il/niv/users/sign_in');
+
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');

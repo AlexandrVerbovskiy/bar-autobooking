@@ -67,28 +67,31 @@ function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur, onFieldHid
     }
 
     const idIInput = id ? `<input type="hidden" name="id" value="${id}">` : ``;
+    const inputStyles = id? "display: none":"display: inline";
+    const spanStyles = (id? "display: inline;":"display: none;")+" width: 100%; height: 21px; cursor: pointer;";
+
     return `<tr class="proxy">
                 <td><div class="proxy-field vertical-center">${idIInput}
                     <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
-                        style="display: none" placeholder="login" name="login" value="${login}">
-                    <span ondblclick="${onFieldClick}(this)">${login}</span>
+                        style="${inputStyles}" placeholder="login" name="login" value="${login}">
+                    <span style="${spanStyles}" ondblclick="${onFieldClick}(this)">${login}</span>
                 </div></td>
                 <td><div class="proxy-field vertical-center">
                     <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
-                        style="display: none" placeholder="password" name="password" value="${password}">
-                    <span ondblclick="${onFieldClick}(this)">${password}</span>
+                        style="${inputStyles}" placeholder="password" name="password" value="${password}">
+                    <span style="${spanStyles}" ondblclick="${onFieldClick}(this)">${password}</span>
                 </div></td>
                 <td><div class="proxy-field vertical-center">
                     <input onchange="${onFieldInputChange}(this)" onblur="${onFieldInputBlur}(this)" type="text"
-                        style="display: none" placeholder="address" name="address" value="${address}">
-                    <span ondblclick="${onFieldClick}(this)">${address}</span>
+                        style="${inputStyles}" placeholder="address" name="address" value="${address}">
+                    <span style="${spanStyles}" ondblclick="${onFieldClick}(this)">${address}</span>
                 </div></td>
                 <td class="last-error">${lastError?`<div class="text-danger">${strReplacer(lastError)}</div>`:"<div class='empty'>-</div>"}</td>
                 <td>
                     <div class="actions">
                         <input type="hidden" name="hidden" value="${hidden}">
                         <button class="btn ${proxyHideClass(hidden)} action-btn" onclick="${onFieldHiddenClick}(this)">${proxyHideBtnInner(hidden)}</button>
-                        <button class="btn btn-danger action-btn" onclick="this.parentElement.remove()"><div>-</div></button>
+                        <button class="btn btn-danger action-btn" onclick="this.closest('.proxy').remove()"><div>-</div></button>
                     </div>
                 </td>
             </tr>`;
