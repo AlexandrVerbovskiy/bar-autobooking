@@ -377,13 +377,13 @@ trait SearchDateTrait
             }
 
             if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"] . " Proxy: $this->selected_proxy");
+
             if (array_key_exists("new_date", $res)) {
                 $this->bookFirstPayedUserWithDateBefore($res["new_date"], $maxCountRequests);
             }
 
             $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
             if (!$changed) $this->changeActiveAccount($account);
-
             return true;
         } catch (\Exception $e) {
             $this->unpredictableError($account, $e, "Searcher", $need_to_deactivate_proxy);

@@ -39,9 +39,15 @@ class SearcherJob implements ShouldQueue
      */
     public function handle()
     {
-        var_dump("Proxy started: $this->selected_proxy");
-        $this->setProxy($this->getted_proxy);
-        $this->base($this->account_id);
-        var_dump("Proxy ended: $this->selected_proxy");
+        try {
+            $proxy = $this->getted_proxy;
+            $proxy_id = $proxy ? $proxy->id : "null";
+            $this->setProxy($proxy);
+            var_dump("Proxy getted: $proxy_id");
+            $this->base($this->account_id);
+            var_dump("Proxy ended: $proxy_id");
+        }catch (\Exception $e){
+            var_dump($e);
+        }
     }
 }

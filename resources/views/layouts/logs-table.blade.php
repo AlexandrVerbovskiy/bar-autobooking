@@ -39,8 +39,8 @@
                 <input type="radio" name="options" id="error_table" style="display: none;"> Errors Logs
             </label>
         </div>
-        <div class="row">
-            <div class="col-sm-12">
+        <div class="row" style="max-width: 100%;overflow-x: auto; margin: 0;">
+            <div class="col-sm-12" style="padding: 0; margin: 0;">
                 <table class="table table-striped table-bordered dataTable" id="success">
                     <thead>
                     <tr>
