@@ -94,8 +94,6 @@ trait SearchDateTrait
         }
 
         $cookie = $finded['cookie'];
-        $actual_cities['date'] = $finded['day'];
-        $actual_cities['time'] = $higher_time;
         return ["cookie" => $cookie, "day" => $finded['day'], "time" => $higher_time];
     }
 
@@ -131,7 +129,6 @@ trait SearchDateTrait
             foreach ($actual_cities as $key => $actual_city) {
                 $actual_city_id = $actual_city["id"];
                 $sixthResult = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city_id);
-
                 if (array_key_exists("error", $sixthResult) && $sixthResult["error"]) return $sixthResult;
                 $actual_cities[$key]['day'] = $sixthResult['day'];
                 $actual_cities[$key]['time'] = $sixthResult['time'];
@@ -145,6 +142,7 @@ trait SearchDateTrait
 
             if ($finded['id'] != $actual_city_id) {
                 $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $finded['id']);
+                if (array_key_exists("error", $res) && $res["error"]) return $res;
                 $cookie = $res['cookie'];
                 $finded['day'] = $res['day'];
                 $finded['time'] = $res['time'];
@@ -158,6 +156,7 @@ trait SearchDateTrait
                 if($this->getCity($actual_city["name"]) == $this->getCity($city)){
                     $finded = $actual_city;
                     $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city['id']);
+                    if (array_key_exists("error", $res) && $res["error"]) return $res;
                     $cookie = $res['cookie'];
                     $finded['day'] = $res['day'];
                     $finded['time'] = $res['time'];
