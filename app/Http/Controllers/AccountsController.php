@@ -25,7 +25,7 @@ class AccountsController
             $join->on('logs.account_id', '=', 'accounts.id')
                 ->whereRaw('logs.created_at = (select max(created_at) from logs where logs.account_id = accounts.id)');
         })->where("accounts.email", "like", "%$paginate_search%")
-            ->orderByRaw('ISNULL(priority), priority ASC, id ASC')->paginate($paginate_count, ['accounts.*', 'logs.success']);
+            ->orderByRaw('ISNULL(priority), priority ASC, id ASC')->toSql();
         return view('accounts', ['accounts'=>$accounts, "count"=>$paginate_count, "search"=>$paginate_search]);
     }
 
