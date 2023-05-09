@@ -17,7 +17,7 @@ body {
 
 .accounts-table td:last-of-type {
     text-align: start;
-    width: 183px;
+    width: 223px;
 }
 
 table .action-btn {
@@ -65,4 +65,14 @@ table td .actions{
 
 .proxy .last-error .empty{
    margin-left: 30px;
+}
+
+.accounts-table td{
+    vertical-align: middle;
+}
+
+.accounts-table td select {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
 }

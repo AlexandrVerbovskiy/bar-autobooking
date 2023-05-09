@@ -28,7 +28,9 @@
                                 <th scope="col">Last date found</th>
                                 <th scope="col">Last city found</th>
                                 <th scope="col">Last log type</th>
+                                <th scope="col">Schedule type</th>
                                 <th scope="col">Algorithm type</th>
+                                <th scope="col">Target city</th>
                                 <th scope="col">Actions</th>
                             </tr>
                             </thead>
@@ -45,19 +47,19 @@
 </div>
 
 <script>
-    const localTrElement = trElement.bind(undefined, changeAvoidFetch)
+    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity)
 
-    const changeAlgoType = (event, id) => post(<?=json_encode(url('change-algo'))?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
+    const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
 
     const closeFormBtnInit = () =>
         document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
 
     function rewriteFetch(data, callback) {
-        post(<?=json_encode(url('rewrite-all'))?>, data, callback);
+        post(<?= json_encode(url('rewrite-all')) ?>, data, callback);
     }
 
     function changeAvoidFetch(id, callback) {
-        post(<?=json_encode(url('change-avoid'))?>, {id}, callback);
+        post(<?= json_encode(url('change-avoid')) ?>, {id}, callback);
     }
 
     function handleChangeFile(e) {
@@ -77,7 +79,7 @@
                     actualElem['password'] = elem;
                     /*} else if (index % 5 === 2) {
                         actualElem['city'] = elem;*/
-                } else if (index % 4 === 3) {
+                } else if (index % 4 === 2) {
                     actualElem['date'] = elem;
                     accounts.push({...actualElem})
                     actualElem = {};
@@ -103,15 +105,32 @@
         fr.readAsText(file);
     }
 
+    function handleChangeCity(id, city){
+        city = city ?? null;
+        post(<?= json_encode(url('change-city')) ?>, {id, city});
+    }
+
     function handleChangePriority(elem, id, prevValue) {
         let priority = elem.value;
         if ((priority != "" && Number(priority) < 1) || prevValue == priority) return;
         if (priority == "") priority = null;
-        post(<?=json_encode(url('change-priority'))?>, {id, priority});
+        post(<?= json_encode(url('change-priority')) ?>, {id, priority});
+    }
+
+    function handleResetScheduleType(id, btn) {
+        console.log(id);
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>`;
+        post(<?= json_encode(url('reset-schedule-type')) ?>, {id}, res => {
+            console.log(res);
+            btn.closest("tr").querySelector(".schedule-type").innerHTML="schedule";
+            btn.remove();
+        }, () => {
+            btn.innerHTML = resetSvg;
+        });
     }
 
     function onAcceptedDelete(elem, id) {
-        post(<?=json_encode(url('delete'))?>, {id}, () => {
+        post(<?= json_encode(url('delete')) ?>, {id}, () => {
             elem.parentElement.querySelector("[data-bs-dismiss='modal']").click();
             elem.closest("tr").remove();
         });

@@ -65,7 +65,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
         if ($account->fetching_now) {
             $accounts_to_send = [["id"=>$account->id, "priority"=>$account->priority]];
-            ControllerJob::dispatch(['type' => 'checker', 'data' => ["accounts"=>$accounts_to_send]])->onQueue("controller")->delay(now()->addSecond());
+            //ControllerJob::dispatch(['type' => 'checker', 'data' => ["accounts"=>$accounts_to_send]])->onQueue("controller")->delay(now()->addSecond());
             return false;
         }
         return $account;

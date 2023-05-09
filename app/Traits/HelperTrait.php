@@ -61,6 +61,12 @@ trait HelperTrait
         $this->setServerIpStatus("false");
     }
 
+    private function getCity($city)
+    {
+        if (strtolower($city) == "jerusalem") return "Jerusalem";
+        return "Tel Aviv";
+    }
+
     private function defaultBlockedSessionTime()
     {
         $accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();

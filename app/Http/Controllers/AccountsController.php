@@ -2,18 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Log;
+use App\Traits\HelperTrait;
+use App\Traits\SiteOperationsTrait;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\DB;
 use \App\Models\Account;
 
 class AccountsController
 {
-    private function generateCity($city)
-    {
-        return (strtolower($city) != "jerusalem" && strtolower($city) != "Tel Aviv") ? "Tel Aviv" : $city;
-    }
+    use SiteOperationsTrait;
+    use HelperTrait;
 
     public function all()
     {
@@ -57,8 +55,8 @@ class AccountsController
         $data['id'] = $request->input('id');
         $data['email'] = $request->input('email');
         $data['password'] = $request->input('password');
-        //$data['city'] = $request->input('city');
-        $data['date'] = $request->input('date')??"";
+        $data['city'] = $request->input('city');
+        $data['date'] = $request->input('date') ?? "";
 
         try {
             $findedByData = Account::where(["email" => $data['email']])->first();
@@ -69,7 +67,7 @@ class AccountsController
                     ->with('error', "An account with the same data was created earlier. His id = " . $findedByData['id'])
                     ->withInput(\Illuminate\Support\Facades\Request::except(''));
             } else if ($findedByData && $findedByData['id'] == $data['id']) {
-                if (/*$findedByData["city"] == $data['city'] &&*/ $findedByData["password"] == $data['password'] && $findedByData["date"] == $data['date'])
+                if ($findedByData["city"] == $data['city'] && $findedByData["password"] == $data['password'] && $findedByData["date"] == $data['date'])
                     return redirect()
                         ->back()
                         ->withInput(\Illuminate\Support\Facades\Request::except(''));
@@ -79,8 +77,7 @@ class AccountsController
             $account->email = $data['email'];
             $account->password = $data['password'];
             $account->date = $data['date'];
-            //$account->city = $this->generateCity($data['city']);
-            $account->city = "Tel Aviv";
+            $account->city = $data['city'] ?? null;
             $account->save();
 
             return redirect()->to(url("/account-edit/" . $account["id"]))->with('success', "Account successfully saved");
@@ -99,16 +96,9 @@ class AccountsController
         if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
         $accounts = json_decode($request->getContent(), true);
-        $accounts_to_insert = [];
-        foreach ($accounts as $account) {
-            //$account["city"] = $this->generateCity($account['city']);
-            $account["city"] = "Tel Aviv";
-            $accounts_to_insert[] = $account;
-        }
-
         try {
             Account::truncate();
-            Account::insert($accounts_to_insert);
+            Account::insert($accounts);
             $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
         } catch (\Exception $e) {
@@ -194,6 +184,52 @@ class AccountsController
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong", "full_message" => $e->getMessage()]);
+        }
+    }
+
+    public function changeCity(Request $request)
+    {
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        $data = json_decode($request->getContent(), true);
+
+        try {
+            $account = Account::where(['id' => $data['id']])->first();
+            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+            $account->city = strlen($data['city']) < 1 ? null : $data['city'];
+            $account->save();
+
+            $message = "Account target city changed successfully";
+            return json_encode(["error" => false, "message" => $message]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong", "full_message" => $e->getMessage()]);
+        }
+    }
+
+    public function resetScheduleType(Request $request)
+    {
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        $data = json_decode($request->getContent(), true);
+
+        try {
+            $account = Account::where(['id' => $data['id']])->first();
+            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+            if ($account->schedule_type != "reschedule") return json_encode(["error" => true, "message" => "Reset schedule type not found for this account"]);
+
+            $sign_in_form_res = $this->signInFormInfo();
+            $sign_in_res = $this->signIn($sign_in_form_res["cookie"], $sign_in_form_res["token"], $account->email, $account->password);
+            $account_info = $this->accountPageInfo($sign_in_res["cookie"]);
+            $continue_res = $this->rescheduleResetContinueAction($account_info["cookie"], $account_info["link"]);
+            if ($continue_res) {
+                $this->rescheduleResetAction($continue_res["cookie"], $continue_res["link"], $continue_res["token"]);
+                $account->schedule_type = "schedule";
+                $account->save();
+                return json_encode(["error" => false, "message" => "Schedule type reset successfully"]);
+            } else {
+                return json_encode(["error" => true, "message" => "Reset schedule type not found for this account"]);
+            }
+        } catch (\Exception $e) {
+            return json_encode(["error" => true, $e->getMessage()]);
         }
     }
 }

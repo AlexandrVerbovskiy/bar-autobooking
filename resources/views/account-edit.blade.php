@@ -55,9 +55,19 @@
                         <label class="form-label">City</label>
                         <input name="city" value="{{$city}}" type="text" class="form-control" placeholder="Enter city">
                     </div>-->
+
                     <div class="col-md-12">
                         <label class="form-label">Date</label>
                         <input name="date" value="{{$date}}" type="text" class="form-control" placeholder="Date">
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">City</label>
+                        <select name="city" type="text" class="form-control">
+                            <option value="" @if(!$city) selected @endif>Any</option>
+                            <option value="Jerusalem" @if($city=="Jerusalem") selected @endif>Jerusalem</option>
+                            <option value="Tel Aviv" @if($city=="Tel Aviv") selected @endif>Tel Aviv</option>
+                        </select>
                     </div>
 
                     <div class="col-12">
