@@ -17,33 +17,70 @@
             <div class="mx-auto">
                 <div class="card">
                     <div class="card-body" style=" overflow-x: auto;">
-                        <table class="accounts-table table mb-0 table-striped">
-                            <thead>
-                            <tr>
-                                <th scope="col">#</th>
-                                <th scope="col">Priority</th>
-                                <th scope="col">Email</th>
-                                <th scope="col">Paid type</th>
-                                <th scope="col">Target date</th>
-                                <th scope="col">Last date found</th>
-                                <th scope="col">Last city found</th>
-                                <th scope="col">Last log type</th>
-                                <th scope="col">Schedule type</th>
-                                <th scope="col">Algorithm type</th>
-                                <th scope="col">Target city</th>
-                                <th scope="col">Actions</th>
-                            </tr>
-                            </thead>
-                            <tbody>
+                        <div id="example_wrapper" class="dataTables_wrapper dt-bootstrap5">
+                            <div class="row">
+                                <div class="col-sm-12 col-md-6">
+                                    <div class="dataTables_length" id="example_length">
+                                        <label style="display: flex; align-items: center;">
+                                            <span style="margin-right: 4px;">Show </span>
+                                            <select
+                                                style="margin-right: 4px; width: 70px;"
+                                                name="count" aria-controls="example"
+                                                class="form-select form-select-sm">
+                                                <option value="10" @if($count==10) selected @endif>10</option>
+                                                <option value="25" @if($count==25) selected @endif>25</option>
+                                                <option value="50" @if(!$count || $count==50) selected @endif>50</option>
+                                                <option value="100" @if($count==100) selected @endif>100</option>
+                                            </select>
+                                            <span> entries</span>
+                                        </label></div>
+                                </div>
+                                <div class="col-sm-12 col-md-6">
+                                    <div id="example_filter" class="dataTables_filter">
+                                        <label style="display: flex; align-items: center; justify-content: flex-end;">
+                                            <span style="margin-right: 6px;">Search:</span>
+                                            <input
+                                                value="{{$search}}"
+                                                type="search"
+                                                name="search"
+                                                class="form-control form-control-sm"
+                                                placeholder=""
+                                                aria-controls="example" style="width: 200px;"></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <table class="accounts-table table table-striped" style="margin-bottom:10px;">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Email</th>
+                                        <th scope="col">Paid type</th>
+                                        <th scope="col">Target date</th>
+                                        <th scope="col">Last date found</th>
+                                        <th scope="col">Last city found</th>
+                                        <th scope="col">Last log type</th>
+                                        <th scope="col">Schedule type</th>
+                                        <th scope="col">Algorithm type</th>
+                                        <th scope="col">Target city</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
 
-                            </tbody>
-                        </table>
+                                    </tbody>
+                                </table>
+                            </div>
+                            {{$accounts->links("vendor.pagination.custom")}}
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-        <!--end row-->
     </div>
+    <!--end row-->
+</div>
 </div>
 
 <script>
@@ -105,7 +142,7 @@
         fr.readAsText(file);
     }
 
-    function handleChangeCity(id, city){
+    function handleChangeCity(id, city) {
         city = city ?? null;
         post(<?= json_encode(url('change-city')) ?>, {id, city});
     }
@@ -122,7 +159,7 @@
         btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>`;
         post(<?= json_encode(url('reset-schedule-type')) ?>, {id}, res => {
             console.log(res);
-            btn.closest("tr").querySelector(".schedule-type").innerHTML="schedule";
+            btn.closest("tr").querySelector(".schedule-type").innerHTML = "schedule";
             btn.remove();
         }, () => {
             btn.innerHTML = resetSvg;
@@ -142,7 +179,21 @@
 
     document.querySelector("#rewrite_all_accounts_input").addEventListener("change", handleChangeFile);
 
-    const data = @json($accounts);
+    const data = @json($accounts)["data"];
     data.forEach(account => document.querySelector("table tbody").appendChild(localTrElement(account)))
+
+
+
+    document.querySelector("input[name=search]").addEventListener("change", e=>{
+        let link = "/accounts?search="+e.target.value;
+        if({{$count}}) link+="&count={{$count}}";
+        window.location = encodeURI(link);
+    });
+
+    document.querySelector("select[name=count]").addEventListener("change", e=>{
+        let link = "/accounts?count="+e.target.value;
+        if({{$count}}) link+="&search={{$search}}";
+        window.location = encodeURI(link);
+    });
 </script>
 @include('layouts.footer')

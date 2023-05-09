@@ -17,12 +17,16 @@ class AccountsController
     {
         if (!auth()->check())
             return redirect()->to('/login');
+
+        $paginate_count = $_GET["count"]??50;
+        $paginate_search = $_GET["search"]??"";
+
         $accounts = DB::table('accounts')->leftJoin("logs", function ($join) {
             $join->on('logs.account_id', '=', 'accounts.id')
                 ->whereRaw('logs.created_at = (select max(created_at) from logs where logs.account_id = accounts.id)');
-        })
-            ->orderByRaw('ISNULL(priority), priority ASC, id ASC')->get(['accounts.*', 'logs.success']);
-        return view('accounts', compact('accounts'));
+        })->where("accounts.email", "like", "%$paginate_search%")
+            ->orderByRaw('ISNULL(priority), priority ASC, id ASC')->paginate($paginate_count, ['accounts.*', 'logs.success']);
+        return view('accounts', ['accounts'=>$accounts, "count"=>$paginate_count, "search"=>$paginate_search]);
     }
 
     public function accountInfo(Request $request, $id)

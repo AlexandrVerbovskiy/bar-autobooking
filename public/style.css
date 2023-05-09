@@ -76,3 +76,7 @@ table td .actions{
     border: 0;
     cursor: pointer;
 }
+
+.pagination .relative.z-0.inline-flex.shadow-sm.rounded-md{
+    display: flex;
+}
