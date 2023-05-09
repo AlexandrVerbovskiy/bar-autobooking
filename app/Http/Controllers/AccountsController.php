@@ -219,9 +219,7 @@ class AccountsController
             $sign_in_form_res = $this->signInFormInfo();
             $sign_in_res = $this->signIn($sign_in_form_res["cookie"], $sign_in_form_res["token"], $account->email, $account->password);
             $account_info = $this->accountPageInfo($sign_in_res["cookie"]);
-            return json_encode(["error" => false, "message" => "Schedule type reset successfully"]);
-
-            /*$continue_res = $this->rescheduleResetContinueAction($account_info["cookie"], $account_info["link"]);
+            $continue_res = $this->rescheduleResetContinueAction($account_info["cookie"], $account_info["link"]);
             if ($continue_res) {
                 $this->rescheduleResetAction($continue_res["cookie"], $continue_res["link"], $continue_res["token"]);
                 $account->schedule_type = "schedule";
@@ -229,7 +227,7 @@ class AccountsController
                 return json_encode(["error" => false, "message" => "Schedule type reset successfully"]);
             } else {
                 return json_encode(["error" => true, "message" => "Reset schedule type not found for this account"]);
-            }*/
+            }
         } catch (\Exception $e) {
             return json_encode(["error" => true, $e->getMessage()]);
         }
