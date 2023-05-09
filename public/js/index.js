@@ -185,6 +185,14 @@ function resetBtn(id, onClick) {
     return btn;
 }
 
+function unactiveResetBtn() {
+    const btn = document.createElement("BUTTON");
+    btn.className = "btn btn-secondary action-btn";
+    btn.innerHTML = resetSvg;
+    btn.disabled = true;
+    return btn;
+}
+
 function citySelect(id, city, onChange) {
     const jerusalem = document.createElement("OPTION");
     jerusalem.innerHTML = "Jerusalem";
@@ -255,6 +263,7 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
     actionDiv.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
     actionDiv.appendChild(editBtn(data['id']));
     if (scheduleType == "reschedule") actionDiv.appendChild(resetBtn(data['id'], resetScheduleType));
+    else actionDiv.appendChild(unactiveResetBtn());
     actionDiv.appendChild(deleteBtn(data['id']));
     actionDiv.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
     actionTd.appendChild(actionDiv);
