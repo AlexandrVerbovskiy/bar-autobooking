@@ -315,9 +315,7 @@ trait SiteOperationsTrait
 
         if ($reshedule_btn->count() < 1) return false;
         $link = $reshedule_btn->attr("href");
-        var_dump("2");
         $token = $crawler->filter("[name='csrf-token']")->attr("content");
-        var_dump("3");
 
         if (!$response['cookie']) return false;
         return ["cookie" => $response['cookie'], "link" => $link, "token" => $token];
