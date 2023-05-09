@@ -185,7 +185,39 @@ function resetBtn(id, onClick) {
     return btn;
 }
 
-function trElement(changeAvoidAccount, resetScheduleType, data) {
+function citySelect(id, city, onChange) {
+    const jerusalem = document.createElement("OPTION");
+    jerusalem.innerHTML = "Jerusalem";
+    jerusalem.value = "Jerusalem";
+
+    const telAviv = document.createElement("OPTION");
+    telAviv.innerHTML = "Tel Aviv";
+    telAviv.value = "Tel Aviv";
+
+    const any = document.createElement("OPTION");
+    any.innerHTML = "Any";
+    any.value = "";
+
+
+    if (!city) {
+        any.selected = true;
+    } else if (city && city.toLowerCase() == "jerusalem") {
+        jerusalem.selected = true;
+    } else if (city && city.toLowerCase() == "tel aviv") {
+        telAviv.selected = true;
+    }
+
+    const select = document.createElement("SELECT");
+    select.id = "city_select";
+    select.appendChild(any);
+    select.appendChild(jerusalem);
+    select.appendChild(telAviv);
+    select.onchange = (e) => onChange(id, e.target.value);
+
+    return select;
+}
+
+function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.style.height = "50px";
@@ -208,9 +240,12 @@ function trElement(changeAvoidAccount, resetScheduleType, data) {
          <td>${formatDate(data['finded_date']) || "-"}</td>
          <td>${data['finded_city'] || "-"}</td>
          <td>${data['success'] === null ? "unknown" : (data['success'] ? "success" : "error")}</td>
-         <td>${scheduleType}</td>
+         <td class="schedule-type">${scheduleType}</td>
          <td ${paidTypeAttributes}>${paidTypeHTML}</td>
 `;
+
+    const cityTd = document.createElement("TD");
+    cityTd.appendChild(citySelect(data['id'], data['city'], changeCity));
 
     const actionTd = document.createElement("TD");
     const actionDiv = document.createElement("DIV");
@@ -219,10 +254,12 @@ function trElement(changeAvoidAccount, resetScheduleType, data) {
     actionDiv.appendChild(logBtn(data['id']));
     actionDiv.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
     actionDiv.appendChild(editBtn(data['id']));
-    if(scheduleType=="reschedule") actionDiv.appendChild(resetBtn(data['id'], resetScheduleType));
+    if (scheduleType == "reschedule") actionDiv.appendChild(resetBtn(data['id'], resetScheduleType));
     actionDiv.appendChild(deleteBtn(data['id']));
     actionDiv.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
     actionTd.appendChild(actionDiv);
+
+    tr.appendChild(cityTd);
     tr.appendChild(actionTd);
     return tr;
 }

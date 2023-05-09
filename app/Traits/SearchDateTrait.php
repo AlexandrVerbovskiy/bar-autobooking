@@ -101,14 +101,20 @@ trait SearchDateTrait
 
     public function paidUsersAlgorithm($cookie, $link, $schedule_type, $city = null)
     {
-        if($schedule_type=="reschedule") $fourthResult = $this->rescheduleActionInfo($cookie, $link);
-        else if($schedule_type=="schedule") $fourthResult = $this->scheduleActionInfo($cookie, $link);
+        if($schedule_type=="reschedule") {
+            var_dump("reschedule");
+            $fourthResult = $this->rescheduleActionInfo($cookie, $link);
+        }
+        else if($schedule_type=="schedule") {
+            var_dump("schedule");
+            $fourthResult = $this->scheduleActionInfo($cookie, $link);
+        }
 
         if (!$fourthResult)
             return ["error" => true, "page" => "continue_action_info"];
 
         $main_link = $fourthResult['link'];
-        $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link, $city);
+        $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link);
         if (!$fifthResult)
             return ["error" => true, "page" => "appointment_page_info"];
 
@@ -118,31 +124,50 @@ trait SearchDateTrait
 
         $cookie = $fifthResult['cookie'];
         $actual_cities = $fifthResult['cities'];
-        $actual_city_id = null;
-        foreach ($actual_cities as $key => $actual_city) {
-            $actual_city_id = $actual_city["id"];
-            $sixthResult = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city_id);
 
-            if (array_key_exists("error", $sixthResult) && $sixthResult["error"]) return $sixthResult;
-            $actual_cities[$key]['day'] = $sixthResult['day'];
-            $actual_cities[$key]['time'] = $sixthResult['time'];
-            $cookie = $sixthResult['cookie'];
+        if(is_null($city)) {
+            var_dump("null");
+            $actual_city_id = null;
+            foreach ($actual_cities as $key => $actual_city) {
+                $actual_city_id = $actual_city["id"];
+                $sixthResult = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city_id);
+
+                if (array_key_exists("error", $sixthResult) && $sixthResult["error"]) return $sixthResult;
+                $actual_cities[$key]['day'] = $sixthResult['day'];
+                $actual_cities[$key]['time'] = $sixthResult['time'];
+                $cookie = $sixthResult['cookie'];
+            }
+            usort($actual_cities, function ($a, $b) {
+                return strtotime($a['day']) - strtotime($b['day']);
+            });
+
+            $finded = $actual_cities[0];
+
+            if ($finded['id'] != $actual_city_id) {
+                $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $finded['id']);
+                $cookie = $res['cookie'];
+                $finded['day'] = $res['day'];
+                $finded['time'] = $res['time'];
+            }
+        }else{
+            var_dump("unnull");
+
+            foreach ($actual_cities as $actual_city) {
+                var_dump("Getted: ", $actual_city["name"], $this->getCity($city));
+
+                if($this->getCity($actual_city["name"]) == $this->getCity($city)){
+                    $finded = $actual_city;
+                    $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city['id']);
+                    $cookie = $res['cookie'];
+                    $finded['day'] = $res['day'];
+                    $finded['time'] = $res['time'];
+                }
+            }
         }
 
-        usort($actual_cities, function ($a, $b) {
-            return strtotime($a['day']) - strtotime($b['day']);
-        });
-        $finded = $actual_cities[0];
-
-        if ($finded['id'] != $actual_city_id) {
-            $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $finded['id']);
-            $cookie = $res['cookie'];
-            $finded['day'] = $res['day'];
-            $finded['time'] = $res['time'];
-        }
+        if(!isset($finded)) return ["error" => true, "page" => "city info error"];
 
         $new_url = explode('/times', $main_link)[0];
-
         return ['cookie' => $cookie, 'link' => $this->site_link . $new_url, "date" => $finded['day'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $fifthResult['token']];
     }
 
@@ -150,7 +175,7 @@ trait SearchDateTrait
     {
         $type = "paid";
         if ($res['paid']) {
-            $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link'], $res['schedule_type']/*, $account->city*/);
+            $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link'], $res['schedule_type'], $account->city);
             $account->schedule_type = $res['schedule_type'];
             $account->save();
         } else {
@@ -283,10 +308,10 @@ trait SearchDateTrait
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with UNPAID type with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city"];
 
         if (!$account->booked) {
-            $account->booked = true;
-            $account->schedule_type="reschedule";
+            //$account->booked = true;
+            //$account->schedule_type="reschedule";
             $account->save();
-            $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
+            //$this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS"];
         } else {
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "message" => "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city"];

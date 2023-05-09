@@ -55,3 +55,4 @@ Route::post('/save-proxy', [SettingsController::class, 'saveProxy']);
 Route::post('/change-avoid',  [AccountsController::class, 'changeAvoid']);
 Route::post('/change-priority',  [AccountsController::class, 'changePriority']);
 Route::post('/reset-schedule-type',  [AccountsController::class, 'resetScheduleType']);
+Route::post('/change-city',  [AccountsController::class, 'changeCity']);

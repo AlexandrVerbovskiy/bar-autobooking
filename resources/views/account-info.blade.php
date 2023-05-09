@@ -64,6 +64,17 @@
                     </div>
                 </div>
 
+                @if($account['paid_type'] == "paid")
+                <div class="row">
+                    <div class="col-sm-4">
+                        <p>Schedule type:</p>
+                    </div>
+                    <div class="col-sm-8">
+                        <p>{{$account['schedule_type'] ?? "unknown"}}</p>
+                    </div>
+                </div>
+                @endif
+
                 <div class="row">
                     <div class="col-sm-4">
                         <p>Last period of activity:</p>

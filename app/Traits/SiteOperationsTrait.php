@@ -32,13 +32,6 @@ trait SiteOperationsTrait
     }
 
 
-    private function getCity($city)
-    {
-        if (strtolower($city) == "jerusalem") return "Jerusalem";
-        return "Tel Aviv";
-    }
-
-
     private function curlGet($url, $cookie = null, $token = null)
     {
         $headers = [];
@@ -192,7 +185,7 @@ trait SiteOperationsTrait
         return false;
     }
 
-    public function appointmentPageInfo($cookie, $link, $city = null)
+    public function appointmentPageInfo($cookie, $link)
     {
         $response = $this->curlGet($this->site_link . $link, $cookie);
         $crawler = new Crawler($response['body']);
@@ -209,10 +202,6 @@ trait SiteOperationsTrait
         $city_select = $crawler->filter('#appointments_consulate_appointment_facility_id');
         if ($city_select->count() < 1) return false;
 
-        /*if ($crawler->filter('#consulate_date_time_not_available')->first()->count() > 0) {
-            $cities = [];
-        } else {*/
-        //$city = $this->getCity($city);
         $cities = $city_select->filter('option')->each(function ($option) {
             if ($option->attr('value')) return [
                 'id' => $option->attr('value'),
@@ -223,9 +212,6 @@ trait SiteOperationsTrait
         foreach ($cities as $key => $elem) {
             if (is_null($elem)) unset($cities[$key]);
         }
-        //}
-
-        //$city_id =$city_select->filterXPath("//option[contains(text(), '$city')]")->attr("value");
 
         $token = $crawler->filter("[name=authenticity_token]")->attr("value");
         if (!$response['cookie']) return false;
