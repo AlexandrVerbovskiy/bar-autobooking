@@ -7,6 +7,7 @@ use App\Traits\SiteOperationsTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use \App\Models\Account;
+use Illuminate\Support\Facades\Response;
 
 class AccountsController
 {
@@ -18,15 +19,15 @@ class AccountsController
         if (!auth()->check())
             return redirect()->to('/login');
 
-        $paginate_count = $_GET["count"]??50;
-        $paginate_search = $_GET["search"]??"";
+        $paginate_count = $_GET["count"] ?? 50;
+        $paginate_search = $_GET["search"] ?? "";
 
         $accounts = DB::table('accounts')->leftJoin("logs", function ($join) {
             $join->on('logs.account_id', '=', 'accounts.id')
                 ->whereRaw('logs.created_at = (select max(created_at) from logs where logs.account_id = accounts.id)');
         })->where("accounts.email", "like", "%$paginate_search%")
             ->orderByRaw('ISNULL(priority), priority ASC, id ASC')->paginate($paginate_count, ['accounts.*', 'logs.success']);
-        return view('accounts', ['accounts'=>$accounts, "count"=>$paginate_count, "search"=>$paginate_search]);
+        return view('accounts', ['accounts' => $accounts, "count" => $paginate_count, "search" => $paginate_search]);
     }
 
     public function accountInfo(Request $request, $id)
@@ -91,6 +92,50 @@ class AccountsController
                 ->back()
                 ->with('error', $e->getMessage())
                 ->withInput(\Illuminate\Support\Facades\Request::except(''));
+        }
+    }
+
+    public function multyInsert()
+    {
+        return view("accounts-file-insert");
+    }
+
+    public function exportAccounts()
+    {
+        if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
+        $accounts = Account::all();
+        $data = [];
+        foreach ($accounts as $account) {
+            $new_elem = [];
+            $new_elem["email"] = $account->email;
+            $new_elem["password"] = $account->password;
+            $new_elem["date"] = $account->date;
+            $data[] = $new_elem;
+        }
+        return json_encode(["error" => false, "data" => $data]);
+    }
+
+    public function addAll(Request $request)
+    {
+
+        if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
+
+        $accounts = json_decode($request->getContent(), true);
+        try {
+            $new_accounts_emails = [];
+            foreach ($accounts as $account) {
+                $new_accounts_emails[] = $account["email"];
+            }
+
+            $duplicated_accounts = Account::whereIn("email", $new_accounts_emails)->get();
+            if ($duplicated_accounts->count() > 0) return json_encode(["error" => true, "message" => "Account " . $duplicated_accounts->first()->email . " was added before"]);
+
+            Account::insert($accounts);
+            $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
+            return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => $e->getMessage()]);
         }
     }
 

@@ -47,7 +47,11 @@ Route::get('/logs',  [LogsController::class, 'all']);
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);
 Route::post('/change-algo', [AccountsController::class, 'changeAlgorythmType']);
+
+Route::get('/multy-insert', [AccountsController::class, 'multyInsert']);
+Route::get('/download-accounts', [AccountsController::class, 'exportAccounts']);
 Route::post('/rewrite-all', [AccountsController::class, 'rewriteAll']);
+Route::post('/add-all', [AccountsController::class, 'addAll']);
 
 Route::get('/settings', [SettingsController::class, 'all']);
 Route::post('/settings', [SettingsController::class, 'save']);

@@ -4,11 +4,9 @@
         <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
             <div class="ms-auto">
                 <div class="btn-group">
-                    <button id="rewrite_all_accounts" class="btn btn-secondary rewrite"
-                            style="margin-right: 5px;">Rewrite by files
-                    </button>
-                    <input accept=".txt" style="display: none;" type="file" id="rewrite_all_accounts_input"/>
+                    <a href="{{url("/multy-insert")}}" class="btn btn-secondary">Append from file</a>
                     <a href="{{url("/account-create")}}" class="btn btn-primary">Add account</a>
+                    <button class="btn btn-danger download">Export</button>
                 </div>
             </div>
         </div>
@@ -91,55 +89,8 @@
     const closeFormBtnInit = () =>
         document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
 
-    function rewriteFetch(data, callback) {
-        post(<?= json_encode(url('rewrite-all')) ?>, data, callback);
-    }
-
     function changeAvoidFetch(id, callback) {
         post(<?= json_encode(url('change-avoid')) ?>, {id}, callback);
-    }
-
-    function handleChangeFile(e) {
-        const file = e.target.files[0];
-
-        const fr = new FileReader();
-        fr.onload = function () {
-            const accounts = [];
-            let actualElem = {};
-            fr.result.split("\n").forEach((elem, index) => {
-                elem = elem.split("\n")[0];
-                elem = elem.split("\r")[0];
-
-                if (index % 4 === 0) {
-                    actualElem['email'] = elem;
-                } else if (index % 4 === 1) {
-                    actualElem['password'] = elem;
-                    /*} else if (index % 5 === 2) {
-                        actualElem['city'] = elem;*/
-                } else if (index % 4 === 2) {
-                    actualElem['date'] = elem;
-                    accounts.push({...actualElem})
-                    actualElem = {};
-                }
-            });
-
-            const callback = data => {
-                e.target.value = '';
-                if (data["error"]) {
-                    showError(data["message"])
-                } else {
-                    if (data["message"]) {
-                        document.querySelector("table tbody").innerHTML = "";
-                        data['data'].forEach(account =>
-                            document.querySelector("table tbody").appendChild(localTrElement(account)));
-                    }
-                }
-            }
-
-            rewriteFetch(accounts, callback)
-        }
-
-        fr.readAsText(file);
     }
 
     function handleChangeCity(id, city) {
@@ -173,12 +124,6 @@
         });
     }
 
-    document.querySelector("#rewrite_all_accounts").addEventListener("click",
-        () => document.querySelector("#rewrite_all_accounts_input").click()
-    )
-
-    document.querySelector("#rewrite_all_accounts_input").addEventListener("change", handleChangeFile);
-
     const data = @json($accounts)["data"];
     data.forEach(account => document.querySelector("table tbody").appendChild(localTrElement(account)))
 
@@ -195,5 +140,23 @@
         if({{$count}}) link+="&search={{$search}}";
         window.location = encodeURI(link);
     });
+
+    document.querySelector(".download").addEventListener("click", ()=>{
+        get("{{"/download-accounts"}}", res=>{
+            let text ="";
+            res["data"].forEach(elem=>{
+                text+=elem["email"]+"\n";
+                text+=elem["password"]+"\n";
+                text+=elem["date"]+"\n";
+                text+="\n";
+            })
+
+            const blob = new Blob([text], { type: "text/plain" });
+            const link = document.createElement("a");
+            link.href = window.URL.createObjectURL(blob);
+            link.download = "accounts_export.txt";
+            link.click();
+        })
+    })
 </script>
 @include('layouts.footer')
