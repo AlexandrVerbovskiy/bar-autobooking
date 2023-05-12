@@ -241,7 +241,10 @@ trait SearchDateTrait
                 $account->count_blocked++;
                 if ($account->count_blocked >= 2) {
                     $changed = true;
-                    $this->sendMessageBot($res["message"]);
+
+                    if($res['type']=="paid") $this->sendMessageBot($res["message"]);
+                    else $this->sendMessageDevBot($res["message"]);
+
                     if ($need_to_change) $this->changeActiveAccount($account, strtotime("+$block_time hour"));
                 } else {
                     $this->suspicion_ban = true;
