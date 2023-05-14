@@ -394,6 +394,7 @@ trait SearchDateTrait
             if ($maxCountRequests < $account->count_requests) {
                 $block_time = 1;
                 $this->changeActiveAccount($account, strtotime("+$block_time hour"));
+                $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $account->fetching_now = false;
                 $account->save();
                 $this->mainProxyDeactivate();
