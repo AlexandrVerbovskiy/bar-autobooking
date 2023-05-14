@@ -58,7 +58,7 @@ trait SearchDateTrait
             } else {
                 unset ($days[date('Y-m-d', $res_day)]);
                 $new_days = [];
-                foreach ($days as $day){
+                foreach ($days as $day) {
                     $new_days[] = $day;
                 }
                 $days = $new_days;
@@ -99,11 +99,10 @@ trait SearchDateTrait
 
     public function paidUsersAlgorithm($cookie, $link, $schedule_type, $city = null)
     {
-        if($schedule_type=="reschedule") {
+        if ($schedule_type == "reschedule") {
             var_dump("reschedule");
             $fourthResult = $this->rescheduleActionInfo($cookie, $link);
-        }
-        else if($schedule_type=="schedule") {
+        } else if ($schedule_type == "schedule") {
             var_dump("schedule");
             $fourthResult = $this->scheduleActionInfo($cookie, $link);
         }
@@ -123,7 +122,7 @@ trait SearchDateTrait
         $cookie = $fifthResult['cookie'];
         $actual_cities = $fifthResult['cities'];
 
-        if(is_null($city)) {
+        if (is_null($city)) {
             var_dump("null");
             $actual_city_id = null;
             foreach ($actual_cities as $key => $actual_city) {
@@ -147,13 +146,13 @@ trait SearchDateTrait
                 $finded['day'] = $res['day'];
                 $finded['time'] = $res['time'];
             }
-        }else{
+        } else {
             var_dump("unnull");
 
             foreach ($actual_cities as $actual_city) {
                 var_dump("Getted: ", $actual_city["name"], $this->getCity($city));
 
-                if($this->getCity($actual_city["name"]) == $this->getCity($city)){
+                if ($this->getCity($actual_city["name"]) == $this->getCity($city)) {
                     $finded = $actual_city;
                     $res = $this->findBestDateForCity($cookie, $main_link, $fifthResult['token'], $actual_city['id']);
                     if (array_key_exists("error", $res) && $res["error"]) return $res;
@@ -164,7 +163,7 @@ trait SearchDateTrait
             }
         }
 
-        if(!isset($finded)) return ["error" => true, "page" => "city info error"];
+        if (!isset($finded)) return ["error" => true, "page" => "city info error"];
 
         $new_url = explode('/times', $main_link)[0];
         return ['cookie' => $cookie, 'link' => $this->site_link . $new_url, "date" => $finded['day'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $fifthResult['token']];
@@ -242,7 +241,7 @@ trait SearchDateTrait
                 if ($account->count_blocked >= 2) {
                     $changed = true;
 
-                    if($res['type']=="paid") $this->sendMessageBot($res["message"]);
+                    if ($res['type'] == "paid") $this->sendMessageBot($res["message"]);
                     else $this->sendMessageDevBot($res["message"]);
 
                     if ($need_to_change) $this->changeActiveAccount($account, strtotime("+$block_time hour"));
@@ -262,7 +261,7 @@ trait SearchDateTrait
 
         $account->count_requests++;
 
-        if (!$res['error'] && $account->count_requests >= $maxCountRequests) {
+        if (!$res['error'] && $account->count_requests > $maxCountRequests) {
             //$block_time = random_int(1, 3);
             $block_time = 1;
             //$this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
@@ -293,7 +292,7 @@ trait SearchDateTrait
         if (!array_key_exists('res', $res)) return ["error" => false];
 
         $finded_date = $res['res']['date'];
-        if(array_key_exists("time",$res['res'])) $finded_date = $finded_date." ".$res['res']['time'];
+        if (array_key_exists("time", $res['res'])) $finded_date = $finded_date . " " . $res['res']['time'];
         $finded_city = $res['res']['city'];
 
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, 'new_date' => $finded_date, 'city' => $finded_city];
@@ -311,7 +310,7 @@ trait SearchDateTrait
 
         if (!$account->booked) {
             $account->booked = true;
-            $account->schedule_type="reschedule";
+            $account->schedule_type = "reschedule";
             $account->save();
             $this->saveNewDate($res['res']['cookie'], $res['res']['link'], $res['res']['date'], $res['res']['time'], $res['res']['city_id'], $res['res']['token']);
             return ["error" => false, "city" => $finded_city, "new_date" => $finded_date, "booked" => true, "message" => "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS"];
@@ -328,14 +327,14 @@ trait SearchDateTrait
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
 
-        if(count($accounts)<1) return;
+        if (count($accounts) < 1) return;
 
         $accounts_to_send = [];
         foreach ($accounts as $obj_account) {
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
-            var_dump("checker to: ".$obj_account->id);
+            var_dump("checker to: " . $obj_account->id);
         }
-        ControllerJob::dispatch(['type'=>'checker', 'data'=>["accounts"=>$accounts_to_send]])->onQueue("controller");
+        ControllerJob::dispatch(['type' => 'checker', 'data' => ["accounts" => $accounts_to_send]])->onQueue("controller");
     }
 
     private function getFirstAccount()
@@ -392,6 +391,15 @@ trait SearchDateTrait
 
         try {
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+            if ($maxCountRequests < $account->count_requests) {
+                $block_time = 1;
+                $this->changeActiveAccount($account, strtotime("+$block_time hour"));
+                $account->fetching_now = false;
+                $account->save();
+                $this->mainProxyDeactivate();
+                return true;
+            }
+
             if (is_null($account->time_prev_reset_request_count)) {
                 $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
             }
