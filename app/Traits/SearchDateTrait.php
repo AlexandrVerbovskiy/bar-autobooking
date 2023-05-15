@@ -390,6 +390,8 @@ trait SearchDateTrait
         $this->setActiveAccount($account);
 
         try {
+            if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
             if ($maxCountRequests < $account->count_requests) {
                 $block_time = 1;
@@ -401,9 +403,6 @@ trait SearchDateTrait
                 return true;
             }
 
-            if (is_null($account->time_prev_reset_request_count)) {
-                $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-            }
             var_dump("Searcher: " . $account->id);
 
             $res = $this->main($account);
