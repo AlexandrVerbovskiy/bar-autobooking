@@ -75,7 +75,7 @@ trait HelperTrait
         $frequency = StaticModel::where("key", "Execution frequency")->first()->value;
         $frequency = intval($frequency);
         $blocked_account_duration = ($accounts_count - 1) * $frequency;
-        return strtotime("+$blocked_account_duration seconds");
+        return "+$blocked_account_duration seconds";
     }
 
     private function dateFromDateObj($date)

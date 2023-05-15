@@ -244,7 +244,7 @@ trait SearchDateTrait
                     if ($res['type'] == "paid") $this->sendMessageBot($res["message"]);
                     else $this->sendMessageDevBot($res["message"]);
 
-                    if ($need_to_change) $this->changeActiveAccount($account, strtotime("+$block_time hour"));
+                    if ($need_to_change) $this->changeActiveAccount($account, "+$block_time hour");
                 } else {
                     $this->suspicion_ban = true;
                 }
@@ -265,7 +265,7 @@ trait SearchDateTrait
             //$block_time = random_int(1, 3);
             $block_time = 1;
             //$this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
-            if ($need_to_change) $this->changeActiveAccount($account, strtotime("+$block_time hour"));
+            if ($need_to_change) $this->changeActiveAccount($account, "+$block_time hour");
             $changed = true;
         }
 
@@ -350,7 +350,8 @@ trait SearchDateTrait
     private function changeActiveAccount($account, $next_time = null)
     {
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
-        $account->next_start_time = date('Y-m-d H:i:s', $next_time);
+        $time = strtotime($this->start_time . ' ' . $next_time);
+        $account->next_start_time = date('Y-m-d H:i:s', $time);
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
     }
@@ -374,7 +375,6 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
-        $start_time = date("Y-m-d H:i:s", time());
         $need_to_deactivate_proxy = true;
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
@@ -401,7 +401,7 @@ trait SearchDateTrait
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
             if ($maxCountRequests < $account->count_requests) {
                 $block_time = 1;
-                $this->changeActiveAccount($account, strtotime("+$block_time hour"));
+                $this->changeActiveAccount($account, "+$block_time hour");
                 $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $account->fetching_now = false;
                 $account->save();
@@ -421,9 +421,9 @@ trait SearchDateTrait
             $account->save();
 
             if ($res["error"]) {
-                $this->saveErrorLog($account->id, $res["message"], $start_time);
+                $this->saveErrorLog($account->id, $res["message"], $this->start_time);
             } else {
-                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $start_time);
+                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $this->start_time);
             }
 
             if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"] . " Proxy: $this->selected_proxy");
@@ -437,7 +437,7 @@ trait SearchDateTrait
             return true;
         } catch (\Exception $e) {
             var_dump($e);
-            $this->unpredictableError($account, $e, $start_time, "Searcher", $need_to_deactivate_proxy);
+            $this->unpredictableError($account, $e, $this->start_time, "Searcher", $need_to_deactivate_proxy);
             return true;
         }
     }

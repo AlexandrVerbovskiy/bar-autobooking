@@ -22,6 +22,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
     private $account_id = null;
     private $getted_proxy = null;
+    private $start_time = null;
 
     /**
      * Create a new job instance.
@@ -71,10 +72,10 @@ class CheckerBookedDateJob implements ShouldQueue
         return $account;
     }
 
-    private function mainCheckerBookedDate($account, $start_time)
+    private function mainCheckerBookedDate($account)
     {
         $account->fetching_now = true;
-        $account->start_activity = $start_time;
+        $account->start_activity = $this->start_time;
         $account->finish_activity = null;
         $account->save();
 
@@ -91,9 +92,9 @@ class CheckerBookedDateJob implements ShouldQueue
         $account->save();
 
         if ($res["error"]) {
-            $this->saveErrorLog($account->id, $res["message"], $start_time);
+            $this->saveErrorLog($account->id, $res["message"], $this->start_time);
         } else {
-            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $start_time);
+            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $this->start_time);
         }
 
         if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
@@ -118,7 +119,7 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
-        $start_time = date("Y-m-d H:i:s", time());
+        $this->start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->account_id;
         $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
@@ -134,11 +135,11 @@ class CheckerBookedDateJob implements ShouldQueue
 
             try {
                 if (isset($account) && $account) {
-                    $this->mainCheckerBookedDate($account, $start_time);
+                    $this->mainCheckerBookedDate($account);
                 }
                 $this->mainProxyDeactivate();
             } catch (\Exception $e) {
-                $this->unpredictableError($account, $e, $start_time,"Checker", true);
+                $this->unpredictableError($account, $e, $this->start_time,"Checker", true);
             }
             $i++;
         }
