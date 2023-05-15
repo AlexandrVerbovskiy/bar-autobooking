@@ -74,6 +74,9 @@ class Test extends Command
             case 5:
                 $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
                 break;
+            case 6:
+                var_dump($this->differenceTime());
+                break;
             default:
                 var_dump("what do you want");
                 break;
