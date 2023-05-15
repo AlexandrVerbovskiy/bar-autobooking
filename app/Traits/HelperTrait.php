@@ -9,6 +9,8 @@ use App\Models\Proxy;
 use App\Models\StaticModel;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
+use DateTime;
+use DateTimeZone;
 
 trait HelperTrait
 {
@@ -170,5 +172,17 @@ trait HelperTrait
         }
 
         if (str_contains($e->getMessage(), "Something is wrong with the proxy")) $this->sendMessageMainBot("Error: " . $e->getMessage());
+    }
+
+    private function differenceTime(){
+        $serverTime = time();
+        $dbTimezone = env('DB_TIMEZONE', "Europe/Kiev");
+        $datetime = new DateTime('now', new DateTimeZone('UTC'));
+        $datetime->setTimezone(new DateTimeZone($dbTimezone));
+        $dbTime = $datetime->format('Y-m-d H:i:s');
+
+        $diffInSeconds = $serverTime - strtotime($dbTime);
+        $diffInHours = $diffInSeconds / 3600;
+        return $diffInHours;
     }
 }
