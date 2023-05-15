@@ -104,6 +104,11 @@
     }
 
     function convertDate(dateString) {
+        if (dataString.includes(" ")) {
+            dataString = dataString.replace(" ", "T");
+            dataString = dataString + ".000000Z";
+        }
+
         const dateObj = new Date(dateString);
         const date = dateObj.toLocaleDateString();
         const time = dateObj.toLocaleTimeString();
