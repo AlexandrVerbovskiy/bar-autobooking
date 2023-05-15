@@ -50,7 +50,7 @@
                         @endforeach
                         <th data-sort="available_date">Available Date</th>
                         <th data-sort="available_city">Available City</th>
-                        <th width="20%" data-sort="created_at">Date Success</th>
+                        <th width="20%" data-sort="created_at">End date</th>
                     </tr>
                     </thead>
                     <tbody></tbody>
@@ -63,7 +63,7 @@
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
                         <th data-sort="error_message">Message</th>
-                        <th width="20%" data-sort="created_at">Date Error</th>
+                        <th width="20%" data-sort="created_at">End date</th>
                     </tr>
                     </thead>
                     <tbody></tbody>
@@ -114,7 +114,7 @@
         const table = document.querySelector("#" + type + " tbody");
         rows.forEach(row => {
             table.innerHTML += `<tr>
-                    ${logs[type]['keys'].map(key => `<td>${key == "created_at" ? convertDate(row[key]) : row[key]}</td>`).join("")}
+                    ${logs[type]['keys'].map(key => `<td>${key == "created_at" ? convertDate(row[key]) : row[key]??"unknown"}</td>`).join("")}
                 </tr>`;
         })
     }

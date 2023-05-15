@@ -374,6 +374,7 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
+        $start_time = date("Y-m-d H:i:s");
         $need_to_deactivate_proxy = true;
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
@@ -415,9 +416,9 @@ trait SearchDateTrait
             $account->save();
 
             if ($res["error"]) {
-                $this->saveErrorLog($account->id, $res["message"]);
+                $this->saveErrorLog($account->id, $res["message"], $start_time);
             } else {
-                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
+                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $start_time);
             }
 
             if (!$res["error"] && array_key_exists("message", $res)) $this->sendMessageBot($res["message"] . " Proxy: $this->selected_proxy");
@@ -430,7 +431,8 @@ trait SearchDateTrait
             if (!$changed) $this->changeActiveAccount($account);
             return true;
         } catch (\Exception $e) {
-            $this->unpredictableError($account, $e, "Searcher", $need_to_deactivate_proxy);
+            var_dump($e);
+            $this->unpredictableError($account, $e, $start_time, "Searcher", $need_to_deactivate_proxy);
             return true;
         }
     }
