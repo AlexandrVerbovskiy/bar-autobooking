@@ -374,7 +374,7 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
-        $start_time = date("Y-m-d H:i:s");
+        $start_time = date("Y-m-d H:i:s", time());
         $need_to_deactivate_proxy = true;
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();

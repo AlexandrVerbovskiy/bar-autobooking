@@ -118,7 +118,7 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
-        $start_time = date("Y-m-d H:i:s");
+        $start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->account_id;
         $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
