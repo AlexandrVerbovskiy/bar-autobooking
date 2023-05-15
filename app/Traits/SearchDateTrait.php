@@ -378,12 +378,17 @@ trait SearchDateTrait
         $need_to_deactivate_proxy = true;
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
-            if (!$account) $account = $this->getFirstAccount();
             if (!$account) {
+                $account = $this->getFirstAccount();
+                var_dump("need first");
+            }
+            if (!$account) {
+                var_dump("hasn't first");
                 $need_to_deactivate_proxy = false;
                 $this->mainProxyDeactivate();
                 return false;
             }
+            var_dump("hasn first");
         } else {
             $account = Account::where("id", $account_id)->first();
         }
