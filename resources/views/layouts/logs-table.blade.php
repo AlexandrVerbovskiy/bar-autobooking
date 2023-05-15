@@ -104,9 +104,9 @@
     }
 
     function convertDate(dateString) {
-        if (dataString.includes(" ")) {
-            dataString = dataString.replace(" ", "T");
-            dataString = dataString + ".000000Z";
+        if (dateString.includes(" ")) {
+            dateString = dateString.replace(" ", "T");
+            dateString = dateString + ".000000Z";
         }
 
         const dateObj = new Date(dateString);
