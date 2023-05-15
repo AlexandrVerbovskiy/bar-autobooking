@@ -71,10 +71,10 @@ class CheckerBookedDateJob implements ShouldQueue
         return $account;
     }
 
-    private function mainCheckerBookedDate($account)
+    private function mainCheckerBookedDate($account, $start_time)
     {
         $account->fetching_now = true;
-        $account->start_activity = date("Y-m-d H:i:s");
+        $account->start_activity = $start_time;
         $account->finish_activity = null;
         $account->save();
 
@@ -91,9 +91,9 @@ class CheckerBookedDateJob implements ShouldQueue
         $account->save();
 
         if ($res["error"]) {
-            $this->saveErrorLog($account->id, $res["message"]);
+            $this->saveErrorLog($account->id, $res["message"], $start_time);
         } else {
-            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"]);
+            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $start_time);
         }
 
         if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
@@ -118,6 +118,7 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
+        $start_time = date("Y-m-d H:i:s");
         $account_id = $this->account_id;
         $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
@@ -133,11 +134,11 @@ class CheckerBookedDateJob implements ShouldQueue
 
             try {
                 if (isset($account) && $account) {
-                    $this->mainCheckerBookedDate($account);
+                    $this->mainCheckerBookedDate($account, $start_time);
                 }
                 $this->mainProxyDeactivate();
             } catch (\Exception $e) {
-                $this->unpredictableError($account, $e, "Checker", true);
+                $this->unpredictableError($account, $e, $start_time,"Checker", true);
             }
             $i++;
         }

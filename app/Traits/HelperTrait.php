@@ -83,10 +83,11 @@ trait HelperTrait
         return $res;
     }
 
-    private function validateErrorMessage($message){
-        if(str_contains($message, "cURL error 5:")) return true;
-        if(str_contains($message, "cURL error 56: Proxy CONNECT aborted")) return true;
-        if(str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) return true;
+    private function validateErrorMessage($message)
+    {
+        if (str_contains($message, "cURL error 5:")) return true;
+        if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) return true;
+        if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) return true;
         return false;
     }
 
@@ -115,22 +116,24 @@ trait HelperTrait
         }
     }
 
-    private function saveSuccessLog($account_id, $new_date, $city)
+    private function saveSuccessLog($account_id, $new_date, $city, $operation_time)
     {
         Log::create([
             "account_id" => $account_id,
             "success" => true,
             "available_date" => $new_date,
-            "available_city" => $city
+            "available_city" => $city,
+            "start_operation_time" => $operation_time
         ]);
     }
 
-    private function saveErrorLog($account_id, $message)
+    private function saveErrorLog($account_id, $message, $operation_time)
     {
         Log::create([
             "account_id" => $account_id,
             "success" => false,
-            "error_message" => $message
+            "error_message" => $message,
+            "start_operation_time" => $operation_time
         ]);
     }
 
@@ -145,27 +148,27 @@ trait HelperTrait
         }
     }
 
-    private function unpredictableError($account, $e, $type = "Unpredictable", $need_to_deactivate_proxy=false)
+    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable", $need_to_deactivate_proxy = false)
     {
         $message = $type . "!";
         $has_account = isset($account) && $account;
 
         $message .= " Error: " . $e->getMessage() . ".";
 
-        if($need_to_deactivate_proxy) $this->mainProxyDeactivate();
+        if ($need_to_deactivate_proxy) $this->mainProxyDeactivate();
 
         if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
 
         if ($has_account) {
             $message .= " Account: " . $account->id;
             $this->sendMessageDevBot($message);
-            $this->saveErrorLog($account->id, $message);
+            $this->saveErrorLog($account->id, $message, $start_time);
             $account->fetching_now = false;
             $account->save();
         } else {
             $this->sendMessageDevBot("Unknown:" . $message);
         }
 
-        if(str_contains($e->getMessage(), "Something is wrong with the proxy")) $this->sendMessageMainBot("Error: " . $e->getMessage());
+        if (str_contains($e->getMessage(), "Something is wrong with the proxy")) $this->sendMessageMainBot("Error: " . $e->getMessage());
     }
 }
