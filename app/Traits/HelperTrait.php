@@ -181,6 +181,9 @@ trait HelperTrait
         $datetime->setTimezone(new DateTimeZone($dbTimezone));
         $dbTime = $datetime->format('Y-m-d H:i:s');
 
+        var_dump(date('Y-m-d H:i:s',$serverTime));
+        var_dump($dbTime);
+
         $diffInSeconds = $serverTime - strtotime($dbTime);
         $diffInHours = $diffInSeconds / 3600;
         return $diffInHours;
