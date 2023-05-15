@@ -19,7 +19,7 @@ class SearcherJob implements ShouldQueue
 
     private $account_id = null;
     private $getted_proxy = null;
-
+    private $start_time = null;
     /**
      * Create a new job instance.
      *
@@ -39,6 +39,7 @@ class SearcherJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->start_time = date("Y-m-d H:i:s", time());
         try {
             $proxy = $this->getted_proxy;
             $proxy_id = $proxy ? $proxy->id : "null";
