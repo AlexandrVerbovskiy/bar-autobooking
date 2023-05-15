@@ -351,6 +351,10 @@ trait SearchDateTrait
     {
         if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
         $time = strtotime($this->start_time . ' ' . $next_time);
+        var_dump("start: ", $this->start_time);
+        var_dump("next_time: ", $next_time);
+        var_dump("time: ", $time);
+
         $account->next_start_time = date('Y-m-d H:i:s', $time);
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
