@@ -114,7 +114,7 @@
         const table = document.querySelector("#" + type + " tbody");
         rows.forEach(row => {
             table.innerHTML += `<tr>
-                    ${logs[type]['keys'].map(key => `<td>${key == "created_at" ? convertDate(row[key]) : row[key]??"unknown"}</td>`).join("")}
+                    ${logs[type]['keys'].map(key => `<td>${(key == "created_at" || key == "start_operation_time") ? convertDate(row[key]) : row[key]??"unknown"}</td>`).join("")}
                 </tr>`;
         })
     }
