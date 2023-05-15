@@ -34,11 +34,11 @@ class LogsController
 
         //start_operation_time
         if ($interval_type == "day") {
-            $log_query = $log_query->whereRaw('DATE(logs.start_operation_time) = CURDATE()');
+            $log_query = $log_query->whereRaw('DATE(logs.created_at) = CURDATE()');
         } else if ($interval_type == "week") {
-            $log_query = $log_query->whereRaw('WEEK(logs.start_operation_time) = WEEK(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
+            $log_query = $log_query->whereRaw('WEEK(logs.created_at) = WEEK(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
         } else if ($interval_type == "month") {
-            $log_query = $log_query->whereRaw('MONTH(logs.start_operation_time) = MONTH(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
+            $log_query = $log_query->whereRaw('MONTH(logs.created_at) = MONTH(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
         }
 
         $log_query = $log_query->join("accounts", "accounts.id", "=", "logs.account_id");
