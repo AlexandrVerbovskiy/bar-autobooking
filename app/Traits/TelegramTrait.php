@@ -28,7 +28,6 @@ trait TelegramTrait{
 
     private function sendMessageUserBot($message)
     {
-        var_dump("sended to user", $message);
         $this->sendMessageBotBase($message, $this->chat_id_main);
     }
 }

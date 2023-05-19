@@ -22,6 +22,8 @@ class Account extends Model
         'appointment_time',
         'priority',
         'city',
-        'schedule_type'
+        'schedule_type',
+        'link',
+        'cookie'
     ];
 }

@@ -2,7 +2,9 @@
 
 namespace App\Traits;
 
+use App\Jobs\ControllerJob;
 use App\Models\Account;
+use App\Models\ControllerTask;
 use App\Models\GlobalValue;
 use App\Models\Log;
 use App\Models\Proxy;
@@ -14,6 +16,8 @@ use DateTimeZone;
 
 trait HelperTrait
 {
+    use TelegramTrait;
+
     private function setProxyStatus($proxy, $status)
     {
         $proxy->active = $status;
@@ -87,9 +91,26 @@ trait HelperTrait
 
     private function validateErrorMessage($message)
     {
-        if (str_contains($message, "cURL error 5:")) return true;
-        if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) return true;
-        if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) return true;
+        if (str_contains($message, "cURL error 5:")) {
+            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            return true;
+        }
+        if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
+            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            return false;
+        }
+
+        //the error occurred for an unknown reason, but it occurred on all proxies at once
+        if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
+            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            return true;
+        }
+
+        //incorrect login or password
+        if (str_contains($message, "cURL error 56: Received HTTP code 407 from proxy after CONNECT")) {
+            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            return true;
+        }
         return false;
     }
 
@@ -106,6 +127,7 @@ trait HelperTrait
                 if (!is_null($this->selected_proxy)) {
                     $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                     $proxy->hidden = true;
+                    $proxy->count_blocked = 1;
                     $proxy->error = $message . ". Date: " . date("Y-m-d H:i:s");
                     $proxy->save();
                     throw new \Exception("Something is wrong with the proxy (" . $this->selected_proxy["ip"] . "), please check if it is paid and if its data is recorded correctly");
@@ -171,21 +193,40 @@ trait HelperTrait
             $this->sendMessageDevBot("Unknown:" . $message);
         }
 
-        if (str_contains($e->getMessage(), "Something is wrong with the proxy")) $this->sendMessageMainBot("Error: " . $e->getMessage());
+
+        if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
+            $this->sendMessageUserBot("Error: " . $e->getMessage());
+        }
     }
 
-    private function differenceTime(){
+    private function differenceTime()
+    {
         $serverTime = time();
         $dbTimezone = env('DB_TIMEZONE', "Europe/Kiev");
         $datetime = new DateTime('now', new DateTimeZone('UTC'));
         $datetime->setTimezone(new DateTimeZone($dbTimezone));
         $dbTime = $datetime->format('Y-m-d H:i:s');
 
-        var_dump(date('Y-m-d H:i:s',$serverTime));
+        var_dump(date('Y-m-d H:i:s', $serverTime));
         var_dump($dbTime);
 
         $diffInSeconds = $serverTime - strtotime($dbTime);
         $diffInHours = $diffInSeconds / 3600;
         return $diffInHours;
+    }
+
+    private function controllerJobDispatch($wait_time = null)
+    {
+        if (!is_null($wait_time)) ControllerJob::dispatch()->onQueue("controller")->delay($wait_time);
+        else ControllerJob::dispatch()->onQueue("controller");
+    }
+
+    private function generateControllerTask($data, $type, $wait_time = null)
+    {
+        ControllerTask::create([
+            "data" => json_encode($data),
+            "type" => $type
+        ]);
+        $this->controllerJobDispatch($wait_time);
     }
 }

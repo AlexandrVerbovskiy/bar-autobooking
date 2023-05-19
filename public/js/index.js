@@ -61,19 +61,28 @@ function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur, onFieldHid
     let password = "";
     let address = "";
     let hidden = 0;
-    let lastError = null;
+    let countBlocked = 0;
+    //let lastError = null;
+    let inputActive = true;
     if (elem != null) {
-        id = elem["id"];
+        id = elem["id"] ?? "";
         login = elem["login"];
         password = elem["password"];
         address = elem["address"];
         hidden = elem["hidden"] ? 1 : 0;
-        lastError = elem["error"] ?? null;
+        //lastError = elem["error"] ?? null;
+        inputActive = elem["inputActive"] ?? false;
+        countBlocked = elem["count_blocked"] ?? 0;
     }
 
     const idIInput = id ? `<input type="hidden" name="id" value="${id}">` : ``;
-    const inputStyles = id ? "display: none" : "display: inline";
-    const spanStyles = (id ? "display: inline;" : "display: none;") + " width: 100%; height: 21px; cursor: pointer;";
+    const inputStyles = (id || !inputActive) ? "display: none" : "display: inline";
+    const spanStyles = ((id || !inputActive) ? "display: inline;" : "display: none;") + " width: 100%; height: 21px; cursor: pointer;";
+    let error = "<div class=\"empty\"></div>";
+    if (hidden) {
+        if (countBlocked == 10) error = ` <div class="text-danger">The proxy is not correct</div>`;
+        else if (countBlocked > 0) error = `<div class="text-danger">Proxy check is in progress, it takes some time</div>`;
+    }
 
     return `<tr class="proxy">
                 <td><div class="proxy-field vertical-center">${idIInput}
@@ -91,12 +100,12 @@ function proxyRow(onFieldClick, onFieldInputChange, onFieldInputBlur, onFieldHid
                         style="${inputStyles}" placeholder="address" name="address" value="${address}">
                     <span style="${spanStyles}" ondblclick="${onFieldClick}(this)">${address}</span>
                 </div></td>
-                <td class="last-error">${lastError ? `<div class="text-danger">${strReplacer(lastError)}</div>` : "<div class='empty'>-</div>"}</td>
+                <td class="last-error">${error}</td>
                 <td>
                     <div class="actions">
                         <input type="hidden" name="hidden" value="${hidden}">
-                        <button class="btn ${proxyHideClass(hidden)} action-btn" onclick="${onFieldHiddenClick}(this)">${proxyHideBtnInner(hidden)}</button>
-                        <button class="btn btn-danger action-btn" onclick="this.closest('.proxy').remove()"><div>-</div></button>
+                        <button class="btn ${proxyHideClass(hidden)} action-btn change-hidden-proxy-btn" onclick="${onFieldHiddenClick}(this)">${proxyHideBtnInner(hidden)}</button>
+                        <button class="btn btn-danger action-btn delete-proxy-btn" onclick="this.closest('.proxy').remove()"><div>-</div></button>
                     </div>
                 </td>
             </tr>`;

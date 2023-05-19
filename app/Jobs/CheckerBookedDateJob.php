@@ -85,6 +85,10 @@ class CheckerBookedDateJob implements ShouldQueue
 
         $res = $this->main($account);
 
+        if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
+            $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
+        }
+
         var_dump("Worker. Account id: $account->id. Res: ", $res);
 
         $account->fetching_now = false;

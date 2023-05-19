@@ -9,10 +9,12 @@ use App\Models\Account;
 use App\Models\Proxy;
 use App\Models\StaticModel;
 use App\Traits\SearchDateTrait;
+use DateTime;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Console\Command;
 use Symfony\Component\DomCrawler\Crawler;
+use GuzzleHttp\Cookie\SetCookie;
 
 class Test extends Command
 {
@@ -48,7 +50,7 @@ class Test extends Command
                 $this->base($account_id);
                 break;
             case 2:
-                ControllerJob::dispatch(["type"=>"searcher", "data"=>["account_id"=>$account_id]])->onQueue("controller");
+                $this->generateControllerTask(["account_id" => $account_id], "searcher");
                 break;
             case 3:
                 $proxy = Proxy::where("active", false)->where("hidden", false)->first();
@@ -69,13 +71,27 @@ class Test extends Command
                     $this->sendMessageBot($res['message']);
                 break;
             case 4:
-                ControllerJob::dispatch(["type"=>"checker", "data"=>["accounts" => [["id"=>$account_id, "priority"=>null]]]])->onQueue("controller");
+                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");
                 break;
             case 5:
                 $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
                 break;
             case 6:
-                var_dump($this->differenceTime());
+                $time_start = new DateTime();
+                $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+                //$this->setProxy($proxy);
+                $account = Account::where("id", $account_id)->first();
+                $res = $this->main($account);
+                var_dump($res);
+                if (!array_key_exists("cookie", $res)) return;
+
+                if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
+                    $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
+                }
+
+                $time_end = new DateTime();
+                $executionTime = $time_end->diff($time_start)->format("%s"); // Отримання різниці у секундах
+                var_dump($executionTime);
                 break;
             default:
                 var_dump("what do you want");
