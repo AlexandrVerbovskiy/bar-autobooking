@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\CheckerBookedDateJob;
 use App\Jobs\SearcherJob;
 use App\Jobs\ControllerJob;
+use App\Jobs\TestJob;
 use App\Models\Account;
 use App\Models\Proxy;
 use App\Models\StaticModel;
@@ -92,6 +93,11 @@ class Test extends Command
                 $time_end = new DateTime();
                 $executionTime = $time_end->diff($time_start)->format("%s"); // Отримання різниці у секундах
                 var_dump($executionTime);
+                break;
+            case 7:
+                for($i=0; $i<100000;$i++){
+                    TestJob::dispatch()->onQueue("test");
+                }
                 break;
             default:
                 var_dump("what do you want");
