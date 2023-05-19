@@ -26,6 +26,8 @@ class Test extends Command
      */
     protected $signature = 'command:test {number=7} {id=0}';
 
+    private $start_time = null;
+
     /**
      * The console command description.
      *
@@ -42,6 +44,7 @@ class Test extends Command
      */
     public function handle()
     {
+        $this->start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->argument('id');
         $number = $this->argument('number');
         switch ($number) {
