@@ -44,12 +44,13 @@
                 <table class="table table-striped table-bordered dataTable" id="success">
                     <thead>
                     <tr>
-                        <th width="15%" class="sorting_desc" data-sort="id">ID</th>
+                        <th width="10%" class="sorting_desc" data-sort="id">ID</th>
                         @foreach($success_keys as $key)
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
                         <th data-sort="available_date">Available Date</th>
                         <th data-sort="available_city">Available City</th>
+                        <th width="20%" data-sort="start_operation_time">Start date</th>
                         <th width="20%" data-sort="created_at">End date</th>
                     </tr>
                     </thead>
@@ -58,11 +59,12 @@
                 <table class="table table-striped table-bordered dataTable" id="error" style="display: none;">
                     <thead>
                     <tr>
-                        <th width="15%" class="sorting_desc" data-sort="id">ID</th>
+                        <th width="10%" class="sorting_desc" data-sort="id">ID</th>
                         @foreach($errors_keys as $key)
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
                         <th data-sort="error_message">Message</th>
+                        <th width="20%" data-sort="start_operation_time">Start date</th>
                         <th width="20%" data-sort="created_at">End date</th>
                     </tr>
                     </thead>
@@ -79,8 +81,8 @@
     let type = "success";
     const customSuccessKeys = @json(array_map(fn($elem) => $elem["key"], $success_keys));
     const customErrorsKeys = @json(array_map(fn($elem) => $elem["key"], $errors_keys));
-    const successKeys = ["id", ...customSuccessKeys, "available_date", "available_city", "created_at"];
-    const errorsKeys = ["id", ...customErrorsKeys, "error_message", "created_at"];
+    const successKeys = ["id", ...customSuccessKeys, "available_date", "available_city", "start_operation_time", "created_at"];
+    const errorsKeys = ["id", ...customErrorsKeys, "error_message", "start_operation_time", "created_at"];
 
     const logs = {
         "success": {
@@ -119,7 +121,7 @@
         const table = document.querySelector("#" + type + " tbody");
         rows.forEach(row => {
             table.innerHTML += `<tr>
-                    ${logs[type]['keys'].map(key => `<td>${(key == "created_at" || key == "start_operation_time") ? convertDate(row[key]) : row[key]??"unknown"}</td>`).join("")}
+                    ${logs[type]['keys'].map(key => `<td>${(key == "created_at" || key == "start_operation_time") ? convertDate(row[key]) : row[key] ?? "unknown"}</td>`).join("")}
                 </tr>`;
         })
     }
@@ -149,7 +151,7 @@
         document.querySelector("[name='interval_type']").value = logs[type]['timeIntervalType'];
     }
 
-    function logsReset(){
+    function logsReset() {
         logs[type]["data"] = [];
         logs[type]["start"] = 0;
         logs[type]["canShowMore"] = true;
@@ -191,7 +193,7 @@
         })
     })
 
-    document.querySelector("[name='interval_type']").addEventListener("change", e=>{
+    document.querySelector("[name='interval_type']").addEventListener("change", e => {
         logs[type]['timeIntervalType'] = e.target.value;
         logsReset();
     })
