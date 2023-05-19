@@ -11,7 +11,7 @@ class LogsController
     {
         if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
-        $limit = $_GET['limit'] ?? 20;
+        $limit = $_GET['limit'] ?? 50;
         $start = $_GET['start'] ?? 0;
         $order_by = $_GET['order_by'] ?? "id";
         $order_type = $_GET['order_type'] ?? "asc";
