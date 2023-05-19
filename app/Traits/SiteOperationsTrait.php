@@ -55,15 +55,16 @@ trait SiteOperationsTrait
         }
     }
 
-    private function baseContinueAction($cookie, $link, $btn_key)
+    private function baseContinueAction($cookie, $link, $btn_key, $test = false)
     {
         $response = $this->curlGet($this->site_link . $link, $cookie);
         $crawler = new Crawler($response['body']);
         $reshedule_btn = $crawler->filter(".button.primary.small-only-expanded[href$=$btn_key]");
 
+        if ($test) return $response;
+
         if ($reshedule_btn->count() < 1) return false;
         $link = $reshedule_btn->attr("href");
-
         if (!$response['cookie']) return false;
         return ["cookie" => $response['cookie'], "link" => $link];
     }
@@ -158,9 +159,9 @@ trait SiteOperationsTrait
         return ["cookie" => $response['cookie'], "appointment_time" => $filtered_date, "link" => $link, "paid" => $paid, "schedule_type" => $schedule_type];
     }
 
-    public function scheduleActionInfo($cookie, $link)
+    public function scheduleActionInfo($cookie, $link, $test = false)
     {
-        return $this->baseContinueAction($cookie, $link, "continue");
+        return $this->baseContinueAction($cookie, $link, "continue", $test);
     }
 
     public function rescheduleActionInfo($cookie, $link)
@@ -274,7 +275,7 @@ trait SiteOperationsTrait
             $best_city = $new_keys[0];
         }
 
-        if ($response['cookie']) return ["cookie" => $response['cookie'], "city" => $best_city, 'date' => $first_date];
+        if ($response['cookie']) return ["cookie" => $response['cookie'], "link" => $link, "city" => $best_city, 'date' => $first_date];
         return false;
     }
 
@@ -304,7 +305,7 @@ trait SiteOperationsTrait
             'cookies' => $cookie,
         ];
 
-        $this->guzzleWrapper("post", $link, $send_data);
+        $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
     }
 
     public function rescheduleResetContinueAction($cookie, $link)

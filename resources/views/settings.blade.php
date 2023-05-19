@@ -58,11 +58,55 @@
                 <div class="card-title d-flex align-items-center">
                     <h5 class="mb-0 text-primary">Proxy</h5>
                     <div class="ms-auto">
-                        <button type="button" class="btn btn-primary px-5 add-btn">Add
+                        <button id="add_by_file_btn" type="button" class="btn btn-secondary px-5" data-bs-toggle="modal"
+                                data-bs-target="#add_proxy_by_file">Add
+                            by file
+                        </button>
+                        <button id="add_btn" type="button" class="btn btn-primary px-5">Add
                             <span>+</span>
+                        </button>
+                        <button id="activate_all_btn" type="button" class="btn btn-success px-5">Activate all
+                        </button>
+                        <button id="deactivate_all_btn" type="button" class="btn btn-danger px-5">Deactivate all
                         </button>
                     </div>
                 </div>
+
+                <div class="modal fade" id="add_proxy_by_file" tabindex="-1" style="display: none;" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Add proxy by file</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="d-flex flex-md-column flex-row">
+                                    <div class="mb-3">
+                                        <input name="login" class="form-control w-100" type="text" placeholder="login">
+                                    </div>
+                                    <div class="mb-3">
+                                        <input name="password" class="form-control w-100" type="text"
+                                               placeholder="password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <input accept=".txt" class="form-control w-100" type="file">
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="rewrite">
+                                        <label class="form-check-label" for="rewrite">Replace current proxies with new
+                                            ones</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-primary">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <hr>
                 <div class="proxy-main row g-3" style="overflow-x: auto;">
                     <table class="proxy-table table mb-0 table-striped g-3">
@@ -193,8 +237,66 @@
         }
     })
 
-    document.querySelector(".add-btn").addEventListener("click", e => {
+    document.querySelector("#add_btn").addEventListener("click", e => {
         document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", localProxyRow());
+    })
+
+    document.querySelector("#deactivate_all_btn").addEventListener("click", e => {
+        console.log("test")
+        document.querySelectorAll("input[name=hidden][value='0']+.change-hidden-proxy-btn").forEach(btn => {
+            console.log(btn);
+            btn.click();
+        });
+    })
+
+    document.querySelector("#activate_all_btn").addEventListener("click", e => {
+        document.querySelectorAll("input[name=hidden][value='1']+.change-hidden-proxy-btn").forEach(btn => btn.click());
+    })
+
+    function validateIPFormat(ip) {
+        // Регулярний вираз для перевірки формату
+        const regex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+        return regex.test(ip);
+    }
+
+    document.querySelector("#add_proxy_by_file .btn-primary").addEventListener("click", e => {
+        const files = document.querySelector("#add_proxy_by_file input[type=file]").files;
+        const login = document.querySelector("[name=login]").value;
+        const password = document.querySelector("[name=password]").value;
+
+        if (files.length < 1) alert("Proxy-file can't be empty");
+        if (login.length < 1) alert("Login can't be empty");
+        if (password.length < 1) alert("Password can't be empty");
+
+        const rewrite = document.querySelector("#rewrite").checked;
+
+        const file = files[0];
+
+        const fr = new FileReader();
+        fr.onload = function () {
+            if (rewrite) document.querySelector(".proxy-body").innerHTML = "";
+
+            const parts = fr.result.trim().split(" ");
+            for (let i = 0; i < parts.length; i++) {
+                const elem = parts[i];
+
+                if (!validateIPFormat(elem)) {
+                    alert('Incorrect IP address format: ' + elem);
+                    return;
+                }
+
+                const tr = localProxyRow({
+                    address: elem + ":50100",
+                    login,
+                    password,
+                    inputActive: false
+                })
+                document.querySelector(".proxy-body").insertAdjacentHTML("beforeend", tr);
+                document.querySelector("#add_proxy_by_file .btn-secondary").click();
+            }
+        }
+
+        fr.readAsText(file);
     })
 </script>
 @include('layouts.footer')

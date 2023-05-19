@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\ControllerTask;
 use App\Models\GlobalValue;
 use App\Models\Proxy;
 use App\Traits\HelperTrait;
@@ -19,18 +20,14 @@ class ControllerJob implements ShouldQueue
     use HelperTrait;
     use TelegramTrait;
 
-    private $data = null;
-    private $type = null;
-
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($data)
+    public function __construct()
     {
-        $this->data = $data['data'];
-        $this->type = $data['type'];
+
     }
 
     /**
@@ -41,6 +38,14 @@ class ControllerJob implements ShouldQueue
     public function handle()
     {
         try {
+            $task = ControllerTask::orderByRaw("CASE WHEN type = 'checker' THEN 0 ELSE 1 END")->orderBy("id")->first();
+
+            if (!$task) return;
+
+            $data = json_decode($task->data, true);
+            $type = $task->type;
+            var_dump($task->type, $task->id);
+
             $proxy = Proxy::where("active", false)->where("hidden", false)->first();
             $need_restart = false;
 
@@ -51,21 +56,21 @@ class ControllerJob implements ShouldQueue
 
             if ($need_restart) {
                 var_dump("need_restart");
-                ControllerJob::dispatch(["data" => $this->data, "type" => $this->type])
-                    ->onQueue("controller")
-                    ->delay(now()->addSecond());
+                $this->controllerJobDispatch(now()->addSecond());
             } else {
+                $task->delete();
+
                 if ($proxy) {
-                    $this->data['proxy'] = $proxy;
+                    $data['proxy'] = $proxy;
                     $this->setActiveProxy($proxy);
                 } else {
-                    $this->data['proxy'] = null;
+                    $data['proxy'] = null;
                     $this->setActiveServerIp();
                 }
-                if ($this->type == "searcher") {
-                    SearcherJob::dispatch($this->data)->onQueue("searcher");
-                } else if ($this->type == "checker") {
-                    $accounts = $this->data["accounts"];
+                if ($type == "searcher") {
+                    SearcherJob::dispatch($data)->onQueue("searcher");
+                } else if ($type == "checker") {
+                    $accounts = $data["accounts"];
                     if (count($accounts) > 0) {
                         $most_priority_account = $accounts[0];
 
@@ -73,7 +78,7 @@ class ControllerJob implements ShouldQueue
                             if (!is_null($account["priority"]) && $most_priority_account["priority"] > $account["priority"]) $most_priority_account = $account;
                         }
 
-                        CheckerBookedDateJob::dispatch(["account_id"=>$most_priority_account["id"], "proxy"=>$this->data['proxy']])->onQueue("checker");
+                        CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account["id"], "proxy" => $data['proxy']])->onQueue("checker");
                         $priority = $most_priority_account['priority'];
                         $id = $most_priority_account["id"];
                         var_dump("Checker: Account: $id Priority: $priority");
@@ -83,11 +88,11 @@ class ControllerJob implements ShouldQueue
                             if ($account["id"] != $most_priority_account["id"]) $accounts_to_send[] = $account;
                         }
 
-                        if (count($accounts_to_send) > 0) ControllerJob::dispatch(["type" => "checker", "data" =>["accounts"=>$accounts_to_send]])->onQueue("controller");
+                        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
                     }
                 }
             }
-        }catch (\Exception $e){
+        } catch (\Exception $e) {
             var_dump($e);
         }
     }

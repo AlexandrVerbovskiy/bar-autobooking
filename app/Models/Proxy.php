@@ -13,6 +13,7 @@ class Proxy  extends Model
     protected $fillable = [
         'login',
         'password',
-        'address'
+        'address',
+        'hidden'
     ];
 }
