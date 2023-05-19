@@ -66,6 +66,8 @@ class Test extends Command
                 $account->fetching_now = false;
                 $account->save();
 
+                var_dump($res);
+
                 if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
                     $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
                 }
