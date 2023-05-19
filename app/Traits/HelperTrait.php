@@ -185,10 +185,11 @@ trait HelperTrait
 
         if ($has_account) {
             $message .= " Account: " . $account->id;
-            $this->sendMessageDevBot($message);
-            $this->saveErrorLog($account->id, $message, $start_time);
             $account->fetching_now = false;
+            $account->finish_activity = date("Y-m-d H:i:s");
             $account->save();
+            $this->saveErrorLog($account->id, $message, $start_time);
+            $this->sendMessageDevBot($message);
         } else {
             $this->sendMessageDevBot("Unknown:" . $message);
         }
