@@ -21,6 +21,8 @@ trait SearchDateTrait
 
     public function saveCookieAndLinkForAccount($account, $cookie, $link)
     {
+        if($account->paid_type!="unpaid") return;
+
         $cookie = $cookie->getCookieByName("_yatri_session");
 
         $cookie_name = $cookie->getName();
