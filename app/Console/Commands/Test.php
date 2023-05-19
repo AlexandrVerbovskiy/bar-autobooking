@@ -66,7 +66,9 @@ class Test extends Command
                 $account->fetching_now = false;
                 $account->save();
 
-                var_dump($account->fetching_now);
+                if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
+                    $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
+                }
 
                 if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
                     $this->sendMessageBot($res['message']);
