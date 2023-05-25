@@ -17,6 +17,7 @@ class LogsController
         $order_type = $_GET['order_type'] ?? "asc";
         $logs_type = $_GET['logs_type'] ?? "success";
         $interval_type = $_GET['interval_type'] ?? "all";
+        $filter = $_GET['filter']??"";
 
         if ($logs_type == "success") $success = 1;
         else $success = 0;
@@ -32,6 +33,9 @@ class LogsController
             $log_query = $log_query->whereRaw('MONTH(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = MONTH(NOW()) AND YEAR(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = YEAR(NOW())');
         }*/
 
+        $log_query = $log_query->join("accounts", "accounts.id", "=", "logs.account_id");
+        $log_query = $log_query->where("accounts.email", "like", "%$filter%");
+
         //start_operation_time
         if ($interval_type == "day") {
             $log_query = $log_query->whereRaw('DATE(logs.created_at) = CURDATE()');
@@ -41,7 +45,6 @@ class LogsController
             $log_query = $log_query->whereRaw('MONTH(logs.created_at) = MONTH(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
         }
 
-        $log_query = $log_query->join("accounts", "accounts.id", "=", "logs.account_id");
         $log_query = $log_query->orderBy($order_by, $order_type);
         $log_query = $log_query->skip($start);
         $res = $log_query->take($limit)->get(["logs.*", "accounts.email"]);
