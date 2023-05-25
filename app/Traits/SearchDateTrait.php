@@ -473,9 +473,9 @@ trait SearchDateTrait
             $account->save();
 
             if ($res["error"]) {
-                $this->saveErrorLog($account->id, $res["message"], $this->start_time);
+                $this->saveErrorLog($account->id, $account->email, $res["message"], $this->start_time);
             } else {
-                $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $this->start_time);
+                $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
             }
 
             if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {

@@ -16,6 +16,7 @@ class Log extends Model
         'error_message',
         'available_date',
         'available_city',
-        'start_operation_time'
+        'start_operation_time',
+        'account_email'
     ];
 }

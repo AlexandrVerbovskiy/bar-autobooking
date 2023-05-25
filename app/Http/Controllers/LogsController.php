@@ -33,8 +33,7 @@ class LogsController
             $log_query = $log_query->whereRaw('MONTH(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = MONTH(NOW()) AND YEAR(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = YEAR(NOW())');
         }*/
 
-        $log_query = $log_query->join("accounts", "accounts.id", "=", "logs.account_id");
-        $log_query = $log_query->where("accounts.email", "like", "%$filter%");
+        $log_query = $log_query->where("account_email", "like", "%$filter%");
 
         //start_operation_time
         if ($interval_type == "day") {
@@ -47,7 +46,7 @@ class LogsController
 
         $log_query = $log_query->orderBy($order_by, $order_type);
         $log_query = $log_query->skip($start);
-        $res = $log_query->take($limit)->get(["logs.*", "accounts.email"]);
+        $res = $log_query->take($limit)->get(["logs.*"]);
         return json_encode(["data" => $res, "can_show_more" => count($res) == $limit]);
     }
 
