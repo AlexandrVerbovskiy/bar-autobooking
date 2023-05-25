@@ -96,9 +96,9 @@ class CheckerBookedDateJob implements ShouldQueue
         $account->save();
 
         if ($res["error"]) {
-            $this->saveErrorLog($account->id, $res["message"], $this->start_time);
+            $this->saveErrorLog($account->id, $account->email, $res["message"], $this->start_time);
         } else {
-            $this->saveSuccessLog($account->id, $res["new_date"], $res["city"], $this->start_time);
+            $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
         }
 
         if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
