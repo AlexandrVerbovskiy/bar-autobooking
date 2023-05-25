@@ -1,6 +1,8 @@
 @php
     if(!isset($success_keys)) $success_keys = [];
     if(!isset($errors_keys)) $errors_keys = [];
+
+    if(!isset($filter)) $filter = true;
 @endphp
 
 <link href="{{asset("assets/plugins/datatable/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet"/>
@@ -18,7 +20,18 @@
         <div class="d-flex align-items-center">
             <h6 class="mb-2 mt-2" style="font-weight: 900;">Logs</h6>
 
-            <div class="ms-auto">
+            <div class="ms-auto d-flex">
+                <div id="filter" class="dataTables_filter" style="margin-right: 10px;">
+                    <label style="display: flex; align-items: center; justify-content: flex-end;">
+                        <span style="margin-right: 6px;">Search:</span>
+                        <input
+                            value=""
+                            type="search"
+                            name="search"
+                            class="form-control form-control-sm"
+                            placeholder=""
+                            aria-controls="example" style="width: 200px;"></label>
+                </div>
                 <select class="form-select-sm" name="interval_type">
                     <option value="day">Per day</option>
                     <option value="week">Per week</option>
@@ -92,7 +105,8 @@
             start: 0,
             orderType: "desc",
             orderKey: "id",
-            timeIntervalType: "day"
+            timeIntervalType: "day",
+            filter:""
         },
         "error": {
             keys: errorsKeys,
@@ -101,11 +115,13 @@
             start: 0,
             orderType: "desc",
             orderKey: "id",
-            timeIntervalType: "day"
+            timeIntervalType: "day",
+            filter:""
         }
     }
 
     function convertDate(dateString) {
+        if(!dateString) return "";
         if (dateString.includes(" ")) {
             dateString = dateString.replace(" ", "T");
             dateString = dateString + ".000000Z";
@@ -136,11 +152,13 @@
         url += "&order_by=" + logs[localType]['orderKey'];
         url += "&order_type=" + logs[localType]['orderType'];
         url += "&interval_type=" + logs[localType]['timeIntervalType'];
+        url += "&filter=" + encodeURIComponent(logs[localType]['filter']);
 
         get(url, data => {
             logs[localType]['canShowMore'] = data["can_show_more"];
             logs[localType]['start'] += data["data"].length;
             logs[localType]['data'] = {...logs[localType]['data'], ...data["data"]};
+            console.log("getted");
             buildRows(localType, data["data"]);
         })
     }
@@ -149,9 +167,11 @@
         type = localType;
         if (logs[type]['data'].length < 1 && logs[type]['canShowMore']) getLogs(type);
         document.querySelector("[name='interval_type']").value = logs[type]['timeIntervalType'];
+        document.querySelector("#filter input").value = logs[type]['filter'];
     }
 
     function logsReset() {
+        console.log("reset");
         logs[type]["data"] = [];
         logs[type]["start"] = 0;
         logs[type]["canShowMore"] = true;
@@ -195,6 +215,11 @@
 
     document.querySelector("[name='interval_type']").addEventListener("change", e => {
         logs[type]['timeIntervalType'] = e.target.value;
+        logsReset();
+    })
+
+    document.querySelector("#filter input").addEventListener("change", e=>{
+        logs[type]['filter'] = e.target.value;
         logsReset();
     })
 </script>

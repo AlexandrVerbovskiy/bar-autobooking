@@ -5,7 +5,8 @@
 
         @include("layouts.logs-table", ["get_link"=> url("/get-logs/"),
             "success_keys" =>[["key"=>"email", "title"=>"Account"]],
-            "errors_keys" =>[["key"=>"email", "title"=>"Account"]]
+            "errors_keys" =>[["key"=>"email", "title"=>"Account"]],
+             "filter"=>true
         ])
     </div>
 </div>
