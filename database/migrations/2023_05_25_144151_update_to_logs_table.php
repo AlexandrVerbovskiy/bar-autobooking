@@ -14,7 +14,7 @@ return new class extends Migration
     public function up()
     {
         Schema::table('logs', function (Blueprint $table) {
-            //
+            $table->text('account_email');
         });
     }
 
@@ -26,7 +26,7 @@ return new class extends Migration
     public function down()
     {
         Schema::table('logs', function (Blueprint $table) {
-            //
+            $table->dropColumn('account_email');
         });
     }
 };

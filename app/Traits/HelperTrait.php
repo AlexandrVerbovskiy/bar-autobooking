@@ -140,24 +140,26 @@ trait HelperTrait
         }
     }
 
-    private function saveSuccessLog($account_id, $new_date, $city, $operation_time)
+    private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time)
     {
         Log::create([
             "account_id" => $account_id,
             "success" => true,
             "available_date" => $new_date,
             "available_city" => $city,
-            "start_operation_time" => $operation_time
+            "start_operation_time" => $operation_time,
+            "account_email"=>$account_email
         ]);
     }
 
-    private function saveErrorLog($account_id, $message, $operation_time)
+    private function saveErrorLog($account_id, $account_email, $message, $operation_time)
     {
         Log::create([
             "account_id" => $account_id,
             "success" => false,
             "error_message" => $message,
-            "start_operation_time" => $operation_time
+            "start_operation_time" => $operation_time,
+            "account_email"=>$account_email
         ]);
     }
 
