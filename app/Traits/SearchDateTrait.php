@@ -506,7 +506,7 @@ trait SearchDateTrait
             if (!$changed) $this->changeActiveAccount($account);
             return true;
         } catch (\Exception $e) {
-            var_dump($e);
+            var_dump("Error: ", $e);
             $this->unpredictableError($account, $e, $this->start_time, "Searcher", $need_to_deactivate_proxy);
             return true;
         }
