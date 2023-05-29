@@ -121,9 +121,6 @@ trait SiteOperationsTrait
         $crawler = new Crawler($response['body']);
         $filtered_date = null;
 
-        $group_link = $crawler->filter("[href*='/en-il/niv/groups/']");
-        $group_link = $group_link->attr("href");
-
         if ($crawler->filter('.application.attend_appointment.card.success')->count() > 0) {
             $link = $crawler->filter('.application.attend_appointment.card.success .button.primary')->attr("href");
             $date_string = $crawler->filter('.consular-appt');
