@@ -105,23 +105,26 @@ class Test extends Command
 
                 break;
             case 8:
-                for($i = 0; $i < 10; $i++) {
-                    $start = microtime(true);
-                    $account = Account::where("id", $account_id)->first();
-                    $res = $this->main($account);
-                    $end = microtime(true);
-                    $executionTime = $end - $start;
-                    var_dump("main 1: $executionTime");
+                for ($i = 0; $i < 10; $i++) {
+                    try {
+                        $start = microtime(true);
+                        $account = Account::where("id", $account_id)->first();
+                        $res = $this->main($account);
+                        $end = microtime(true);
+                        $executionTime = $end - $start;
+                        var_dump("main 1: $executionTime");
 
-                    $account["cookie"] = $this->convertCookieToJson($res["cookie"]);
-                    $account["start_point_link"] = $res["link"];
+                        $account["cookie"] = $this->convertCookieToJson($res["cookie"]);
+                        $account["start_point_link"] = $res["link"];
 
-                    $start = microtime(true);
-                    $res = $this->main($account);
-                    $end = microtime(true);
-                    var_dump($res);
-                    $executionTime = $end - $start;
-                    var_dump("main 2: $executionTime");
+                        $start = microtime(true);
+                        $res = $this->main($account);
+                        $end = microtime(true);
+                        $executionTime = $end - $start;
+                        var_dump("main 2: $executionTime");
+                    } catch (\Exception $e) {
+                        var_dump($e);
+                    }
                 }
                 break;
             default:
