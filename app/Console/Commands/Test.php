@@ -102,9 +102,25 @@ class Test extends Command
                 var_dump($executionTime);
                 break;
             case 7:
-                for($i=0; $i<100000;$i++){
-                    TestJob::dispatch()->onQueue("test");
-                }
+
+                break;
+            case 8:
+                $start = microtime(true);
+                $account = Account::where("id", $account_id)->first();
+                $res = $this->main($account);
+                $end = microtime(true);
+                $executionTime = $end - $start;
+                var_dump("main 1: $executionTime");
+
+                $account["cookie"] = $this->convertCookieToJson($res["cookie"]);
+                $account["start_point_link"] = $res["link"];
+
+                $start = microtime(true);
+                $res = $this->main($account);
+                $end = microtime(true);
+                var_dump($res);
+                $executionTime = $end - $start;
+                var_dump("main 2: $executionTime");
                 break;
             default:
                 var_dump("what do you want");
