@@ -319,6 +319,8 @@ trait SearchDateTrait
                     if(is_array($res) && !array_key_exists("error", $res)){
                         $res = ['res' => $res];
                         var_dump("used");
+                        var_dump("id1: ", $account->id);
+                        var_dump("result: ", $res);
                     }
                 }
             } catch (\Exception $e) {
@@ -329,10 +331,14 @@ trait SearchDateTrait
             if (!$res) {
                 var_dump("unused 1");
                 $res = $this->siteActions($account);
+                var_dump("id2: ", $account->id);
+                var_dump("result: ", $res);
             }
         } else {
             var_dump("unused 2");
             $res = $this->siteActions($account);
+            var_dump("id3: ", $account->id);
+            var_dump("result: ", $res);
         }
 
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
