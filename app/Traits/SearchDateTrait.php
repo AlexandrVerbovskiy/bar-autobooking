@@ -316,8 +316,7 @@ trait SearchDateTrait
                     }
                 } else {
                     $res = $this->paymentPageInfo($cookieJar, $account->start_point_link);
-
-                    if(!array_key_exists("error", $res)){
+                    if(is_array($res) && !array_key_exists("error", $res)){
                         $res = ['res' => $res];
                         var_dump("used");
                     }
