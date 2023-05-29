@@ -461,7 +461,7 @@ trait SearchDateTrait
 
         $this->setActiveAccount($account);
 
-        //try {
+        try {
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
 
             $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
@@ -505,10 +505,10 @@ trait SearchDateTrait
             $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
             if (!$changed) $this->changeActiveAccount($account);
             return true;
-        /*} catch (\Exception $e) {
-            var_dump($e);
+        } catch (\Exception $e) {
+            var_dump("Error: ", $e);
             $this->unpredictableError($account, $e, $this->start_time, "Searcher", $need_to_deactivate_proxy);
             return true;
-        }*/
+        }
     }
 }
