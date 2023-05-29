@@ -102,10 +102,12 @@ trait HelperTrait
 
         //the error occurred for an unknown reason, but it occurred on all proxies at once
         if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
-            $this->sendMessageDevBot("Right place: ".$message);
-            var_dump("Selected proxy: ", $this->selected_proxy);
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
-            return true;
+            var_dump("Right place. Selected proxy: ", $this->selected_proxy);
+            if(!is_null($this->selected_proxy)) {
+                $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            }else {
+                $this->sendMessageDevBot($message . " Proxy id: " . " Server ip!");
+            }return true;
         }
 
         //incorrect login or password
