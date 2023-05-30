@@ -107,7 +107,8 @@ trait HelperTrait
                 $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             }else {
                 $this->sendMessageDevBot($message . " Proxy id: " . " Server ip!");
-            }return true;
+            }
+            return true;
         }
 
         //incorrect login or password

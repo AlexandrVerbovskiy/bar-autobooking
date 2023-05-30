@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\CookieJar;
 
@@ -120,6 +121,7 @@ trait SiteOperationsTrait
         $response = $this->curlGet($this->site_link . '/en-il/niv/account', $cookie);
         $crawler = new Crawler($response['body']);
         $filtered_date = null;
+        Storage::put("_ERROR_2.html", $response['body']);
 
         if ($crawler->filter('.application.attend_appointment.card.success')->count() > 0) {
             $link = $crawler->filter('.application.attend_appointment.card.success .button.primary')->attr("href");
