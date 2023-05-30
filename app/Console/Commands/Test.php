@@ -43,16 +43,6 @@ class Test extends Command
         $cookie_name = $cookie->getName();
         $cookie_value = $cookie->getValue();
 
-
-
-        $headers = [];
-        $headers[] = $this->userAgent;
-
-        if (isset($cookie)) $headers[] = "Cookie: $cookie";
-        if (isset($token)) $headers[] = "X-CSRF-Token: $token";
-
-        var_dump($cookie_name . '=' . $cookie_value);
-
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $this->site_link. '/en-il/niv/account');
         curl_setopt($ch, CURLOPT_USERAGENT, $this->userAgent);
@@ -174,6 +164,20 @@ class Test extends Command
             case 9:
                 $res = $this->curlGet($this->site_link);
                 var_dump($res);
+                break;
+            case 10:
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, $this->site_link);
+                curl_setopt($ch, CURLOPT_USERAGENT, $this->userAgent);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_ENCODING, '');
+                curl_setopt($ch, CURLOPT_MAXREDIRS, 10);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 0);
+                curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+                curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+                $response = curl_exec($ch);
+                Storage::put("10.html", $response);
+                curl_close($ch);
                 break;
             default:
                 var_dump("what do you want");
