@@ -14,6 +14,7 @@ use DateTime;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\DomCrawler\Crawler;
 use GuzzleHttp\Cookie\SetCookie;
 
@@ -36,6 +37,21 @@ class Test extends Command
     protected $description = 'Command description';
 
     use SearchDateTrait;
+
+    private function CookieValidate($cookie){
+        $cookie = $cookie->getCookieByName("_yatri_session");
+        $cookie_name = $cookie->getName();
+        $cookie_value = $cookie->getValue();
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $this->site_link);
+        curl_setopt($ch, CURLOPT_USERAGENT, $this->userAgent);
+        curl_setopt($ch, CURLOPT_COOKIE, $cookie_name . '=' . $cookie_value);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $response = curl_exec($ch);
+        Storage::put("_ERROR_1.html", $response);
+        curl_close($ch);
+    }
 
     /**
      * Execute the console command.
@@ -106,7 +122,7 @@ class Test extends Command
                 break;
             case 8:
                 $account = Account::where("id", $account_id)->first();
-                for ($i = 0; $i < 10; $i++) {
+                for($i=0;$i<10;$i++) {
                     try {
                         $start = microtime(true);
                         $res = $this->main($account);
@@ -119,6 +135,7 @@ class Test extends Command
                         var_dump($e);
                     }
                 }
+
                 break;
             default:
                 var_dump("what do you want");

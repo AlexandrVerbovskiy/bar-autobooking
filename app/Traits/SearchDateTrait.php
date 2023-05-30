@@ -192,13 +192,18 @@ trait SearchDateTrait
     {
         $type = "paid";
         if ($res['paid']) {
+            var_dump("3 paid");
             $finded_res = $this->paidUsersAlgorithm($res['cookie'], $res['link'], $res['schedule_type'], $account->city);
             $account->schedule_type = $res['schedule_type'];
             $account->save();
         } else {
+            var_dump("3 unpaid");
+
             $finded_res = $this->unpaidUsersAlgorithm($res['cookie'], $res['link']);
             $type = "unpaid";
         }
+
+        var_dump("3 done");
 
         if ($type == "unpaid") {
             if (array_key_exists("banned", $finded_res) && $finded_res['banned'])
@@ -318,13 +323,10 @@ trait SearchDateTrait
                     $res = $this->paymentPageInfo($cookieJar, $account->start_point_link);
                     if(is_array($res) && !array_key_exists("error", $res)){
                         $res = ['res' => $res];
-                        var_dump("used");
-                        var_dump("id1: ", $account->id);
-                        var_dump("result: ", $res);
                     }
                 }
             } catch (\Exception $e) {
-                var_dump("use saved cookie point error");
+                var_dump("use saved cookie point error: ", $e->getMessage());
                 $res = null;
             }
 
@@ -332,13 +334,11 @@ trait SearchDateTrait
                 var_dump("unused 1");
                 $res = $this->siteActions($account);
                 var_dump("id2: ", $account->id);
-                var_dump("result: ", $res);
             }
         } else {
             var_dump("unused 2");
             $res = $this->siteActions($account);
             var_dump("id3: ", $account->id);
-            var_dump("result: ", $res);
         }
 
         if (array_key_exists('res', $res) && array_key_exists('appointment_time', $res['res'])) {
@@ -512,3 +512,4 @@ trait SearchDateTrait
         }
     }
 }
+
