@@ -43,11 +43,26 @@ class Test extends Command
         $cookie_name = $cookie->getName();
         $cookie_value = $cookie->getValue();
 
+
+
+        $headers = [];
+        $headers[] = $this->userAgent;
+
+        if (isset($cookie)) $headers[] = "Cookie: $cookie";
+        if (isset($token)) $headers[] = "X-CSRF-Token: $token";
+
+        var_dump($cookie_name . '=' . $cookie_value);
+
         $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $this->site_link);
+        curl_setopt($ch, CURLOPT_URL, $this->site_link. '/en-il/niv/account');
         curl_setopt($ch, CURLOPT_USERAGENT, $this->userAgent);
         curl_setopt($ch, CURLOPT_COOKIE, $cookie_name . '=' . $cookie_value);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_ENCODING, '');
+        curl_setopt($ch, CURLOPT_MAXREDIRS, 10);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 0);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
         $response = curl_exec($ch);
         Storage::put("_ERROR_1.html", $response);
         curl_close($ch);
@@ -122,18 +137,37 @@ class Test extends Command
                 break;
             case 8:
                 $account = Account::where("id", $account_id)->first();
-                for($i=0;$i<10;$i++) {
-                    try {
-                        $start = microtime(true);
-                        $res = $this->main($account);
-                        $end = microtime(true);
-                        $executionTime = $end - $start;
-                        var_dump("main $i: $executionTime");
-                        $account["cookie"] = $this->convertCookieToJson($res["cookie"]);
-                        $account["start_point_link"] = $res["link"];
-                    } catch (\Exception $e) {
-                        var_dump($e);
-                    }
+                try {
+                    $start = microtime(true);
+                    $res = $this->main($account);
+                    $end = microtime(true);
+                    $executionTime = $end - $start;
+                    var_dump("main 1: $executionTime");
+                    $account["cookie"] = $this->convertCookieToJson($res["cookie"]);
+                    $account["start_point_link"] = $res["link"];
+                } catch (\Exception $e) {
+                    var_dump($e);
+                }
+
+                try {
+                    $start = microtime(true);
+                    $res = $this->main($account);
+                    $end = microtime(true);
+                    $executionTime = $end - $start;
+                    var_dump("main 2: $executionTime");
+                    $cookies = $res["cookie"];
+                } catch (\Exception $e) {
+                    var_dump($e);
+                }
+
+                try {
+                    $start = microtime(true);
+                    $this->CookieValidate($cookies);
+                    $end = microtime(true);
+                    $executionTime = $end - $start;
+                    var_dump("main 3: $executionTime");
+                } catch (\Exception $e) {
+                    var_dump($e);
                 }
 
                 break;
