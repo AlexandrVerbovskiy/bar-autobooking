@@ -163,7 +163,8 @@ class Test extends Command
                 break;
             case 9:
                 $res = $this->curlGet($this->site_link);
-                var_dump($res);
+                Storage::put("9.html", $res['body']);
+                var_dump($res['body']);
                 break;
             case 10:
                 $ch = curl_init();
