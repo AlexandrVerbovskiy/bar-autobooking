@@ -171,6 +171,10 @@ class Test extends Command
                 }
 
                 break;
+            case 9:
+                $res = $this->curlGet($this->site_link);
+                var_dump($res);
+                break;
             default:
                 var_dump("what do you want");
                 break;
