@@ -162,6 +162,7 @@ class Test extends Command
 
                 break;
             case 9:
+                $this->selected_proxy = ['auth'=>'hamberbar:5ugrAANEoZ', 'ip'=>'141.226.240.155:50100'];
                 $res = $this->curlGet($this->site_link);
                 Storage::put("9.html", $res['body']);
                 var_dump($res['body']);
@@ -169,6 +170,9 @@ class Test extends Command
             case 10:
                 $ch = curl_init();
                 curl_setopt($ch, CURLOPT_URL, $this->site_link);
+                curl_setopt($ch, CURLOPT_PROXY, '141.226.240.155');
+                curl_setopt($ch, CURLOPT_PROXYPORT, 50100);
+                curl_setopt($ch, CURLOPT_PROXYUSERPWD, 'hamberbar:5ugrAANEoZ');
                 curl_setopt($ch, CURLOPT_USERAGENT, $this->userAgent);
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                 curl_setopt($ch, CURLOPT_ENCODING, '');
