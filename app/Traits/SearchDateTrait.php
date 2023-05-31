@@ -19,23 +19,6 @@ trait SearchDateTrait
 
     private $suspicion_ban = false;
 
-    private function convertCookieToJson($cookie)
-    {
-        $cookie = $cookie->getCookieByName("_yatri_session");
-        $cookie_name = $cookie->getName();
-        $cookie_value = $cookie->getValue();
-        $cookie_domain = $cookie->getDomain();
-        return json_encode(["cookie_name" => $cookie_name, "cookie_value" => $cookie_value, "cookie_domain" => $cookie_domain]);
-    }
-
-    public function saveCookieAndLinkForAccount($account, $cookie, $link)
-    {
-        if ($account->paid_type != "unpaid") return;
-        $account->cookie = $this->convertCookieToJson($cookie);
-        $account->start_point_link = $link;
-        $account->save();
-    }
-
     public function unpaidUsersAlgorithm($cookie, $link)
     {
         $fourthResult = $this->unpaidContinueActionInfo($cookie, $link);

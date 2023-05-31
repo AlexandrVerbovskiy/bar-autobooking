@@ -60,6 +60,7 @@ trait SiteOperationsTrait
     {
         $response = $this->curlGet($this->site_link . $link, $cookie);
         $crawler = new Crawler($response['body']);
+        Storage::put("tt.html", $response['body']);
         $reshedule_btn = $crawler->filter(".button.primary.small-only-expanded[href$=$btn_key]");
 
         if ($test) return $response;
@@ -121,7 +122,7 @@ trait SiteOperationsTrait
         $response = $this->curlGet($this->site_link . '/en-il/niv/account', $cookie);
         $crawler = new Crawler($response['body']);
         $filtered_date = null;
-        Storage::put("_ERROR_2.html", $response['body']);
+        Storage::put("test.html", $response['body']);
 
         if ($crawler->filter('.application.attend_appointment.card.success')->count() > 0) {
             $link = $crawler->filter('.application.attend_appointment.card.success .button.primary')->attr("href");
