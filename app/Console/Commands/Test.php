@@ -2,22 +2,13 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\CheckerBookedDateJob;
-use App\Jobs\SearcherJob;
-use App\Jobs\ControllerJob;
-use App\Jobs\TestJob;
+
 use App\Models\Account;
 use App\Models\Proxy;
-use App\Models\StaticModel;
 use App\Traits\SearchDateTrait;
-use DateTime;
-use GuzzleHttp\Client;
-use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\DomCrawler\Crawler;
-use GuzzleHttp\Cookie\SetCookie;
-use Symfony\Component\Process\Process;
 
 class Test extends Command
 {
@@ -85,131 +76,13 @@ class Test extends Command
             case 3:
                 $proxy = Proxy::where("active", false)->where("hidden", false)->first();
                 $this->setProxy($proxy);
-                $account = Account::where("id", $account_id)->first();
-
-                $account->fetching_now = true;
-                $account->save();
-
-                $res = $this->main($account);
-
-                $account->fetching_now = false;
-                $account->save();
-
-                var_dump($res);
-
-                if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
-                    $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
-                }
-
-                if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
-                    $this->sendMessageBot($res['message']);
+                $this->base($account_id);
                 break;
             case 4:
                 $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");
                 break;
             case 5:
                 $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
-                break;
-            case 6:
-                $time_start = new DateTime();
-                $proxy = Proxy::where("active", false)->where("hidden", false)->first();
-                //$this->setProxy($proxy);
-                $account = Account::where("id", $account_id)->first();
-                $res = $this->main($account);
-                var_dump($res);
-                if (!array_key_exists("cookie", $res)) return;
-
-                if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
-                    $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
-                }
-
-                $time_end = new DateTime();
-                $executionTime = $time_end->diff($time_start)->format("%s"); // Отримання різниці у секундах
-                var_dump($executionTime);
-                break;
-            case 7:
-
-                break;
-            case 8:
-                $this->selected_proxy = ['auth' => 'hamberbar:5ugrAANEoZ', 'ip' => '141.226.240.28:50100'];
-                $account = Account::where("id", $account_id)->first();
-
-                /* try {
-                     $start = microtime(true);
-                     $res = $this->main($account);
-                     var_dump($res);
-                     $end = microtime(true);
-                     $executionTime = $end - $start;
-                     var_dump("main 1: $executionTime");
-                     //$cookies = $this->convertCookieToJson($res["cookie"]);
-                     $cookies = $res["cookie"];
-
-                     //$account["cookie"] = $this->convertCookieToJson($res["cookie"]);
-                     $account["start_point_link"] = $res["link"];
-                 } catch (\Exception $e) {
-                     var_dump($e);
-                 }*/
-
-                /*try {
-                    $account["cookie"] = $cookies;
-                    $start = microtime(true);
-                    $res = $this->main($account);
-                    $end = microtime(true);
-                    $executionTime = $end - $start;
-                    $cookies = $res["cookie"];
-                } catch (\Exception $e) {
-                    var_dump($e);
-                }*/
-
-                /*try {
-                    $account["cookie"] = $cookies;
-                    $start = microtime(true);
-                    $res = $this->main($account);
-                    $end = microtime(true);
-                    $executionTime = $end - $start;
-                    $cookies = $res["cookie"];
-                } catch (\Exception $e) {
-                    var_dump($e);
-                }*/
-
-                /*try {
-                    $start = microtime(true);
-                    $this->CookieValidate($account["cookie"]);
-                    $end = microtime(true);
-                    $executionTime = $end - $start;
-                    var_dump("main 3: $executionTime");
-                } catch (\Exception $e) {
-                    var_dump($e);
-                }*/
-
-                break;
-            case 9:
-                $this->selected_proxy = ['auth' => 'hamberbar:5ugrAANEoZ', 'ip' => '141.226.240.35:50100'];
-                $account = Account::where("id", $account_id)->first();
-
-                $firstResult = $this->signInFormInfo();
-                $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-                $res = $this->localAccountPageInfo($secondResult['cookie']);
-
-                $paid_infos = [];
-                foreach ($res["links"] as $link_info) {
-                    var_dump("before: " . $link_info["link"]);
-                    if ($link_info['paid']) {
-                        $local = $this->localPaid($secondResult['cookie'], $link_info["link"], $link_info["schedule_type"]);
-                        $paid_infos[] = $local;
-                    } else {
-                        $local = $this->unpaidUsersAlgorithm($secondResult['cookie'], $link_info['link']);
-                    }
-                }
-
-                for ($i = 0; $i < 10; $i++) {
-                    foreach ($paid_infos as $paid_info) {
-                        $temp = $this->findBestDate($paid_info, $paid_info["link"], $account->city);
-                        if (array_key_exists("error", $temp) && $temp["error"]) return true;
-                        var_dump($temp["city_id"], $temp["date"], $temp["time"]);
-                        sleep(60);
-                    }
-                }
                 break;
             default:
                 var_dump("what do you want");

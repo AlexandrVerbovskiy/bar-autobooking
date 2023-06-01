@@ -92,20 +92,20 @@ trait HelperTrait
     private function validateErrorMessage($message)
     {
         if (str_contains($message, "cURL error 5:")) {
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
         if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return false;
         }
 
         //the error occurred for an unknown reason, but it occurred on all proxies at once
         if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
             var_dump("Right place. Selected proxy: ", $this->selected_proxy);
-            if(!is_null($this->selected_proxy)) {
+            if (!is_null($this->selected_proxy)) {
                 $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            }else {
+            } else {
                 $this->sendMessageDevBot($message . " Proxy id: " . " Server ip!");
             }
             return true;
@@ -113,7 +113,7 @@ trait HelperTrait
 
         //incorrect login or password
         if (str_contains($message, "cURL error 56: Received HTTP code 407 from proxy after CONNECT")) {
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
         return false;
@@ -153,7 +153,7 @@ trait HelperTrait
             "available_date" => $new_date,
             "available_city" => $city,
             "start_operation_time" => $operation_time,
-            "account_email"=>$account_email
+            "account_email" => $account_email
         ]);
     }
 
@@ -164,13 +164,14 @@ trait HelperTrait
             "success" => false,
             "error_message" => $message,
             "start_operation_time" => $operation_time,
-            "account_email"=>$account_email
+            "account_email" => $account_email
         ]);
     }
 
     private function mainProxyDeactivate()
     {
         if ($this->selected_proxy) {
+            var_dump("proxy", $this->selected_proxy);
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();
@@ -253,5 +254,22 @@ trait HelperTrait
         $account->cookie = $this->convertCookieToJson($cookie);
         $account->start_point_link = $link;
         $account->save();
+    }
+
+    public function generateErrorMessage($data, $email)
+    {
+        if (array_key_exists("error", $data)) {
+            if (array_key_exists("message", $data)) return $data["message"];
+            if (array_key_exists("page", $data)) return "An error occurred with the user $email on the page " . $data['page'];
+
+            if (array_key_exists("action_type", $data) && $data["action_type"] == "blocked") {
+                if (array_key_exists("type", $data) && $data['type'] == "paid")
+                    return "For USER $email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE";
+                if (array_key_exists("type", $data) && $data['type'] == "unpaid")
+                    return "For USER $email which is PAID for BOOKING status the site status is BLOCKED";
+                return "For USER $email which is UNKNOWN for BOOKING status the site status is BLOCKED";
+            }
+        }
+        return false;
     }
 }

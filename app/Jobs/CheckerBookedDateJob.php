@@ -72,50 +72,6 @@ class CheckerBookedDateJob implements ShouldQueue
         return $account;
     }
 
-    private function mainCheckerBookedDate($account)
-    {
-        $account->fetching_now = true;
-        $account->start_activity = $this->start_time;
-        $account->finish_activity = null;
-        $account->save();
-
-        $this->setProxy($this->getted_proxy);
-
-        var_dump("main started ", $account->id);
-
-        $res = $this->main($account);
-
-        if (is_array($res) && array_key_exists("cookie", $res) && array_key_exists("link", $res)) {
-            $this->saveCookieAndLinkForAccount($account, $res["cookie"], $res["link"]);
-        }
-
-        var_dump("Worker. Account id: $account->id. Res: ", $res);
-
-        $account->fetching_now = false;
-        $account->finish_activity = date("Y-m-d H:i:s");
-        $account->save();
-
-        if ($res["error"]) {
-            $this->saveErrorLog($account->id, $account->email, $res["message"], $this->start_time);
-        } else {
-            $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
-        }
-
-        if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-
-        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-        $this->changeUserStatusByRes($res, $account, $maxCountRequests);
-
-        if ($account->count_blocked >= 2) {
-            $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-            $account->next_start_time = date('Y-m-d H:i:s', $block_time);
-            $account->save();
-        }
-
-        if (array_key_exists("booked", $res) && array_key_exists("message", $res) && !$res['error'])
-            $this->sendMessageBot($res['message']);
-    }
-
     /**
      * Execute the job.
      *
@@ -139,7 +95,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
             try {
                 if (isset($account) && $account) {
-                    $this->mainCheckerBookedDate($account);
+                    $this->base($account_id);
                 }
                 $this->mainProxyDeactivate();
             } catch (\Exception $e) {
