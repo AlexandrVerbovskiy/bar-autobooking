@@ -149,12 +149,27 @@ trait SearchDateTrait
         return ['cookie' => $cookie, 'link' => $new_url, "date" => $finded['day'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $fifthResult['token']];
     }
 
-    public function paidUsersAlgorithm($appointment_info, $count_visited, $account)
+    public function paidUsersAlgorithm($appointment_info, $count_visited, $account, $saved_schedule_before=false)
     {
+        $saved_schedule = false;
         $schedule_type = $appointment_info['schedule_type'];
         $cookie = $appointment_info['cookie'];
         $link = $appointment_info['link'];
         $appointment_time = $appointment_info['appointment_time'];
+
+        if(!$saved_schedule_before) {
+            if ($schedule_type) {
+                $saved_schedule = true;
+                if ($appointment_time) $account->appointment_time = $appointment_time;
+                $account->schedule_type = $schedule_type;
+            }
+        }
+
+        if ($account->paid_type != "paid") {
+            $account->paid_type = "paid";
+            $account->avoid = true;
+        }
+        $account->save();
 
         if ($schedule_type == "reschedule") {
             $fourthResult = $this->rescheduleActionInfo($cookie, $link);
@@ -163,12 +178,12 @@ trait SearchDateTrait
         }
 
         if (!$fourthResult)
-            return ["error" => true, "page" => "continue_action_info"];
+            return ["error" => true, "saved_schedule"=>$saved_schedule, "page" => "continue_action_info"];
 
         $main_link = $fourthResult['link'];
         $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link);
         if (!$fifthResult)
-            return ["error" => true, "page" => "appointment_page_info"];
+            return ["error" => true, "saved_schedule"=>$saved_schedule, "page" => "appointment_page_info"];
 
         if (strpos($main_link, 'continue') !== false) {
             $main_link = str_replace('continue', 'appointment', $main_link);
@@ -177,54 +192,33 @@ trait SearchDateTrait
         $fifthResult["link"] = $main_link;
         $res = null;
         for ($i = 0; $i < $count_visited; $i++) {
-            $start_time = microtime(true);
             $iteration_res = $this->findBestDate($fifthResult, $fifthResult["link"], $account->city);
             $iteration_res["appointment_time"] = $appointment_time;
-            //$iteration_res["schedule_type"] = $schedule_type;
+            $iteration_res["schedule_type"] = $schedule_type;
 
             if (array_key_exists("banned", $iteration_res) && $iteration_res['banned'])
-                return ["error" => true, "action_type" => "blocked", "type" => "paid"];
+                return ["error" => true, "saved_schedule"=>$saved_schedule, "action_type" => "blocked", "type" => "paid"];
 
             if (array_key_exists("error", $iteration_res) && $iteration_res["error"]) {
                 if (array_key_exists("message", $iteration_res))
-                    return ["error" => true, "message" => $iteration_res['message']];
+                    return ["error" => true, "saved_schedule"=>$saved_schedule, "message" => $iteration_res['message']];
 
                 if (array_key_exists("page", $iteration_res))
-                    return ["error" => true, "page" => $iteration_res['page']];
+                    return ["error" => true, "saved_schedule"=>$saved_schedule, "page" => $iteration_res['page']];
             }
 
-            $res = $this->onFindDateForPaid($iteration_res, $account, $i == ($count_visited - 1));
-            $end_time = microtime(true);
-            var_dump($i, $end_time - $start_time, $i == ($count_visited - 1));
-
+            $res = $this->onFindDateForPaid($iteration_res, $account);
+            $res["saved_schedule"] = $saved_schedule;
             if (array_key_exists("message", $res)) return $res;
         }
         return $res;
     }
 
-    public function onFindDateForPaid($operation_res, $account, $book = false)
+    public function onFindDateForPaid($operation_res, $account)
     {
-        if (array_key_exists('appointment_time', $operation_res)) $account->appointment_time = $operation_res['appointment_time'];
-        if (array_key_exists("schedule_type", $operation_res) && $operation_res["schedule_type"]) $account->schedule_type = $operation_res["schedule_type"];
-
-        if ($account->paid_type != "paid") {
-            var_dump("avoid true");
-            $account->paid_type = "paid";
-            $account->avoid = true;
-        }
-
-        //$account->schedule_type = $schedule_type;
-        //$account->save();
-
-        $account->save();
-
         $finded_date = $operation_res['date'] . " " . $operation_res['time'];
         $finded_city = $operation_res['city'];
 
-        if (strtotime($account->date) < strtotime($finded_date)) return ["error" => false, "cookie" => $operation_res['cookie'], "new_date" => $finded_date, "city" => $finded_city];
-        if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return ["error" => false, "cookie" => $operation_res['cookie'], 'new_date' => $finded_date, 'city' => $finded_city];
-
-        $date = $account->finded_date;
         $res = [
             "error" => false,
             "cookie" => $operation_res['cookie'],
@@ -232,28 +226,29 @@ trait SearchDateTrait
             "new_date" => $finded_date
         ];
 
+        if (strtotime($account->date) < strtotime($finded_date)) return $res;
+        if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return $res;
 
-        if ($book) {
-            $account->finded_date = $finded_date;
-            $account->finded_city = $finded_city;
+        $date = $account->finded_date;
+        $account->finded_date = $finded_date;
+        $account->finded_city = $finded_city;
+        $account->save();
+
+        if (!$account->booked) {
+            $account->booked = true;
+            $account->schedule_type = "reschedule";
             $account->save();
+            //$this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
+            $res["booked"] = true;
+            $message = "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS";
+        } else {
+            $message = !is_null($date) ?
+                "For user \"$account->email\" with PAYED status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"
+                :
+                "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new date as \"$finded_date\" at the city $finded_city";
+        };
 
-            if (!$account->booked) {
-                $account->booked = true;
-                $account->schedule_type = "reschedule";
-                $account->save();
-                //$this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
-                $res["booked"] = true;
-                $message = "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS";
-            } else {
-                $message = !is_null($date) ?
-                    "For user \"$account->email\" with PAYED status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"
-                    :
-                    "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new date as \"$finded_date\" at the city $finded_city";
-            };
-
-            $res["message"] = $message;
-        }
+        $res["message"] = $message;
         return $res;
     }
 
@@ -263,6 +258,7 @@ trait SearchDateTrait
         $appointments = $appointments_info["appointments"];
         $res = null;
 
+        $saved_schedule_info = false;
         foreach ($appointments as $appointment) {
             if ($appointment['paid']) {
                 $appointment_info = [
@@ -271,7 +267,8 @@ trait SearchDateTrait
                     'schedule_type' => $appointment["schedule_type"],
                     'appointment_time' => $appointment["appointment_time"] ?? null
                 ];
-                $res = $this->paidUsersAlgorithm($appointment_info, $count_visited, $account);
+                $res = $this->paidUsersAlgorithm($appointment_info, $count_visited, $account, $saved_schedule_info);
+                $saved_schedule_info = $res["saved_schedule"];
             } else {
                 $appointment_info = ['cookie' => $appointments_info['cookie'], 'link' => $appointment['link']];
                 $res = $this->unpaidUsersAlgorithm($appointment_info, $account);
@@ -326,13 +323,16 @@ trait SearchDateTrait
             $thirdResult = $this->accountPageInfo($secondResult['cookie']);
             if (is_array($thirdResult) && array_key_exists("error", $thirdResult)) {
                 if ($thirdResult["error_type"] == "inactive") {
-                    $email = trim($account->email);
                     return ["error" => true, 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
                 }
             }
 
-            if (!$thirdResult || !array_key_exists("appointments", $thirdResult) || count($thirdResult["appointments"]) < 1)
+            if (!$thirdResult || !array_key_exists("appointments", $thirdResult))
                 return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+
+            if(count($thirdResult["appointments"]) < 1)
+                return ["error" => true, 'type' => "unpredictable", "message" => "No appointments were found for the account $account->email"];
+
             $res = $this->findDateMainAlgorythm($thirdResult, $account);
         }
         return $res;
@@ -499,7 +499,7 @@ trait SearchDateTrait
             $error = $this->generateErrorMessage($res, $account->email);
             if ($error) {
                 $this->saveErrorLog($account->id, $account->email, $error, $this->start_time);
-                $proxy_ip = $this->selected_proxy?$this->selected_proxy['ip']:"server proxy";
+                $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
                 $this->sendMessageDevBot($error . " Proxy: " . $proxy_ip);
                 $res["message"] = $error;
             } else {

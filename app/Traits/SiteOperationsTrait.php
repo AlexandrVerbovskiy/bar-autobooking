@@ -109,53 +109,58 @@ trait SiteOperationsTrait
         $response = $this->curlGet($this->site_link . '/en-il/niv/account', $cookie);
         $crawler = new Crawler($response['body']);
         $appointments = [];
-        Storage::put("test1.html", $response['body']);
 
-        $crawler->filter('.application.attend_appointment.card.success')->each(function ($node) use (&$appointments) {
-            $link = $node->filter('.button.primary')->attr("href");
-            $date_string = $node->filter('.consular-appt');
-            $date_string->each(function (Crawler $node, $i) {
-                $node->filter('a')->each(function (Crawler $childNode, $j) {
-                    $childNode->getNode(0)->parentNode->removeChild($childNode->getNode(0));
-                });
-                $node->filter('strong')->each(function (Crawler $childNode, $j) {
-                    $childNode->getNode(0)->parentNode->removeChild($childNode->getNode(0));
-                });
-            });
+        $crawler->filter('.alert.application.card.needs_payment, .application.attend_appointment.card.success, .alert.application.card.ready_to_schedule')->each(function ($node) use (&$appointments) {
+            $classes = $node->attr('class');
 
-            $date_string = $date_string->text();
-            $date_parts = explode(' ', $date_string);
-            $appointment_time = null;
-
-            if (count($date_parts) > 4) {
-                $filtered_date = explode(',', $date_parts[0])[0] . ' ' . explode(',', $date_parts[1])[0] . ' ' . explode(',', $date_parts[2])[0] . ' ' . explode(',', $date_parts[3])[0];
-                $appointment_time = date("Y-m-d H:i:s", strtotime($filtered_date));
-            }
-
-            $appointments[] = ["link" => $link, "paid" => true, "schedule_type" => "reschedule", "appointment_time" => $appointment_time];
-        });
-
-        $crawler->filter('.alert.application.card.ready_to_schedule')->each(function ($node) use (&$appointments) {
-            $link = $node->filter('.button.primary')->attr("href");
-            $appointments[] = ["link" => $link, "paid" => true, "schedule_type" => "schedule"];
-        });
-
-        if (count($appointments) < 1) {
-            $crawler->filter('.alert.application.card.needs_payment')->each(function ($node) use (&$appointments) {
+            if (str_contains($classes, "needs_payment")) {
                 $link = $node->filter('.button.primary')->attr("href");
                 $appointments[] = ["link" => $link, "paid" => false, "schedule_type" => null];
-            });
-        }
+            }
 
-        if (count($appointments) < 1 || !$response['cookie']) {
-            $title = $crawler->filter(".subTitle ");
-            if ($title->count() > 0 && str_contains(strtolower($title->text()), "account inactive")) {
-                return ["error" => true, "error_type" => "inactive"];
+            if (str_contains($classes, "ready_to_schedule")) {
+                $link = $node->filter('.button.primary')->attr("href");
+                $appointments[] = ["link" => $link, "paid" => true, "schedule_type" => "schedule"];
+            }
+
+            if (str_contains($classes, "success")) {
+                $link = $node->filter('.button.primary')->attr("href");
+                $date_string = $node->filter('.consular-appt');
+                $date_string->each(function (Crawler $node, $i) {
+                    $node->filter('a')->each(function (Crawler $childNode, $j) {
+                        $childNode->getNode(0)->parentNode->removeChild($childNode->getNode(0));
+                    });
+                    $node->filter('strong')->each(function (Crawler $childNode, $j) {
+                        $childNode->getNode(0)->parentNode->removeChild($childNode->getNode(0));
+                    });
+                });
+
+                $date_string = $date_string->text();
+                $date_parts = explode(' ', $date_string);
+                $appointment_time = null;
+
+                if (count($date_parts) > 4) {
+                    $filtered_date = explode(',', $date_parts[0])[0] . ' ' . explode(',', $date_parts[1])[0] . ' ' . explode(',', $date_parts[2])[0] . ' ' . explode(',', $date_parts[3])[0];
+                    $appointment_time = date("Y-m-d H:i:s", strtotime($filtered_date));
+                }
+
+                $appointments[] = ["link" => $link, "paid" => true, "schedule_type" => "reschedule", "appointment_time" => $appointment_time];
+            }
+        });
+
+        $paid_appointments = [];
+        $unpaid_appointments = [];
+
+        foreach ($appointments as $appointment) {
+            if ($appointment["paid"]) {
+                $paid_appointments[] = $appointment;
             } else {
-                return false;
+                $unpaid_appointments[] = $appointment;
             }
         }
-        return ["cookie" => $response['cookie'], "appointments" => $appointments];
+
+        $res_appoinments = count($paid_appointments) > 0 ? $paid_appointments : $unpaid_appointments;
+        return ["cookie" => $response['cookie'], "appointments" => $res_appoinments];
     }
 
     private
@@ -270,9 +275,6 @@ trait SiteOperationsTrait
     {
         $response = $this->curlGet($this->site_link . $link, $cookie);
         $crawler = new Crawler($response['body']);
-
-        Storage::put("test.html", $response['body']);
-
         $body = $crawler->filter('#paymentOptions');
 
         if ($body->count() < 1) return false;
