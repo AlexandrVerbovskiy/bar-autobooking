@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\Proxy;
-use App\Traits\HelperTrait;
 use App\Traits\SiteOperationsTrait;
 use App\Traits\TelegramTrait;
 use GuzzleHttp\Client;

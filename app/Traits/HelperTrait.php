@@ -6,6 +6,7 @@ use App\Jobs\ControllerJob;
 use App\Models\Account;
 use App\Models\ControllerTask;
 use App\Models\GlobalValue;
+use App\Models\LastLog;
 use App\Models\Log;
 use App\Models\Proxy;
 use App\Models\StaticModel;
@@ -102,7 +103,6 @@ trait HelperTrait
 
         //the error occurred for an unknown reason, but it occurred on all proxies at once
         if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
-            var_dump("Right place. Selected proxy: ", $this->selected_proxy);
             if (!is_null($this->selected_proxy)) {
                 $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             } else {
@@ -145,27 +145,39 @@ trait HelperTrait
         }
     }
 
+    private function saveLastLog($account_id, $data_to_save){
+        $log = LastLog::where("account_id", $account_id)->firstOrNew();
+        $log->fill($data_to_save);
+        $log->save();
+    }
+
     private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time)
     {
-        Log::create([
+        $data = [
             "account_id" => $account_id,
             "success" => true,
             "available_date" => $new_date,
             "available_city" => $city,
             "start_operation_time" => $operation_time,
             "account_email" => $account_email
-        ]);
+        ];
+
+        $this->saveLastLog($account_id, $data);
+        Log::create($data);
     }
 
     private function saveErrorLog($account_id, $account_email, $message, $operation_time)
     {
-        Log::create([
+        $data = [
             "account_id" => $account_id,
             "success" => false,
             "error_message" => $message,
             "start_operation_time" => $operation_time,
             "account_email" => $account_email
-        ]);
+        ];
+
+        $this->saveLastLog($account_id, $data);
+        Log::create($data);
     }
 
     private function mainProxyDeactivate()
@@ -197,14 +209,14 @@ trait HelperTrait
             $account->finish_activity = date("Y-m-d H:i:s");
             $account->save();
             $this->saveErrorLog($account->id, $account->email, $message, $start_time);
-            $this->sendMessageDevBot($message);
+
+            if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
+                $this->sendMessageUserBot("Error: " . $e->getMessage());
+            }else {
+                $this->sendMessageDevBot($message);
+            }
         } else {
             $this->sendMessageDevBot("Unknown:" . $message);
-        }
-
-
-        if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
-            $this->sendMessageUserBot("Error: " . $e->getMessage());
         }
     }
 
@@ -264,9 +276,9 @@ trait HelperTrait
 
             if (array_key_exists("action_type", $data) && $data["action_type"] == "blocked") {
                 if (array_key_exists("type", $data) && $data['type'] == "paid")
-                    return "For USER $email which is UNPAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE";
+                    return "For USER $email which is PAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE";
                 if (array_key_exists("type", $data) && $data['type'] == "unpaid")
-                    return "For USER $email which is PAID for BOOKING status the site status is BLOCKED";
+                    return "For USER $email which is UNPAID for BOOKING status the site status is BLOCKED";
                 return "For USER $email which is UNKNOWN for BOOKING status the site status is BLOCKED";
             }
         }

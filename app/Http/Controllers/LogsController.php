@@ -25,14 +25,6 @@ class LogsController
         $log_query = Log::where("success", $success);
         if (!is_null($id)) $log_query = $log_query->where("account_id", $id);
 
-        /*if ($interval_type == "day") {
-            $log_query = $log_query->whereRaw('DATE(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = CURDATE()');
-        } else if ($interval_type == "week") {
-            $log_query = $log_query->whereRaw('WEEK(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = WEEK(NOW()) AND YEAR(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = YEAR(NOW())');
-        } else if ($interval_type == "month") {
-            $log_query = $log_query->whereRaw('MONTH(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = MONTH(NOW()) AND YEAR(DATE_ADD(logs.created_at, INTERVAL 3 HOUR)) = YEAR(NOW())');
-        }*/
-
         $log_query = $log_query->where("account_email", "like", "%$filter%");
 
         //start_operation_time
