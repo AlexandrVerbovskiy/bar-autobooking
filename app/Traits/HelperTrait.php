@@ -11,6 +11,8 @@ use App\Models\Log;
 use App\Models\Proxy;
 use App\Models\StaticModel;
 use GuzzleHttp\Client;
+use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Cookie\SetCookie;
 use GuzzleHttp\Exception\RequestException;
 use DateTime;
 use DateTimeZone;
@@ -262,10 +264,21 @@ trait HelperTrait
 
     public function saveCookieAndLinkForAccount($account, $cookie, $link)
     {
-        if ($account->paid_type != "unpaid") return;
+        if ($account->paid_type != "unpaid" && $account->paid_type != "paid") return;
         $account->cookie = $this->convertCookieToJson($cookie);
         $account->start_point_link = $link;
         $account->save();
+    }
+
+    public function cookieJarFromJson($json){
+        $cookie_info = json_decode($json, true);
+        $cookieJar = new CookieJar();
+        $cookieJar->setCookie(new SetCookie([
+            'Name' => $cookie_info['cookie_name'],
+            'Value' => $cookie_info['cookie_value'],
+            'Domain' => $cookie_info['cookie_domain'],
+        ]));
+        return $cookieJar;
     }
 
     public function generateErrorMessage($data, $email)

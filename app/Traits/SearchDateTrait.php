@@ -2,13 +2,9 @@
 
 namespace App\Traits;
 
-use App\Jobs\ControllerJob;
 use App\Models\Account;
-use App\Models\Log;
 use App\Models\StaticModel;
 use App\Models\Statistic;
-use GuzzleHttp\Cookie\CookieJar;
-use GuzzleHttp\Cookie\SetCookie;
 use Illuminate\Support\Facades\DB;
 
 trait SearchDateTrait
@@ -283,14 +279,7 @@ trait SearchDateTrait
         $res = null;
         if ($account->paid_type == "unpaid" && !is_null($account->cookie)) {
             try {
-                $cookie_info = json_decode($account->cookie, true);
-                $cookieJar = new CookieJar();
-                $cookieJar->setCookie(new SetCookie([
-                    'Name' => $cookie_info['cookie_name'],
-                    'Value' => $cookie_info['cookie_value'],
-                    'Domain' => $cookie_info['cookie_domain'],
-                ]));
-
+                $cookieJar = $this->cookieJarFromJson($account->cookie);
                 $payment_page_res = $this->paymentPageInfo($cookieJar, $account->start_point_link);
 
                 if (!$payment_page_res) {
