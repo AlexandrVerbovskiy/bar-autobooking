@@ -261,23 +261,41 @@ class AccountsController
 
         try {
             $account = Account::where(['id' => $data['id']])->first();
-            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
-            if ($account->schedule_type != "reschedule") return json_encode(["error" => true, "message" => "Reset schedule type not found for this account"]);
+            $type = $data['type'] ?? 1;
+            if (!$account) {
+                var_dump("Account not found");
+                return json_encode(["error" => true, "message" => "Account not found"]);
+            }
 
             $sign_in_form_res = $this->signInFormInfo();
             $sign_in_res = $this->signIn($sign_in_form_res["cookie"], $sign_in_form_res["token"], $account->email, $account->password);
             $account_info = $this->accountPageInfo($sign_in_res["cookie"]);
 
+            $reschedule_appointments = [];
+            foreach ($account_info["appointments"] as $appointment) {
+                if ($appointment["schedule_type"] == "reschedule") {
+                    $reschedule_appointments[] = $appointment;
+                }
+            }
 
-            $continue_res = $this->rescheduleResetContinueAction($account_info["cookie"], $account_info["link"]);
-            if ($continue_res) {
-                $this->rescheduleResetAction($continue_res["cookie"], $continue_res["link"], $continue_res["token"]);
-                $account->schedule_type = "schedule";
-                $account->save();
-                return json_encode(["error" => false, "message" => "Schedule type reset successfully"]);
-            } else {
+
+            if (count($reschedule_appointments) < 1) {
                 return json_encode(["error" => true, "message" => "Reset schedule type not found for this account"]);
             }
+
+            foreach ($reschedule_appointments as $appointment) {
+                $continue_res = $this->rescheduleResetContinueAction($account_info["cookie"], $appointment["link"]);
+                if ($continue_res) {
+                    $this->rescheduleResetAction($continue_res["cookie"], $continue_res["link"], $continue_res["token"]);
+                } else {
+                    return json_encode(["error" => true, "message" => "Reset schedule type not found for this account"]);
+                }
+                if ($type == 1) break;
+            }
+
+            $account->schedule_type = "schedule";
+            $account->save();
+            return json_encode(["error" => false, "message" => "Schedule type reset successfully"]);
         } catch (\Exception $e) {
             return json_encode(["error" => true, $e->getMessage()]);
         }

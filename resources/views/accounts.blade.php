@@ -27,7 +27,8 @@
                                                 class="form-select form-select-sm">
                                                 <option value="10" @if($count==10) selected @endif>10</option>
                                                 <option value="25" @if($count==25) selected @endif>25</option>
-                                                <option value="50" @if(!$count || $count==50) selected @endif>50</option>
+                                                <option value="50" @if(!$count || $count==50) selected @endif>50
+                                                </option>
                                                 <option value="100" @if($count==100) selected @endif>100</option>
                                             </select>
                                             <span> entries</span>
@@ -80,8 +81,16 @@
     <!--end row-->
 </div>
 </div>
+<div class="type-reset-popup-wrapper"></div>
 
 <script>
+    const resetWrapper = document.querySelector(".type-reset-popup-wrapper");
+    resetWrapper.addEventListener("click", () => {
+        if (!resetWrapper.classList.contains("active")) return;
+        resetWrapper.classList.remove("active");
+        document.querySelectorAll(".type-reset-popup").forEach(elem => elem.classList.remove("active"))
+    });
+
     const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity)
 
     const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
@@ -105,13 +114,13 @@
         post(<?= json_encode(url('change-priority')) ?>, {id, priority});
     }
 
-    function handleResetScheduleType(id, btn) {
-        console.log(id);
+    function handleResetScheduleType(id, type, btn) {
         btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>`;
-        post(<?= json_encode(url('reset-schedule-type')) ?>, {id}, res => {
+        post(<?= json_encode(url('reset-schedule-type')) ?>, {id, type}, res => {
             console.log(res);
             btn.closest("tr").querySelector(".schedule-type").innerHTML = "schedule";
-            btn.remove();
+            btn.replaceWith(unactiveResetBtn());
+            resetWrapper.classList.remove("active");
         }, () => {
             btn.innerHTML = resetSvg;
         });
@@ -128,30 +137,29 @@
     data.forEach(account => document.querySelector("table tbody").appendChild(localTrElement(account)))
 
 
-
-    document.querySelector("input[name=search]").addEventListener("change", e=>{
-        let link = "/accounts?search="+e.target.value;
-        if({{$count}}) link+="&count={{$count}}";
+    document.querySelector("input[name=search]").addEventListener("change", e => {
+        let link = "/accounts?search=" + e.target.value;
+        if ({{$count}}) link += "&count={{$count}}";
         window.location = encodeURI(link);
     });
 
-    document.querySelector("select[name=count]").addEventListener("change", e=>{
-        let link = "/accounts?count="+e.target.value;
-        if({{$count}}) link+="&search={{$search}}";
+    document.querySelector("select[name=count]").addEventListener("change", e => {
+        let link = "/accounts?count=" + e.target.value;
+        if ({{$count}}) link += "&search={{$search}}";
         window.location = encodeURI(link);
     });
 
-    document.querySelector(".download").addEventListener("click", ()=>{
-        get("{{"/download-accounts"}}", res=>{
-            let text ="";
-            res["data"].forEach(elem=>{
-                text+=elem["email"]+"\n";
-                text+=elem["password"]+"\n";
-                text+=elem["date"]+"\n";
-                text+="\n";
+    document.querySelector(".download").addEventListener("click", () => {
+        get("{{"/download-accounts"}}", res => {
+            let text = "";
+            res["data"].forEach(elem => {
+                text += elem["email"] + "\n";
+                text += elem["password"] + "\n";
+                text += elem["date"] + "\n";
+                text += "\n";
             })
 
-            const blob = new Blob([text], { type: "text/plain" });
+            const blob = new Blob([text], {type: "text/plain"});
             const link = document.createElement("a");
             link.href = window.URL.createObjectURL(blob);
             link.download = "accounts_export.txt";
