@@ -68,6 +68,12 @@ class Test extends Command
                 var_dump($thirdResult["appointments"]);
                 break;
             case 7:
+                $accounts_to_send[] = ["id" => 294, "priority" => 1];
+                $accounts_to_send[] = ["id" => 295, "priority" => 2];
+                $accounts_to_send[] = ["id" => 299, "priority" => 4];
+                $accounts_to_send[] = ["id" => 300, "priority" => 5];
+                $accounts_to_send[] = ["id" => 301, "priority" => 6];
+                $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
                 break;
             default:
                 var_dump("what do you want");

@@ -483,11 +483,7 @@ trait SearchDateTrait
 
             var_dump("Searcher: " . $account->id);
 
-            $start_time = microtime(true);
             $res = $this->main($account);
-            $end_time = microtime(true);
-
-            var_dump("All: ", $end_time - $start_time);
 
             var_dump($res);
 

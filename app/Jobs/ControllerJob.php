@@ -7,6 +7,7 @@ use App\Models\GlobalValue;
 use App\Models\Proxy;
 use App\Traits\HelperTrait;
 use App\Traits\TelegramTrait;
+use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -44,7 +45,6 @@ class ControllerJob implements ShouldQueue
 
             $data = json_decode($task->data, true);
             $type = $task->type;
-            var_dump($task->type, $task->id);
 
             $proxy = Proxy::where("active", false)->where("hidden", false)->first();
             $need_restart = false;
@@ -71,6 +71,9 @@ class ControllerJob implements ShouldQueue
                     SearcherJob::dispatch($data)->onQueue("searcher");
                 } else if ($type == "checker") {
                     $accounts = $data["accounts"];
+                    $usleep = array_key_exists("usleep", $data) ? $data["usleep"] : null;
+                    if(!is_null($usleep)) usleep($usleep);
+
                     if (count($accounts) > 0) {
                         $most_priority_account = $accounts[0];
 
@@ -88,7 +91,7 @@ class ControllerJob implements ShouldQueue
                             if ($account["id"] != $most_priority_account["id"]) $accounts_to_send[] = $account;
                         }
 
-                        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
+                        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
                     }
                 }
             }
