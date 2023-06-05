@@ -130,6 +130,7 @@ trait HelperTrait
             return $client->request($type, $url, $send_data);
         } catch (\Exception $e) {
             $message = $e->getMessage();
+            var_dump("Real proxy error: ",$e);
             if ($this->validateErrorMessage($message)) {
                 if (!is_null($this->selected_proxy)) {
                     $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
