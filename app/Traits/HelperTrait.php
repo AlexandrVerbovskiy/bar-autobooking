@@ -114,10 +114,16 @@ trait HelperTrait
         }
 
         //incorrect login or password
-        if (str_contains($message, "cURL error 56: Received HTTP code 407 from proxy after CONNECT")) {
+        if (str_contains($message, "cURL error 56: Received HTTP code") && str_contains($message, "from proxy after CONNECT")) {
             $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
+
+        if (str_contains($message, "cURL error 28: Connection timed out")) {
+            $this->sendMessageDevBot("MyTest: ".$message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return true;
+        }
+
         return false;
     }
 

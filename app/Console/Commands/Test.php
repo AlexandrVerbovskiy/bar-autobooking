@@ -16,7 +16,7 @@ class Test extends Command
      *
      * @var string
      */
-    protected $signature = 'command:test {number=7} {id=0}';
+    protected $signature = 'command:test {number=1} {id=0}';
 
     private $start_time = null;
 

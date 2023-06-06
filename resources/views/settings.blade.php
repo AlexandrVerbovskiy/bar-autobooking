@@ -255,7 +255,7 @@
 
     function validateIPFormat(ip) {
         // Регулярний вираз для перевірки формату
-        const regex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+        const regex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d{1,5}$/;
         return regex.test(ip);
     }
 
@@ -276,7 +276,8 @@
         fr.onload = function () {
             if (rewrite) document.querySelector(".proxy-body").innerHTML = "";
 
-            const parts = fr.result.trim().split(" ");
+            const parts = fr.result.trim().split("\r\n");
+            console.log(parts);
             for (let i = 0; i < parts.length; i++) {
                 const elem = parts[i];
 
@@ -286,7 +287,7 @@
                 }
 
                 const tr = localProxyRow({
-                    address: elem + ":50100",
+                    address: elem,
                     login,
                     password,
                     inputActive: false

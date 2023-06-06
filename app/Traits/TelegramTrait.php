@@ -18,7 +18,7 @@ trait TelegramTrait{
     private function sendMessageBot($message)
     {
         $this->sendMessageBotBase($message, $this->chat_id_dev);
-        $this->sendMessageBotBase($message, $this->chat_id_main);
+        //$this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function sendMessageDevBot($message)
@@ -29,6 +29,6 @@ trait TelegramTrait{
     private function sendMessageUserBot($message)
     {
         $this->sendMessageBotBase("For client ".$message, $this->chat_id_dev);
-        $this->sendMessageBotBase($message, $this->chat_id_main);
+        //$this->sendMessageBotBase($message, $this->chat_id_main);
     }
 }
