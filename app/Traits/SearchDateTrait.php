@@ -338,9 +338,8 @@ trait SearchDateTrait
         if (count($accounts) < 1) return;
 
         $accounts_to_send = [];
-        foreach ($accounts as $obj_account) {
+        foreach ($accounts as $key=>$obj_account) {
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
-            var_dump("checker to: " . $obj_account->id);
         }
         $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
     }
@@ -441,7 +440,6 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
-        $need_to_deactivate_proxy = true;
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
             if (!$account) $account = $this->getFirstAccount();
@@ -449,10 +447,7 @@ trait SearchDateTrait
             $account = Account::where("id", $account_id)->first();
         }
 
-        if (!$account) {
-            $this->mainProxyDeactivate();
-            return false;
-        }
+        if (!$account) return false;
 
         $this->setActiveAccount($account);
 
@@ -466,7 +461,6 @@ trait SearchDateTrait
                 $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
                 $account->fetching_now = false;
                 $account->save();
-                $this->mainProxyDeactivate();
                 return true;
             }
 
@@ -476,8 +470,6 @@ trait SearchDateTrait
 
             var_dump($res);
 
-            $this->mainProxyDeactivate();
-            $need_to_deactivate_proxy = false;
             $account->fetching_now = false;
             $account->save();
 
@@ -496,7 +488,7 @@ trait SearchDateTrait
             return true;
         } catch (\Exception $e) {
             var_dump("Error: ", $e);
-            $this->unpredictableError($account, $e, $this->start_time, "Searcher", $need_to_deactivate_proxy);
+            $this->unpredictableError($account, $e, $this->start_time, "Searcher");
             return true;
         }
 

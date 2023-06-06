@@ -191,8 +191,7 @@ trait HelperTrait
 
     private function mainProxyDeactivate()
     {
-        if ($this->selected_proxy) {
-            var_dump("proxy", $this->selected_proxy);
+        if (!is_null($this->selected_proxy)) {
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();
@@ -201,31 +200,32 @@ trait HelperTrait
         }
     }
 
-    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable", $need_to_deactivate_proxy = false)
+    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable")
     {
-        $message = $type . "!";
-        $has_account = isset($account) && $account;
+        try {
+            $message = $type . "!";
+            $has_account = isset($account) && $account;
 
-        $message .= " Error: " . $e->getMessage() . ".";
+            $message .= " Error: " . $e->getMessage() . ".";
+            if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
 
-        if ($need_to_deactivate_proxy) $this->mainProxyDeactivate();
+            if ($has_account) {
+                $message .= " Account: " . $account->id;
+                $account->fetching_now = false;
+                $account->finish_activity = date("Y-m-d H:i:s");
+                $account->save();
+                $this->saveErrorLog($account->id, $account->email, $message, $start_time);
 
-        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
-
-        if ($has_account) {
-            $message .= " Account: " . $account->id;
-            $account->fetching_now = false;
-            $account->finish_activity = date("Y-m-d H:i:s");
-            $account->save();
-            $this->saveErrorLog($account->id, $account->email, $message, $start_time);
-
-            if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
-                $this->sendMessageUserBot("Error: " . $e->getMessage());
-            }else {
-                $this->sendMessageDevBot($message);
+                if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
+                    $this->sendMessageUserBot("Error: " . $e->getMessage());
+                } else {
+                    $this->sendMessageDevBot($message);
+                }
+            } else {
+                $this->sendMessageDevBot("Unknown:" . $message);
             }
-        } else {
-            $this->sendMessageDevBot("Unknown:" . $message);
+        }catch(\Exception $e){
+
         }
     }
 
