@@ -80,6 +80,10 @@ class AccountsController
             $account = Account::firstOrNew(['id' => $data['id']]);
             $account->email = $data['email'];
             $account->password = $data['password'];
+
+            if (!is_null($account) && $account->date != $data['date'])
+                $this->sendMessageDevBot("Date changed for account with id = " . $account->id . " from " . $account->date . " to " . $data['date']);
+
             $account->date = $data['date'];
             $account->city = $data['city'] ?? null;
             $account->save();
@@ -183,6 +187,10 @@ class AccountsController
             $account = Account::where(['id' => $data['id']])->first();
             if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
 
+            $prev_type = $account->booked ? "Notification" : "Booking";
+            $new_type = $account->booked ? "Booking" : "Notification";
+            $this->sendMessageDevBot("Algorithm for account with id = " . $account->id . " from " . $prev_type . " to " . $new_type);
+
             $account->booked = !$account->booked;
             $account->save();
             return json_encode(["error" => false, "message" => "Account algorithm changed success", "status" => $account->booked]);
@@ -200,6 +208,10 @@ class AccountsController
         try {
             $account = Account::where(['id' => $data['id']])->first();
             if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+
+            $type = !$account->avoid ? "hidden" : "shown";
+            $this->sendMessageDevBot("Account with id = " . $account->id . " was " . $type." for normal queue");
+
             $account->avoid = !$account->avoid;
             $account->save();
 
@@ -223,6 +235,9 @@ class AccountsController
 
             if ($data['priority'] !== null && (!is_numeric($data['priority']) || $data['priority'] < 1))
                 return json_encode(["error" => true, "message" => "Invalid priority value"]);
+
+            if ($data['priority'] != $account->priority)
+                $this->sendMessageDevBot("Priority for account with id = " . $account->id . " was changed from " . $account->priority . " to " . $data['priority']);
 
             $account->priority = $data['priority'];
             $account->save();
