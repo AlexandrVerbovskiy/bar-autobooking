@@ -46,7 +46,6 @@ class CheckerBookedDateJob implements ShouldQueue
     private function validate_account($account_id)
     {
         $account = Account::where("id", $account_id)->first();
-        return $account;
 
         if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
             var_dump("Next_start_time higher than now. Account id: $account_id");
@@ -67,7 +66,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
         if ($account->fetching_now) {
             $accounts_to_send = [["id" => $account->id, "priority" => $account->priority]];
-            //ControllerJob::dispatch(['type' => 'checker', 'data' => ["accounts"=>$accounts_to_send]])->onQueue("controller")->delay(now()->addSecond());
+            $this->generateControllerTask(["accounts"=>$accounts_to_send],  'checker');
             return false;
         }
         return $account;

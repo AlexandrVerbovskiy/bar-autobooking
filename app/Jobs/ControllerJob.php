@@ -45,17 +45,14 @@ class ControllerJob implements ShouldQueue
 
             $data = json_decode($task->data, true);
             $type = $task->type;
-
             $proxy = Proxy::where("active", false)->where("hidden", false)->first();
             $need_restart = false;
-
             if (!$proxy) {
                 $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
                 if ($is_server_ip_in_use->value == "true") $need_restart = true;
             }
 
             if ($need_restart) {
-                var_dump("need_restart");
                 $this->controllerJobDispatch(now()->addSecond());
             } else {
                 $task->delete();

@@ -8,6 +8,7 @@ use App\Models\Proxy;
 use App\Models\StaticModel;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
+use Symfony\Component\DomCrawler\Crawler;
 
 class Test extends Command
 {
@@ -99,10 +100,7 @@ class Test extends Command
                 }
                 break;
             case 10:
-                $this->test('185.199.229.156', 7492,'oztmgjqm:oopi3buito4d');
-                break;
-            case 11:
-                $this->test('141.226.240.155', 50100,'hamberbar:5ugrAANEoZ');
+                var_dump($this->test());
                 break;
             default:
                 var_dump("what do you want");
@@ -112,32 +110,25 @@ class Test extends Command
         return Command::SUCCESS;
     }
 
-    function test($proxyAddress, $proxyPort, $auth)
+    function test()
     {
-        //$url = $this->site_link . '/en-il/niv/users/sign_in';
-        $url = "https://teacheng.info/theory/grammar/present-continuous";
+        $url = '/en-il/niv/schedule/49156181/appointment';
+        $response = $this->curlGet($this->site_link .$url);
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_PROXY, $proxyAddress);
-        curl_setopt($ch, CURLOPT_PROXYPORT, $proxyPort);
-        curl_setopt($ch, CURLOPT_PROXYUSERPWD, $auth);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, array(
-            $this->userAgent
-        ));
+        if ($response) {
+            $crawler = new Crawler($response['body']);
+            if($crawler->filter("#user_email")->count()>0){
+                $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
+                $sign_in_res = $this->signIn($response["cookie"], $token, "toppele@gmail.com", "33775689");
+                var_dump("Sign in ",$sign_in_res);
+                return $this->appointmentPageInfo($sign_in_res["cookie"], $url);
+            }else{
+                var_dump($response['body']);
+            }
 
-        $response = curl_exec($ch);
-        if (curl_errno($ch)) {
-            $error = curl_error($ch);
-            var_dump($error);
-            $info = curl_getinfo($ch);
-            var_dump($info);
+        } else {
+            return "Error";
         }
-
-        var_dump($response);
-
-        curl_close($ch);
     }
 
     function signPaid($account)
