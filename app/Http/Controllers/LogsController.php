@@ -17,7 +17,9 @@ class LogsController
         $order_type = $_GET['order_type'] ?? "asc";
         $logs_type = $_GET['logs_type'] ?? "success";
         $interval_type = $_GET['interval_type'] ?? "all";
-        $filter = $_GET['filter']??"";
+        $start_from = $_GET['start_from'] ?? null;
+        $start_to = $_GET['start_to'] ?? null;
+        $filter = $_GET['filter'] ?? "";
 
         if ($logs_type == "success") $success = 1;
         else $success = 0;
@@ -27,8 +29,12 @@ class LogsController
 
         $log_query = $log_query->where("account_email", "like", "%$filter%");
 
-        //start_operation_time
-        if ($interval_type == "day") {
+        if ($start_from) {
+            $log_query = $log_query->whereRaw('start_operation_time >= ?', [$start_from]);
+            if ($start_to) $log_query = $log_query->whereRaw('start_operation_time < ?', [$start_to]);
+        }else if ($start_to){
+            $log_query = $log_query->whereRaw('start_operation_time < ?', [$start_to]);
+        }else if ($interval_type == "day") {
             $log_query = $log_query->whereRaw('DATE(logs.created_at) = CURDATE()');
         } else if ($interval_type == "week") {
             $log_query = $log_query->whereRaw('WEEK(logs.created_at) = WEEK(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
@@ -36,8 +42,12 @@ class LogsController
             $log_query = $log_query->whereRaw('MONTH(logs.created_at) = MONTH(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');
         }
 
+        /*var_dump($log_query->toSql());
+        die;*/
+
         $log_query = $log_query->orderBy($order_by, $order_type);
         $log_query = $log_query->skip($start);
+
         $res = $log_query->take($limit)->get(["logs.*"]);
         return json_encode(["data" => $res, "can_show_more" => count($res) == $limit]);
     }

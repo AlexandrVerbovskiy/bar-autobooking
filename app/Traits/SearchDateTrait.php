@@ -431,6 +431,7 @@ trait SearchDateTrait
             $block_time = 1;
             if ($need_to_change) $this->changeActiveAccount($account, "+$block_time hour");
             $changed = true;
+            if($account->paid_type==="paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
         }
 
         $account->save();
