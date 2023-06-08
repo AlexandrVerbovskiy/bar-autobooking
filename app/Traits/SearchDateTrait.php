@@ -231,7 +231,7 @@ trait SearchDateTrait
         $account->save();
 
         if (!$account->booked) {
-           $account->booked = true;
+            $account->booked = true;
             $account->schedule_type = "reschedule";
             $account->save();
             $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
