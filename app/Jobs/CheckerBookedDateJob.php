@@ -43,7 +43,7 @@ class CheckerBookedDateJob implements ShouldQueue
         return true;
     }
 
-    private function validate_account($account_id)
+    private function validate_account($account_id, $maxCountRequests)
     {
         $account = Account::where("id", $account_id)->first();
 
@@ -51,8 +51,6 @@ class CheckerBookedDateJob implements ShouldQueue
             var_dump("Next_start_time higher than now. Account id: $account_id");
             return false;
         }
-
-        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
 
         if ($account->count_requests >= $maxCountRequests) {
             var_dump("Limit requests used. Account id: $account_id");
@@ -79,6 +77,8 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
+        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+
         $this->start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->account_id;
         $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
@@ -88,7 +88,7 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         if (isset($server_checked) && $server_checked) {
-            $account = $this->validate_account($account_id);
+            $account = $this->validate_account($account_id, $maxCountRequests);
         }
 
         try {
@@ -97,6 +97,7 @@ class CheckerBookedDateJob implements ShouldQueue
                 if (isset($account) && $account) {
                     $this->base($account_id);
                 }
+                if($account->count_requests >= $maxCountRequests) break;
                 $i++;
             }
         } catch (\Exception $e) {
