@@ -62,12 +62,6 @@ class Test extends Command
             case 6:
                 break;
             case 7:
-                //$accounts_to_send[] = ["id" => 294, "priority" => 1];
-                //$accounts_to_send[] = ["id" => 295, "priority" => 2];
-                //$accounts_to_send[] = ["id" => 299, "priority" => 4];
-                //$accounts_to_send[] = ["id" => 300, "priority" => 5];
-                //$accounts_to_send[] = ["id" => 301, "priority" => 6];
-                //$this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
                 break;
             case 8:
                 try {
@@ -96,8 +90,14 @@ class Test extends Command
                         $this->sendMessageDevBot($res["city"] . " " . $res["new_date"]);
                     }
                 } catch (\Exception $e) {
-                    $this->sendMessageDevBot("Test paid error ".$e->getMessage());
+                    $this->sendMessageDevBot("Test paid error " . $e->getMessage());
                 }
+                break;
+            case 10:
+                $this->test('185.199.229.156', 7492,'oztmgjqm:oopi3buito4d');
+                break;
+            case 11:
+                $this->test('141.226.240.155', 50100,'hamberbar:5ugrAANEoZ');
                 break;
             default:
                 var_dump("what do you want");
@@ -105,6 +105,34 @@ class Test extends Command
         }
         //test
         return Command::SUCCESS;
+    }
+
+    function test($proxyAddress, $proxyPort, $auth)
+    {
+        //$url = $this->site_link . '/en-il/niv/users/sign_in';
+        $url = "https://teacheng.info/theory/grammar/present-continuous";
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_PROXY, $proxyAddress);
+        curl_setopt($ch, CURLOPT_PROXYPORT, $proxyPort);
+        curl_setopt($ch, CURLOPT_PROXYUSERPWD, $auth);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, array(
+            $this->userAgent
+        ));
+
+        $response = curl_exec($ch);
+        if (curl_errno($ch)) {
+            $error = curl_error($ch);
+            var_dump($error);
+            $info = curl_getinfo($ch);
+            var_dump($info);
+        }
+
+        var_dump($response);
+
+        curl_close($ch);
     }
 
     function signPaid($account)

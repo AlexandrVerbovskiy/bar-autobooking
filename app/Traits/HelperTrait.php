@@ -185,8 +185,7 @@ trait HelperTrait
 
     private function mainProxyDeactivate()
     {
-        if ($this->selected_proxy) {
-            var_dump("proxy", $this->selected_proxy);
+        if (!is_null($this->selected_proxy)) {
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();
