@@ -42,13 +42,12 @@ class SearcherJob implements ShouldQueue
         $this->start_time = date("Y-m-d H:i:s", time());
         try {
             $proxy = $this->getted_proxy;
-            $proxy_id = $proxy ? $proxy->id : "null";
             $this->setProxy($proxy);
-            var_dump("Proxy getted: $proxy_id");
             $this->base($this->account_id);
-            var_dump("Proxy ended: $proxy_id");
         }catch (\Exception $e){
             var_dump($e);
+        } finally {
+            $this->mainProxyDeactivate();
         }
     }
 }

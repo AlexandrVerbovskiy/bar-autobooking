@@ -21,7 +21,6 @@ class CheckerBookedDateJob implements ShouldQueue
     use SearchDateTrait;
 
     private $account_id = null;
-    private $getted_proxy = null;
     private $start_time = null;
 
     /**
@@ -32,7 +31,7 @@ class CheckerBookedDateJob implements ShouldQueue
     public function __construct($data)
     {
         $this->account_id = $data['account_id'];
-        $this->getted_proxy = $data["proxy"] ?? null;
+        $this->setProxy($data["proxy"] ?? null);
     }
 
     private function check_server()
@@ -47,6 +46,8 @@ class CheckerBookedDateJob implements ShouldQueue
     private function validate_account($account_id)
     {
         $account = Account::where("id", $account_id)->first();
+        return $account;
+
         if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
             var_dump("Next_start_time higher than now. Account id: $account_id");
             return false;
@@ -65,7 +66,7 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         if ($account->fetching_now) {
-            $accounts_to_send = [["id"=>$account->id, "priority"=>$account->priority]];
+            $accounts_to_send = [["id" => $account->id, "priority" => $account->priority]];
             //ControllerJob::dispatch(['type' => 'checker', 'data' => ["accounts"=>$accounts_to_send]])->onQueue("controller")->delay(now()->addSecond());
             return false;
         }
@@ -83,25 +84,29 @@ class CheckerBookedDateJob implements ShouldQueue
         $account_id = $this->account_id;
         $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
-        $i = 0;
-        while ($i < $count_visited) {
-            if ($account_id) {
-                $server_checked = $this->check_server();
-            }
+        if ($account_id) {
+            $server_checked = $this->check_server();
+        }
 
-            if (isset($server_checked) && $server_checked) {
-                $account = $this->validate_account($account_id);
-            }
+        if (isset($server_checked) && $server_checked) {
+            $account = $this->validate_account($account_id);
+        }
 
-            try {
+        try {
+            $i = 0;
+            while ($i < $count_visited) {
                 if (isset($account) && $account) {
                     $this->base($account_id);
                 }
-                $this->mainProxyDeactivate();
-            } catch (\Exception $e) {
-                $this->unpredictableError($account, $e, $this->start_time,"Checker", true);
+                $i++;
             }
-            $i++;
+        } catch (\Exception $e) {
+            var_dump($e);
+            if (isset($account) && $account) {
+                $this->unpredictableError($account, $e, $this->start_time, "Checker");
+            }
+        } finally {
+            $this->mainProxyDeactivate();
         }
     }
 }

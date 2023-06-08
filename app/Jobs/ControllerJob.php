@@ -71,8 +71,8 @@ class ControllerJob implements ShouldQueue
                     SearcherJob::dispatch($data)->onQueue("searcher");
                 } else if ($type == "checker") {
                     $accounts = $data["accounts"];
-                    $usleep = array_key_exists("usleep", $data) ? $data["usleep"] : null;
-                    if(!is_null($usleep)) usleep($usleep);
+                    /*$usleep = array_key_exists("usleep", $data) ? $data["usleep"] : null;
+                    if(!is_null($usleep)) usleep($usleep);*/
 
                     if (count($accounts) > 0) {
                         $most_priority_account = $accounts[0];

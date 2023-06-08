@@ -11,14 +11,14 @@ trait TelegramTrait{
     private function sendMessageBotBase($message, $chat_id)
     {
         $client = new Client();
-        $url = $this->send_message_link . "?chat_id=$chat_id&text=Test1-$message";
+        $url = $this->send_message_link . "?chat_id=$chat_id&text=$message";
         $client->request('get', $url);
     }
 
     private function sendMessageBot($message)
     {
         $this->sendMessageBotBase($message, $this->chat_id_dev);
-        $this->sendMessageBotBase($message, $this->chat_id_main);
+        //$this->sendMessageBotBase($message, $this->chat_id_main);
     }
 
     private function sendMessageDevBot($message)
@@ -29,6 +29,6 @@ trait TelegramTrait{
     private function sendMessageUserBot($message)
     {
         $this->sendMessageBotBase("For client ".$message, $this->chat_id_dev);
-        $this->sendMessageBotBase($message, $this->chat_id_main);
+        //$this->sendMessageBotBase($message, $this->chat_id_main);
     }
 }

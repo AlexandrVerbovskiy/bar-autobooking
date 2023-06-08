@@ -16,7 +16,7 @@ class Test extends Command
      *
      * @var string
      */
-    protected $signature = 'command:test {number=7} {id=0}';
+    protected $signature = 'command:test {number=1} {id=0} {proxy_id=null}';
 
     private $start_time = null;
 
@@ -65,13 +65,15 @@ class Test extends Command
                 break;
             case 8:
                 try {
+                    $proxy_id = $this->argument('proxy_id');
+                    $proxy = Proxy::where("id", $proxy_id)->first();
+                    $this->setProxy($proxy);
                     $account = Account::where("id", $account_id)->first();
                     $res = $this->signPaid($account);
-                    var_dump("res: ", $res);
                     if (is_array($res) && array_key_exists("error", $res) && $res["error"]) {
                         $this->sendMessageDevBot($res["message"]);
                     } else {
-                        $this->sendMessageDevBot("Successfully saved cookies");
+                        $this->sendMessageDevBot("Successfully saved cookies $account_id");
                     }
                 } catch (\Exception $e) {
                     $this->sendMessageDevBot($e->getMessage());
@@ -79,6 +81,9 @@ class Test extends Command
                 break;
             case 9:
                 try {
+                    $proxy_id = $this->argument('proxy_id');
+                    $proxy = Proxy::where("id", $proxy_id)->first();
+                    $this->setProxy($proxy);
                     $account = Account::where("id", $account_id)->first();
                     $res = $this->findBestDateShort($account);
                     if (array_key_exists("error", $res) && $res["error"]) {

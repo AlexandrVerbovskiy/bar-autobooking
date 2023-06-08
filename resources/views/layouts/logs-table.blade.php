@@ -2,7 +2,7 @@
     if(!isset($success_keys)) $success_keys = [];
     if(!isset($errors_keys)) $errors_keys = [];
 
-    if(!isset($filter)) $filter = true;
+    if(!isset($filter)) $filter = false;
 @endphp
 
 <link href="{{asset("assets/plugins/datatable/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet"/>
@@ -24,20 +24,40 @@
                 <div id="filter" class="dataTables_filter" style="margin-right: 10px;">
                     <label style="display: flex; align-items: center; justify-content: flex-end;">
                         <span style="margin-right: 6px;">Search:</span>
+                        @if($filter)
+                            <input
+                                    value=""
+                                    type="search"
+                                    name="search"
+                                    class="form-control form-control-sm"
+                                    placeholder="email"
+                                    aria-controls="example" style="width: 200px; margin-right: 10px;">
+                        @endif
+
                         <input
-                            value=""
-                            type="search"
-                            name="search"
-                            class="form-control form-control-sm"
-                            placeholder=""
-                            aria-controls="example" style="width: 200px;"></label>
+                                value=""
+                                type="text"
+                                name="start_from"
+                                class="form-control form-control-sm"
+                                placeholder="from"
+                                aria-controls="example" style="width: 200px;">
+                        <span style="margin: 10px;">-</span>
+                        <input
+                                value=""
+                                type="text"
+                                name="start_to"
+                                class="form-control form-control-sm"
+                                placeholder="to"
+                                aria-controls="example" style="width: 200px;">
+                    </label>
+
                 </div>
-                <select class="form-select-sm" name="interval_type">
+                <!--<select class="form-select-sm" name="interval_type">
                     <option value="day">Per day</option>
                     <option value="week">Per week</option>
                     <option value="month">Per month</option>
                     <option value="all">Per all time</option>
-                </select>
+                </select>-->
             </div>
         </div>
 
@@ -91,7 +111,9 @@
 </div>
 
 <script>
+    //pattern="^(?:(?:19|20)\d{2})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])(?:\s\d{2}:\d{2}:\d{2})?$"
     let type = "success";
+    let timezoneOffset = null;
     const customSuccessKeys = @json(array_map(fn($elem) => $elem["key"], $success_keys));
     const customErrorsKeys = @json(array_map(fn($elem) => $elem["key"], $errors_keys));
     const successKeys = ["id", ...customSuccessKeys, "available_date", "available_city", "start_operation_time", "created_at"];
@@ -105,8 +127,10 @@
             start: 0,
             orderType: "desc",
             orderKey: "id",
-            timeIntervalType: "day",
-            filter:""
+            timeIntervalType: "all",
+            filter: "",
+            startFrom: "",
+            startTo: ""
         },
         "error": {
             keys: errorsKeys,
@@ -115,21 +139,29 @@
             start: 0,
             orderType: "desc",
             orderKey: "id",
-            timeIntervalType: "day",
-            filter:""
+            timeIntervalType: "all",
+            filter: "",
+            startFrom: "",
+            startTo: ""
         }
     }
 
     function convertDate(dateString) {
-        if(!dateString) return "";
+        if (!dateString) return "";
         if (dateString.includes(" ")) {
             dateString = dateString.replace(" ", "T");
             dateString = dateString + ".000000Z";
         }
 
         const dateObj = new Date(dateString);
-        const date = dateObj.toLocaleDateString();
-        const time = dateObj.toLocaleTimeString();
+
+        const dateOptions = { year: 'numeric', month: '2-digit', day: '2-digit' };
+        const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+
+        const date = dateObj.toLocaleDateString(undefined, dateOptions);
+        const time = dateObj.toLocaleTimeString(undefined, timeOptions);
+        timezoneOffset = dateObj.getTimezoneOffset();
+
         return `${date} ${time}`;
     }
 
@@ -143,6 +175,16 @@
     }
 
     function getLogs(localType) {
+        const convertDate = (date)=>{
+            const year = date.getFullYear();
+            const month = ('0' + (date.getMonth() + 1)).slice(-2);
+            const day = ('0' + date.getDate()).slice(-2);
+            const hours = ('0' + date.getHours()).slice(-2);
+            const minutes = ('0' + date.getMinutes()).slice(-2);
+            const seconds = ('0' + date.getSeconds()).slice(-2);
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
         if (!logs[localType]['canShowMore']) return;
         logs[localType]['canShowMore'] = false;
 
@@ -154,11 +196,39 @@
         url += "&interval_type=" + logs[localType]['timeIntervalType'];
         url += "&filter=" + encodeURIComponent(logs[localType]['filter']);
 
+        let local = timezoneOffset ? timezoneOffset : 0;
+        let startFrom = "";
+        let startTo = "";
+
+        if(logs[localType]['startFrom']) {
+            if(logs[localType]['startFrom'].includes(" ")) {
+                startFrom = logs[localType]['startFrom'];
+            }else{
+                startFrom = logs[localType]['startFrom'] + " 00:00:00";
+            }
+
+            startFrom = new Date(new Date(startFrom).getTime() + local * 60 * 1000);
+            startFrom = convertDate(startFrom);
+        }
+
+        if(logs[localType]['startTo']) {
+            if(logs[localType]['startTo'].includes(" ")) {
+                startTo = logs[localType]['startTo'];
+            }else{
+                startTo = logs[localType]['startTo'] + " 23:59:59";
+            }
+
+            startTo = new Date(new Date(startTo).getTime() + local * 60 * 1000);
+            startTo = convertDate(startTo);
+        }
+
+        url += "&start_from=" + encodeURIComponent(startFrom);
+        url += "&start_to=" + encodeURIComponent(startTo);
+
         get(url, data => {
             logs[localType]['canShowMore'] = data["can_show_more"];
             logs[localType]['start'] += data["data"].length;
             logs[localType]['data'] = {...logs[localType]['data'], ...data["data"]};
-            console.log("getted");
             buildRows(localType, data["data"]);
         })
     }
@@ -166,12 +236,13 @@
     function onChangeLogsType(localType) {
         type = localType;
         if (logs[type]['data'].length < 1 && logs[type]['canShowMore']) getLogs(type);
-        document.querySelector("[name='interval_type']").value = logs[type]['timeIntervalType'];
-        document.querySelector("#filter input").value = logs[type]['filter'];
+        if (document.querySelector("[name='interval_type']")) document.querySelector("[name='interval_type']").value = logs[type]['timeIntervalType'];
+        if (document.querySelector("#filter [name=search]")) document.querySelector("#filter [name=search]").value = logs[type]['filter'];
+        document.querySelector("#filter [name=start_from]").value = logs[type]['startFrom'];
+        document.querySelector("#filter [name=start_to]").value = logs[type]['startTo'];
     }
 
     function logsReset() {
-        console.log("reset");
         logs[type]["data"] = [];
         logs[type]["start"] = 0;
         logs[type]["canShowMore"] = true;
@@ -213,13 +284,23 @@
         })
     })
 
-    document.querySelector("[name='interval_type']").addEventListener("change", e => {
+    if (document.querySelector("[name='interval_type']")) document.querySelector("[name='interval_type']").addEventListener("change", e => {
         logs[type]['timeIntervalType'] = e.target.value;
         logsReset();
     })
 
-    document.querySelector("#filter input").addEventListener("change", e=>{
+    if (document.querySelector("[name='search']")) document.querySelector("#filter [name=search]").addEventListener("change", e => {
         logs[type]['filter'] = e.target.value;
+        logsReset();
+    })
+
+    document.querySelector("#filter [name=start_from]").addEventListener("change", e => {
+        logs[type]['startFrom'] = e.target.value;
+        logsReset();
+    })
+
+    document.querySelector("#filter [name=start_to]").addEventListener("change", e => {
+        logs[type]['startTo'] = e.target.value;
         logsReset();
     })
 </script>

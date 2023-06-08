@@ -114,10 +114,16 @@ trait HelperTrait
         }
 
         //incorrect login or password
-        if (str_contains($message, "cURL error 56: Received HTTP code 407 from proxy after CONNECT")) {
+        if (str_contains($message, "cURL error 56: Received HTTP code") && str_contains($message, "from proxy after CONNECT")) {
             $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
+
+        if (str_contains($message, "cURL error 28: Connection timed out")) {
+            $this->sendMessageDevBot("MyTest: ".$message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return true;
+        }
+
         return false;
     }
 
@@ -194,31 +200,32 @@ trait HelperTrait
         }
     }
 
-    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable", $need_to_deactivate_proxy = false)
+    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable")
     {
-        $message = $type . "!";
-        $has_account = isset($account) && $account;
+        try {
+            $message = $type . "!";
+            $has_account = isset($account) && $account;
 
-        $message .= " Error: " . $e->getMessage() . ".";
+            $message .= " Error: " . $e->getMessage() . ".";
+            if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
 
-        if ($need_to_deactivate_proxy) $this->mainProxyDeactivate();
+            if ($has_account) {
+                $message .= " Account: " . $account->id;
+                $account->fetching_now = false;
+                $account->finish_activity = date("Y-m-d H:i:s");
+                $account->save();
+                $this->saveErrorLog($account->id, $account->email, $message, $start_time);
 
-        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
-
-        if ($has_account) {
-            $message .= " Account: " . $account->id;
-            $account->fetching_now = false;
-            $account->finish_activity = date("Y-m-d H:i:s");
-            $account->save();
-            $this->saveErrorLog($account->id, $account->email, $message, $start_time);
-
-            if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
-                $this->sendMessageUserBot("Error: " . $e->getMessage());
-            }else {
-                $this->sendMessageDevBot($message);
+                if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
+                    $this->sendMessageUserBot("Error: " . $e->getMessage());
+                } else {
+                    $this->sendMessageDevBot($message);
+                }
+            } else {
+                $this->sendMessageDevBot("Unknown:" . $message);
             }
-        } else {
-            $this->sendMessageDevBot("Unknown:" . $message);
+        }catch(\Exception $e){
+
         }
     }
 

@@ -107,11 +107,14 @@
         post(<?= json_encode(url('change-city')) ?>, {id, city});
     }
 
-    function handleChangePriority(elem, id, prevValue) {
+    function handleChangePriority(elem, id) {
         let priority = elem.value;
+        const prevValue = elem.dataset.prevValue;
+        console.log(priority, prevValue)
         if ((priority != "" && Number(priority) < 1) || prevValue == priority) return;
         if (priority == "") priority = null;
-        post(<?= json_encode(url('change-priority')) ?>, {id, priority});
+        post(<?= json_encode(url('change-priority')) ?>, {id, priority}, ()=>elem.dataset.prevValue = priority);
+
     }
 
     function handleResetScheduleType(id, type, btn) {
