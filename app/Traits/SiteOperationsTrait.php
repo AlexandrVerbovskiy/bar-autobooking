@@ -61,7 +61,6 @@ trait SiteOperationsTrait
     public function signInFormInfo()
     {
         $response = $this->curlGet($this->site_link . '/en-il/niv/users/sign_in');
-
         if ($response) {
             $crawler = new Crawler($response['body']);
             $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
@@ -91,7 +90,6 @@ trait SiteOperationsTrait
                 'commit' => 'Sign In'
             ],
             'cookies' => $cookie];
-
 
         $response = $this->guzzleWrapper("post", $this->site_link . '/en-il/niv/users/sign_in', $send_data);
 
@@ -147,7 +145,6 @@ trait SiteOperationsTrait
                 $appointments[] = ["link" => $link, "paid" => true, "schedule_type" => "reschedule", "appointment_time" => $appointment_time];
             }
         });
-
         $paid_appointments = [];
         $unpaid_appointments = [];
 

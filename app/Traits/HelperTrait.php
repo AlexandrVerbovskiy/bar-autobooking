@@ -216,11 +216,12 @@ trait HelperTrait
                 $account->save();
                 $this->saveErrorLog($account->id, $account->email, $message, $start_time);
 
-                if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
+                /*if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
                     $this->sendMessageUserBot("Error: " . $e->getMessage());
                 } else {
                     $this->sendMessageDevBot($message);
-                }
+                }*/
+                $this->sendMessageDevBot($message);
             } else {
                 $this->sendMessageDevBot("Unknown:" . $message);
             }

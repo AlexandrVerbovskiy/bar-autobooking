@@ -17,7 +17,8 @@ trait SearchDateTrait
     public $max_count_requests = null;
     public $count_visited = null;
 
-    public function bindConstants(){
+    public function bindConstants()
+    {
         $this->block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
         $this->max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
         $this->count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
@@ -98,7 +99,8 @@ trait SearchDateTrait
         $cookie = $sixthResult['cookie'];
         $finded = $this->findFirstFreeDay($cookie, $main_link, $actual_city_id, $sixthResult['days'], $token);
 
-        if (!$finded) return ["error" => true, "banned" => true];
+        if (!$finded)
+            return ["error" => true, "banned" => true];
 
         $higher_time = $finded['times'][0];
 
@@ -184,10 +186,10 @@ trait SearchDateTrait
             return ["error" => true, "saved_schedule" => $saved_schedule, "page" => "continue_action_info"];
 
         $data = [
-           "cookie" => $fourthResult['cookie'],
-           "link"=> $fourthResult['link'],
-            "schedule_type"=>$schedule_type,
-            "appointment_time"=>$appointment_time,
+            "cookie" => $fourthResult['cookie'],
+            "link" => $fourthResult['link'],
+            "schedule_type" => $schedule_type,
+            "appointment_time" => $appointment_time,
         ];
 
         $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account);
@@ -195,11 +197,12 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function paidUsersAlgorithmFromAppointmentPage($data, $account){
+    public function paidUsersAlgorithmFromAppointmentPage($data, $account)
+    {
         $cookie = $data['cookie'];
-        $main_link= $data['link'];
-        $schedule_type=$data['schedule_type'];
-        $appointment_time=$data['appointment_time'];
+        $main_link = $data['link'];
+        $schedule_type = $data['schedule_type'];
+        $appointment_time = $data['appointment_time'];
 
         $fifthResult = $this->appointmentPageInfo($cookie, $main_link);
         if (!$fifthResult)
@@ -232,17 +235,16 @@ trait SearchDateTrait
 
         $res = null;
         for ($i = 0; $i < $this->count_visited; $i++) {
-            var_dump("city", $account->city);
             $iteration_res = $this->findBestDate($cookie, $actual_cities, $token, $account->start_point_link, $account->city);
             $iteration_res["appointment_time"] = $appointment_time;
             $iteration_res["schedule_type"] = $schedule_type;
 
             if (array_key_exists("banned", $iteration_res) && $iteration_res['banned'])
-                return ["error" => true, "action_type" => "blocked", "type" => "paid"];
+                return ["error" => true, "show_client" => true, "action_type" => "blocked", "type" => "paid"];
 
             if (array_key_exists("error", $iteration_res) && $iteration_res["error"]) {
                 if (array_key_exists("message", $iteration_res))
-                    return ["error" => true, "message" => $iteration_res['message']];
+                    return ["error" => true, "show_client" => true, "message" => $iteration_res['message']];
 
                 if (array_key_exists("page", $iteration_res))
                     return ["error" => true, "page" => $iteration_res['page']];
@@ -288,9 +290,10 @@ trait SearchDateTrait
                 "For user \"$account->email\" with PAYED status which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new EARLIER date as \"$finded_date\" at the city $finded_city. Previous: $date"
                 :
                 "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new date as \"$finded_date\" at the city $finded_city";
-        };
+        }
 
         $res["message"] = $message;
+        $res["show_client"] = true;
         return $res;
     }
 
@@ -347,7 +350,7 @@ trait SearchDateTrait
             try {
                 $firstResult = $this->signInFormInfo();
                 if (!$firstResult)
-                    return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                    return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
                 /*$secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
                 if (!$secondResult) {
@@ -360,8 +363,8 @@ trait SearchDateTrait
                 $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account);*/
 
                 $data = json_decode($account->saved_login_details, true);
-                $data["schedule_type"]=$account->schedule_type;
-                $data["appointment_time"]=$account->appointment_time;
+                $data["schedule_type"] = $account->schedule_type;
+                $data["appointment_time"] = $account->appointment_time;
                 //$data["cookie"]=$secondResult['cookie'];
                 $data["cookie"] = $this->cookieJarFromJson($account->cookie);
                 $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
@@ -374,18 +377,17 @@ trait SearchDateTrait
         if (!$res) {
             $firstResult = $this->signInFormInfo();
             if (!$firstResult)
-                return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
             if (!$secondResult) {
-                $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
-                return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
             }
 
             $thirdResult = $this->accountPageInfo($secondResult['cookie']);
             if (is_array($thirdResult) && array_key_exists("error", $thirdResult)) {
                 if ($thirdResult["error_type"] == "inactive") {
-                    return ["error" => true, 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
+                    return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
                 }
             }
 
@@ -393,7 +395,7 @@ trait SearchDateTrait
                 return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             if (count($thirdResult["appointments"]) < 1)
-                return ["error" => true, 'type' => "unpredictable", "message" => "No appointments were found for the account $account->email"];
+                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "No appointments were found for the account $account->email"];
 
             $res = $this->findDateMainAlgorythm($thirdResult, $account);
         }
@@ -483,7 +485,7 @@ trait SearchDateTrait
                 if ($account->count_blocked >= 2) {
                     $changed = true;
 
-                    if ($res['type'] == "paid") $this->sendMessageUserBot($res["message"]);
+                    //if ($res['type'] == "paid") $this->sendMessageUserBot($res["message"]);
 
                     if ($need_to_change) $this->changeActiveAccount($account, "+$this->block_time hour");
                 } else {
@@ -543,11 +545,18 @@ trait SearchDateTrait
             $error = $this->generateErrorMessage($res, $account->email);
             if ($error) {
                 $this->saveErrorLog($account->id, $account->email, $error, $this->start_time);
-                $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
-                $this->sendMessageDevBot($error . " Proxy: " . $proxy_ip);
                 $res["message"] = $error;
             } else {
                 $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
+            }
+
+            if(array_key_exists("message", $res)) {
+                $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
+                if (array_key_exists("show_client", $res) && $res["show_client"]) {
+                    $this->sendMessageBot($error . " Proxy: " . $proxy_ip);
+                } else {
+                    $this->sendMessageDevBot($error . " Proxy: " . $proxy_ip);
+                }
             }
 
             $changed = $this->changeUserStatusByRes($res, $account, true);

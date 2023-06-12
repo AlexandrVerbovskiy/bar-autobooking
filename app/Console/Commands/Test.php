@@ -76,13 +76,13 @@ class Test extends Command
                 $start_time = microtime(true);
                 $res_getting_form = $this->signInFormInfo();
                 if (!$res_getting_form) {
-                    $this->sendMessageDevBot("Test server. Problem with accessing the site (make sure the site is working). User: $account->email");
+                    $this->sendMessageDevBot("Problem with accessing the site (make sure the site is working). User: $account->email");
                     return;
                 }
 
                 $res_sign_in = $this->signIn($res_getting_form["cookie"], $res_getting_form["token"], $account->email, $account->password);
                 if (!$res_sign_in) {
-                    $this->sendMessageDevBot("Test server. Problem with accessing the account (make sure that the login and password match). User: $account->email");
+                    $this->sendMessageDevBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
                     return;
                 }
 
@@ -91,7 +91,7 @@ class Test extends Command
 
                 $account->cookie = $this->convertCookieToJson($res_sign_in["cookie"]);
                 $account->save();
-                $this->sendMessageDevBot("Test server. User: $account->email successfully updated cookie. Duration $execution_time");
+                $this->sendMessageDevBot("User: $account->email successfully updated cookie. Duration $execution_time");
                 break;
             case 7:
                 $account = Account::where("id", $account_id)->first();
