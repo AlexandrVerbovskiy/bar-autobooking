@@ -30,6 +30,7 @@ class SearcherJob implements ShouldQueue
         $this->account_id = $data["account_id"] ?? null;
         $this->suspicion_ban = $data["suspicion_ban"] ?? false;
         $this->getted_proxy = $data["proxy"] ?? null;
+        $this->bindConstants();
     }
 
     /**

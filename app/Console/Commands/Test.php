@@ -5,10 +5,8 @@ namespace App\Console\Commands;
 
 use App\Models\Account;
 use App\Models\Proxy;
-use App\Models\StaticModel;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
-use Symfony\Component\DomCrawler\Crawler;
 
 class Test extends Command
 {
@@ -37,6 +35,7 @@ class Test extends Command
      */
     public function handle()
     {
+        $this->bindConstants();
         $this->start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->argument('id');
         $number = $this->argument('number');
@@ -53,7 +52,7 @@ class Test extends Command
                 $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");
                 break;
             case 4:
-                $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
+                $this->bookFirstPayedUserWithDateBefore("2022-05-10");
                 break;
             case 5:
                 try {
@@ -72,26 +71,48 @@ class Test extends Command
                 }
                 break;
             case 6:
-                try {
-                    $proxy_id = $this->argument('proxy_id');
-                    $proxy = Proxy::where("id", $proxy_id)->first();
-                    $this->setProxy($proxy);
-                    $account = Account::where("id", $account_id)->first();
-                    $res = $this->findBestDateShort($account);
-                    if (array_key_exists("error", $res) && $res["error"]) {
-                        if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") $this->sendMessageDevBot("Test paid error banned " . $account->id);
-                        if (array_key_exists("message", $res)) $this->sendMessageDevBot("Test paid error " . $res["message"]);
-                        if (array_key_exists("page", $res)) $this->sendMessageDevBot("Test paid error page " . $res["page"]);
-                        var_dump($res);
-                    } else {
-                        $this->sendMessageDevBot($res["city"] . " " . $res["new_date"]);
-                    }
-                } catch (\Exception $e) {
-                    $this->sendMessageDevBot("Test paid error " . $e->getMessage());
+                $account = Account::where("id", $account_id)->first();
+
+                $start_time = microtime(true);
+                $res_getting_form = $this->signInFormInfo();
+                if (!$res_getting_form) {
+                    $this->sendMessageDevBot("Test server. Problem with accessing the site (make sure the site is working). User: $account->email");
+                    return;
                 }
+
+                $res_sign_in = $this->signIn($res_getting_form["cookie"], $res_getting_form["token"], $account->email, $account->password);
+                if (!$res_sign_in) {
+                    $this->sendMessageDevBot("Test server. Problem with accessing the account (make sure that the login and password match). User: $account->email");
+                    return;
+                }
+
+                $end_time = microtime(true);
+                $execution_time = $end_time - $start_time;
+
+                $account->cookie = $this->convertCookieToJson($res_sign_in["cookie"]);
+                $account->save();
+                $this->sendMessageDevBot("Test server. User: $account->email successfully updated cookie. Duration $execution_time");
                 break;
             case 7:
-                var_dump($this->test());
+                $account = Account::where("id", $account_id)->first();
+
+                $start_time = microtime(true);
+                $res = $this->base($account_id);
+                $end_time = microtime(true);
+                $execution_time = $end_time - $start_time;
+
+                if (array_key_exists("error", $res) && $res["error"]) {
+                    if (array_key_exists("message", $res)) {
+                        $this->sendMessageDevBot($res["message"]);
+                    }else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
+                        $this->sendMessageDevBot("Account $account->email was blocked");
+                    }else if (array_key_exists("page", $res)) {
+                        $this->sendMessageDevBot("Account $account->email. Error on page" . $res["page"]);
+                    }else{
+                        $this->sendMessageDevBot("Account $account->email. Unknown error");
+                    }
+                }
+                $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"]." At the city ".$res["city"]." Duration $execution_time");
                 break;
             default:
                 var_dump("what do you want");
@@ -99,146 +120,5 @@ class Test extends Command
         }
         //test
         return Command::SUCCESS;
-    }
-
-    function test()
-    {
-        $url = '/en-il/niv/schedule/49156181/appointment';
-        $response = $this->curlGet($this->site_link .$url);
-
-        if ($response) {
-            $crawler = new Crawler($response['body']);
-            if($crawler->filter("#user_email")->count()>0){
-                $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
-                $sign_in_res = $this->signIn($response["cookie"], $token, "toppele@gmail.com", "33775689");
-                var_dump("Sign in ",$sign_in_res);
-                return $this->appointmentPageInfo($sign_in_res["cookie"], $url);
-            }else{
-                var_dump($response['body']);
-            }
-
-        } else {
-            return "Error";
-        }
-    }
-
-    function signPaid($account)
-    {
-        $firstResult = $this->signInFormInfo();
-        if (!$firstResult)
-            return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
-
-        $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-        if (!$secondResult) {
-            $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
-            return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
-        }
-
-        $thirdResult = $this->accountPageInfo($secondResult['cookie']);
-        if (is_array($thirdResult) && array_key_exists("error", $thirdResult)) {
-            if ($thirdResult["error_type"] == "inactive") {
-                return ["error" => true, 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
-            }
-        }
-
-        if (!$thirdResult || !array_key_exists("appointments", $thirdResult))
-            return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
-
-        if (count($thirdResult["appointments"]) < 1)
-            return ["error" => true, 'type' => "unpredictable", "message" => "No appointments were found for the account $account->email"];
-
-        $payed_appointments = [];
-        foreach ($thirdResult["appointments"] as $appointment) {
-            if ($appointment["paid"]) $payed_appointments[] = $appointment;
-        }
-
-        if (count($payed_appointments) < 1)
-            return ["error" => true, 'type' => "unpredictable", "message" => "No payed appointments were found for the account $account->email"];
-
-        $appointment = $payed_appointments[0];
-        $appointment_info = [
-            'cookie' => $thirdResult['cookie'],
-            'link' => $appointment['link'],
-            'schedule_type' => $appointment["schedule_type"],
-            'appointment_time' => $appointment["appointment_time"] ?? null
-        ];
-
-        return $this->signPaidAlgorythm($appointment_info, $account);
-    }
-
-    public function signPaidAlgorythm($appointment_info, $account)
-    {
-        $saved_schedule = false;
-        $schedule_type = $appointment_info['schedule_type'];
-        $cookie = $appointment_info['cookie'];
-        $link = $appointment_info['link'];
-        $appointment_time = $appointment_info['appointment_time'];
-
-        if ($schedule_type) {
-            $saved_schedule = true;
-            if ($appointment_time) $account->appointment_time = $appointment_time;
-            $account->schedule_type = $schedule_type;
-        }
-
-        if ($account->paid_type != "paid") {
-            $account->paid_type = "paid";
-            $account->avoid = true;
-        }
-        $account->save();
-
-        if ($schedule_type == "reschedule") {
-            $fourthResult = $this->rescheduleActionInfo($cookie, $link);
-        } else if ($schedule_type == "schedule") {
-            $fourthResult = $this->scheduleActionInfo($cookie, $link);
-        }
-
-        if (!$fourthResult)
-            return ["error" => true, "saved_schedule" => $saved_schedule, "page" => "continue_action_info"];
-
-        $main_link = $fourthResult['link'];
-        $fifthResult = $this->appointmentPageInfo($fourthResult['cookie'], $main_link);
-        if (!$fifthResult)
-            return ["error" => true, "saved_schedule" => $saved_schedule, "page" => "appointment_page_info"];
-
-        if (strpos($main_link, 'continue') !== false) {
-            $main_link = str_replace('continue', 'appointment', $main_link);
-        }
-
-        $saved_login_details = [
-            'cities' => $fifthResult["cities"],
-            'token' => $fifthResult["token"],
-            'link' => $main_link
-        ];
-
-        $this->saveCookieAndLinkForAccount($account, $fifthResult["cookie"], $main_link);
-        $account->saved_login_details = json_encode($saved_login_details);
-        $account->save();
-        return true;
-    }
-
-    public function findBestDateShort($account)
-    {
-        $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
-        $fifthResult = json_decode($account->saved_login_details, true);
-        $fifthResult["cookie"] = $this->cookieJarFromJson($account->cookie);
-
-        for ($i = 0; $i < $count_visited; $i++) {
-            $iteration_res = $this->findBestDate($fifthResult, $fifthResult["link"], $account->city);
-
-            if (array_key_exists("banned", $iteration_res) && $iteration_res['banned'])
-                return ["error" => true, "saved_schedule" => $account->schedule_type, "action_type" => "blocked", "type" => "paid"];
-
-            if (array_key_exists("error", $iteration_res) && $iteration_res["error"]) {
-                if (array_key_exists("message", $iteration_res))
-                    return ["error" => true, "saved_schedule" => $account->schedule_type, "message" => $iteration_res['message']];
-
-                if (array_key_exists("page", $iteration_res))
-                    return ["error" => true, "saved_schedule" => $account->schedule_type, "page" => $iteration_res['page']];
-            }
-
-            $res = $this->onFindDateForPaid($iteration_res, $account);
-            if (array_key_exists("message", $res)) return $res;
-        }
-        return $res;
     }
 }

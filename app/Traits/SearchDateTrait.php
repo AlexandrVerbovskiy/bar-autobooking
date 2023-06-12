@@ -13,6 +13,16 @@ trait SearchDateTrait
     use SiteOperationsTrait;
 
     private $suspicion_ban = false;
+    public $block_time = null;
+    public $max_count_requests = null;
+    public $count_visited = null;
+
+    public function bindConstants(){
+        $this->block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+        $this->max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+        $this->count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
+
+    }
 
     public function unpaidUsersAlgorithm($appointment_info, $account)
     {
@@ -40,9 +50,8 @@ trait SearchDateTrait
         $account->count_requests++;
         $account->save();
 
-        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
         $this->saveCookieAndLinkForAccount($account, $operation_res["cookie"], $link);
-        $this->bookFirstPayedUserWithDateBefore($finded_date, $maxCountRequests);
+        $this->bookFirstPayedUserWithDateBefore($finded_date);
 
         return ["error" => false, "cookie" => $operation_res['cookie'], "link" => $link, "city" => $finded_city, "new_date" => $finded_date];
     }
@@ -143,7 +152,7 @@ trait SearchDateTrait
         return ['cookie' => $cookie, 'link' => $new_url, "date" => $finded['day'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $token];
     }
 
-    public function paidUsersAlgorithm($appointment_info, $count_visited, $account, $saved_schedule_before = false, $maxCountRequests = null)
+    public function paidUsersAlgorithm($appointment_info, $account, $saved_schedule_before = false)
     {
         $saved_schedule = false;
         $schedule_type = $appointment_info['schedule_type'];
@@ -181,12 +190,12 @@ trait SearchDateTrait
             "appointment_time"=>$appointment_time,
         ];
 
-        $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account, $maxCountRequests, $count_visited);
+        $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account);
         if (is_array($res)) $res["saved_schedule"] = $saved_schedule;
         return $res;
     }
 
-    public function paidUsersAlgorithmFromAppointmentPage($data, $account, $maxCountRequests, $count_visited){
+    public function paidUsersAlgorithmFromAppointmentPage($data, $account){
         $cookie = $data['cookie'];
         $main_link= $data['link'];
         $schedule_type=$data['schedule_type'];
@@ -203,7 +212,6 @@ trait SearchDateTrait
         $account->save();
 
         $data = [
-            "count_visited" => $count_visited,
             "schedule_type" => $schedule_type,
             "appointment_time" => $appointment_time,
             "cookie" => $fifthResult["cookie"],
@@ -211,12 +219,11 @@ trait SearchDateTrait
             "token" => $fifthResult["token"]
         ];
 
-        return $this->paidUsersAlgorithmFromBestTime($data, $account, $maxCountRequests);
+        return $this->paidUsersAlgorithmFromBestTime($data, $account);
     }
 
-    public function paidUsersAlgorithmFromBestTime($data, $account, $maxCountRequests)
+    public function paidUsersAlgorithmFromBestTime($data, $account)
     {
-        $count_visited = $data["count_visited"];
         $schedule_type = $data["schedule_type"];
         $appointment_time = $data["appointment_time"];
         $cookie = $data['cookie'];
@@ -224,7 +231,7 @@ trait SearchDateTrait
         $token = $data['token'];
 
         $res = null;
-        for ($i = 0; $i < $count_visited; $i++) {
+        for ($i = 0; $i < $this->count_visited; $i++) {
             var_dump("city", $account->city);
             $iteration_res = $this->findBestDate($cookie, $actual_cities, $token, $account->start_point_link, $account->city);
             $iteration_res["appointment_time"] = $appointment_time;
@@ -242,7 +249,7 @@ trait SearchDateTrait
             }
 
             $res = $this->onFindDateForPaid($iteration_res, $account);
-            if ($maxCountRequests && $account->count_requests >= $maxCountRequests) break;
+            if ($account->count_requests >= $this->max_count_requests) break;
             if (array_key_exists("message", $res)) break;
         }
         return $res;
@@ -287,9 +294,8 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function findDateMainAlgorythm($appointments_info, $account, $maxCountRequests)
+    public function findDateMainAlgorythm($appointments_info, $account)
     {
-        $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
         $appointments = $appointments_info["appointments"];
         $res = null;
 
@@ -302,7 +308,7 @@ trait SearchDateTrait
                     'schedule_type' => $appointment["schedule_type"],
                     'appointment_time' => $appointment["appointment_time"] ?? null
                 ];
-                $res = $this->paidUsersAlgorithm($appointment_info, $count_visited, $account, $saved_schedule_info, $maxCountRequests);
+                $res = $this->paidUsersAlgorithm($appointment_info, $account, $saved_schedule_info);
                 $saved_schedule_info = $res["saved_schedule"];
             } else {
                 $appointment_info = ['cookie' => $appointments_info['cookie'], 'link' => $appointment['link']];
@@ -313,7 +319,7 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function main($account, $maxCountRequests)
+    public function main($account)
     {
         $res = null;
         if ($account->paid_type == "unpaid" && !is_null($account->cookie)) {
@@ -339,28 +345,26 @@ trait SearchDateTrait
 
         if ($account->paid_type == "paid" && !is_null($account->start_point_link)) {
             try {
-                $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
-
                 $firstResult = $this->signInFormInfo();
                 if (!$firstResult)
                     return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-                $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
+                /*$secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
                 if (!$secondResult) {
                     $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
                     return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
-                }
+                }*/
 
                 /*$data = ['cookie'=>$secondResult['cookie'], 'link'=>$account->start_point_link,
                     'schedule_type'=>$account->schedule_type, 'appointment_time'=>$account->appointment_time];
-                $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account, $maxCountRequests, $count_visited);*/
+                $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account);*/
 
                 $data = json_decode($account->saved_login_details, true);
-                $data["count_visited"]=$count_visited;
                 $data["schedule_type"]=$account->schedule_type;
                 $data["appointment_time"]=$account->appointment_time;
-                $data["cookie"]=$secondResult['cookie'];
-                $res = $this->paidUsersAlgorithmFromBestTime($data, $account, $maxCountRequests);
+                //$data["cookie"]=$secondResult['cookie'];
+                $data["cookie"] = $this->cookieJarFromJson($account->cookie);
+                $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
             } catch (\Exception $e) {
                 var_dump("use saved link point error: ", $e->getMessage());
                 $res = null;
@@ -391,16 +395,16 @@ trait SearchDateTrait
             if (count($thirdResult["appointments"]) < 1)
                 return ["error" => true, 'type' => "unpredictable", "message" => "No appointments were found for the account $account->email"];
 
-            $res = $this->findDateMainAlgorythm($thirdResult, $account, $maxCountRequests);
+            $res = $this->findDateMainAlgorythm($thirdResult, $account);
         }
         return $res;
     }
 
     public
-    function bookFirstPayedUserWithDateBefore($date, $maxCountRequests)
+    function bookFirstPayedUserWithDateBefore($date)
     {
         $accounts = DB::table('accounts')
-            ->whereRaw("count_requests < $maxCountRequests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+            ->whereRaw("count_requests < $this->max_count_requests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
 
@@ -457,7 +461,7 @@ trait SearchDateTrait
         return $next_account;
     }
 
-    private function changeUserStatusByRes($res, $account, $maxCountRequests, $need_to_change = false)
+    private function changeUserStatusByRes($res, $account, $need_to_change = false)
     {
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
         $changed = false;
@@ -475,14 +479,13 @@ trait SearchDateTrait
 
             if (array_key_exists('action_type', $res) && $res['action_type'] == "blocked") {
                 $statistic->count_blocked = 0;
-                $block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
                 $account->count_blocked++;
                 if ($account->count_blocked >= 2) {
                     $changed = true;
 
                     if ($res['type'] == "paid") $this->sendMessageUserBot($res["message"]);
 
-                    if ($need_to_change) $this->changeActiveAccount($account, "+$block_time hour");
+                    if ($need_to_change) $this->changeActiveAccount($account, "+$this->block_time hour");
                 } else {
                     $this->suspicion_ban = true;
                 }
@@ -494,7 +497,7 @@ trait SearchDateTrait
             $statistic->count_blocked = 0;
         }
 
-        if (!$res['error'] && $account->count_requests >= $maxCountRequests) {
+        if (!$res['error'] && $account->count_requests >= $this->max_count_requests) {
             $block_time = 1;
             if ($need_to_change) $this->changeActiveAccount($account, "+$block_time hour");
             $changed = true;
@@ -522,8 +525,7 @@ trait SearchDateTrait
         try {
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
 
-            $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-            if ($maxCountRequests < $account->count_requests) {
+            if ($this->max_count_requests < $account->count_requests) {
                 $block_time = 1;
                 $this->changeActiveAccount($account, "+$block_time hour");
                 $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
@@ -534,13 +536,7 @@ trait SearchDateTrait
 
             var_dump("Searcher: " . $account->id);
 
-            $start_time = microtime(true);
-            $res = $this->main($account, $maxCountRequests);
-            $end_time = microtime(true);
-            $execution_time = $end_time - $start_time;
-            var_dump($res);
-            var_dump("duration time: ", $execution_time);
-
+            $res = $this->main($account);
             $account->fetching_now = false;
             $account->save();
 
@@ -554,9 +550,9 @@ trait SearchDateTrait
                 $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
             }
 
-            $changed = $this->changeUserStatusByRes($res, $account, $maxCountRequests, true);
+            $changed = $this->changeUserStatusByRes($res, $account, true);
             if (!$changed) $this->changeActiveAccount($account);
-            return true;
+            return $res;
         } catch (\Exception $e) {
             var_dump("Error: ", $e);
             $this->unpredictableError($account, $e, $this->start_time, "Searcher");

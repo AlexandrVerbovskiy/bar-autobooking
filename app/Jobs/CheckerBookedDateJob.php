@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Models\Account;
-use App\Models\StaticModel;
 use App\Models\Statistic;
 use App\Traits\SearchDateTrait;
 use App\Traits\TelegramTrait;
@@ -32,6 +31,7 @@ class CheckerBookedDateJob implements ShouldQueue
     {
         $this->account_id = $data['account_id'];
         $this->setProxy($data["proxy"] ?? null);
+        $this->bindConstants();
     }
 
     private function check_server()
@@ -43,7 +43,7 @@ class CheckerBookedDateJob implements ShouldQueue
         return true;
     }
 
-    private function validate_account($account_id, $maxCountRequests)
+    private function validate_account($account_id)
     {
         $account = Account::where("id", $account_id)->first();
 
@@ -52,7 +52,7 @@ class CheckerBookedDateJob implements ShouldQueue
             return false;
         }
 
-        if ($account->count_requests >= $maxCountRequests) {
+        if ($account->count_requests >= $this->max_count_requests) {
             var_dump("Limit requests used. Account id: $account_id");
             return false;
         }
@@ -77,8 +77,6 @@ class CheckerBookedDateJob implements ShouldQueue
      */
     public function handle()
     {
-        $maxCountRequests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-
         $this->start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->account_id;
 
@@ -87,7 +85,7 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         if (isset($server_checked) && $server_checked) {
-            $account = $this->validate_account($account_id, $maxCountRequests);
+            $account = $this->validate_account($account_id);
         }
 
         try {

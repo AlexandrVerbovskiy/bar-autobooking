@@ -290,7 +290,7 @@ trait HelperTrait
 
     public function generateErrorMessage($data, $email)
     {
-        if (array_key_exists("error", $data)) {
+        if (array_key_exists("error", $data) && $data["error"]) {
             if (array_key_exists("message", $data)) return $data["message"];
             if (array_key_exists("page", $data)) return "An error occurred with the user $email on the page " . $data['page'];
 
