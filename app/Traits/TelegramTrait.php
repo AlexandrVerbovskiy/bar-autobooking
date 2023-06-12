@@ -11,7 +11,7 @@ trait TelegramTrait{
     private function sendMessageBotBase($message, $chat_id)
     {
         $client = new Client();
-        $url = $this->send_message_link . "?chat_id=$chat_id&text=$message";
+        $url = $this->send_message_link . "?chat_id=$chat_id&text=Alex_Local_Test $message";
         $client->request('get', $url);
     }
 

@@ -81,7 +81,7 @@ class AccountsController
             $account->email = $data['email'];
             $account->password = $data['password'];
 
-            if (!is_null($account) && $account->date != $data['date'])
+            if (!is_null($data['id']) && $account->date != $data['date'])
                 $this->sendMessageDevBot("Date changed for account with id = " . $account->id . " from " . $account->date . " to " . $data['date']);
 
             $account->date = $data['date'];

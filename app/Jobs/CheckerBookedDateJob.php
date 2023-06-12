@@ -64,7 +64,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
         if ($account->fetching_now) {
             $accounts_to_send = [["id" => $account->id, "priority" => $account->priority]];
-            $this->generateControllerTask(["accounts"=>$accounts_to_send],  'checker');
+            $this->generateControllerTask(["accounts" => $accounts_to_send], 'checker');
             return false;
         }
         return $account;
@@ -81,7 +81,6 @@ class CheckerBookedDateJob implements ShouldQueue
 
         $this->start_time = date("Y-m-d H:i:s", time());
         $account_id = $this->account_id;
-        $count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
 
         if ($account_id) {
             $server_checked = $this->check_server();
@@ -92,14 +91,7 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         try {
-            $i = 0;
-            while ($i < $count_visited) {
-                if (isset($account) && $account) {
-                    $this->base($account_id);
-                }
-                if($account->count_requests >= $maxCountRequests) break;
-                $i++;
-            }
+            if (isset($account) && $account) $this->base($account_id);
         } catch (\Exception $e) {
             var_dump($e);
             if (isset($account) && $account) {

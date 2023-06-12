@@ -216,6 +216,17 @@ trait SiteOperationsTrait
         return false;
     }
 
+    public function checkIsLoginPage($crawler)
+    {
+        $login_input = $crawler->filter('#user_email');
+        if ($login_input->count() < 1) return false;
+
+        $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
+        return ['token' => $token];
+
+    }
+
+
     public
     function appointmentPageInfo($cookie, $link)
     {
@@ -232,7 +243,16 @@ trait SiteOperationsTrait
         }
 
         $city_select = $crawler->filter('#appointments_consulate_appointment_facility_id');
-        if ($city_select->count() < 1) return false;
+        if ($city_select->count() < 1) {
+            $check_is_login = $this->checkIsLoginPage($crawler);
+            if ($check_is_login) return [
+                "error" => true,
+                "unlogin" => true,
+                "token" => $check_is_login["token"],
+                "cookie" => $response['cookie']
+            ];
+            return false;
+        }
 
         $cities = $city_select->filter('option')->each(function ($option) {
             if ($option->attr('value')) return [

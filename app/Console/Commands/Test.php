@@ -50,21 +50,12 @@ class Test extends Command
                 $this->generateControllerTask(["account_id" => $account_id], "searcher");
                 break;
             case 3:
-                $proxy = Proxy::where("active", false)->where("hidden", false)->first();
-                $this->setProxy($proxy);
-                $this->base($account_id);
-                break;
-            case 4:
                 $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");
                 break;
-            case 5:
+            case 4:
                 $this->bookFirstPayedUserWithDateBefore("2022-05-10", 10);
                 break;
-            case 6:
-                break;
-            case 7:
-                break;
-            case 8:
+            case 5:
                 try {
                     $proxy_id = $this->argument('proxy_id');
                     $proxy = Proxy::where("id", $proxy_id)->first();
@@ -80,7 +71,7 @@ class Test extends Command
                     $this->sendMessageDevBot($e->getMessage());
                 }
                 break;
-            case 9:
+            case 6:
                 try {
                     $proxy_id = $this->argument('proxy_id');
                     $proxy = Proxy::where("id", $proxy_id)->first();
@@ -99,7 +90,7 @@ class Test extends Command
                     $this->sendMessageDevBot("Test paid error " . $e->getMessage());
                 }
                 break;
-            case 10:
+            case 7:
                 var_dump($this->test());
                 break;
             default:
