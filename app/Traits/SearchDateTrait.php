@@ -57,50 +57,50 @@ trait SearchDateTrait
         return ["error" => false, "cookie" => $operation_res['cookie'], "link" => $link, "city" => $finded_city, "new_date" => $finded_date];
     }
 
-    public function findFirstFreeDay($cookie, $link, $city_id, $days, $token)
+    public function findFirstFreeDay($cookie, $link, $city_id, $days, $token, $target_date)
     {
-        $i = 0;
-        while (count($days) > 0) {
-            $res_day = $days[$i]->date;
-            $res_day = $this->dateFromDateObj($res_day);
+        if (count($days) < 1) return false;
 
-            foreach ($days as $day) {
-                if ($day->business_day) {
-                    $actual_day = $this->dateFromDateObj($day->date);
-                    $res_day = $res_day > $actual_day ? $actual_day : $res_day;
-                }
-            }
-
-            $times_result = $this->freeDayFreeTimes($cookie, $link, $city_id, date('Y-m-d', $res_day), $token);
-            $cookie = $times_result["cookie"];
-            $free_times = $times_result["times"]->available_times;
-
-            if (count($free_times) > 0) {
-                return ['day' => date('Y-m-d', $res_day), 'times' => $free_times, 'cookie' => $cookie];
-            } else {
-                unset ($days[date('Y-m-d', $res_day)]);
-                $new_days = [];
-                foreach ($days as $day) {
-                    $new_days[] = $day;
-                }
-                $days = $new_days;
-                $i++;
-            }
+        $res_day = $this->dateFromDateObj($days[0]->date);
+        foreach ($days as $day) {
+            if (!$day->business_day) continue;
+            $actual_day = $this->dateFromDateObj($day->date);
+            $res_day = min($res_day, $actual_day);
         }
-        return false;
+
+        if (strtotime($target_date) < $res_day)
+            return ['day' => date('Y-m-d', $res_day), 'cookie' => $cookie];
+
+        $times_result = $this->freeDayFreeTimes($cookie, $link, $city_id, date('Y-m-d', $res_day), $token);
+        $cookie = $times_result["cookie"];
+        $free_times = $times_result["times"]->available_times;
+
+        if (count($free_times) > 0)
+            return ['day' => date('Y-m-d', $res_day), 'times' => $free_times, 'cookie' => $cookie];
+
+        unset ($days[date('Y-m-d', $res_day)]);
+        $new_days = [];
+        foreach ($days as $day) $new_days[] = $day;
+        $days = $new_days;
+
+        return $this->findFirstFreeDay($cookie, $link, $city_id, $days, $token, $target_date);
     }
 
-    public function findBestDateForCity($cookie, $main_link, $token, $actual_city_id)
+    public
+    function findBestDateForCity($cookie, $main_link, $token, $actual_city_id, $target_date)
     {
         $sixthResult = $this->freeDays($cookie, $main_link, $actual_city_id, $token);
         if (!$sixthResult || is_null($sixthResult['days']))
             return ["error" => true, "page" => "free_days"];
 
         $cookie = $sixthResult['cookie'];
-        $finded = $this->findFirstFreeDay($cookie, $main_link, $actual_city_id, $sixthResult['days'], $token);
+        $finded = $this->findFirstFreeDay($cookie, $main_link, $actual_city_id, $sixthResult['days'], $token, $target_date);
 
         if (!$finded)
             return ["error" => true, "banned" => true];
+
+        if (!array_key_exists("times", $finded))
+            return ["cookie" => $finded['cookie'], "day" => $finded['day']];
 
         $higher_time = $finded['times'][0];
 
@@ -120,16 +120,21 @@ trait SearchDateTrait
         return ["cookie" => $cookie, "day" => $finded['day'], "time" => $higher_time];
     }
 
-    public function findBestDate($cookie, $actual_cities, $token, $main_link, $city)
+    public
+    function findBestDate($cookie, $actual_cities, $token, $account)
     {
-        if (is_null($city)) {
+        $main_link = $account->start_point_link;
+        $target_city = $account->city;
+        $target_date = $account->date;
+        if (is_null($target_city)) {
             foreach ($actual_cities as $key => $actual_city) {
                 $actual_city_id = $actual_city["id"];
-                $sixthResult = $this->findBestDateForCity($cookie, $main_link, $token, $actual_city_id);
+                $sixthResult = $this->findBestDateForCity($cookie, $main_link, $token, $actual_city_id, $target_date);
                 if (array_key_exists("error", $sixthResult) && $sixthResult["error"]) return $sixthResult;
+
                 $actual_cities[$key]['day'] = $sixthResult['day'];
-                $actual_cities[$key]['time'] = $sixthResult['time'];
                 $cookie = $sixthResult['cookie'];
+                if (array_key_exists('time', $sixthResult)) $actual_cities[$key]['time'] = $sixthResult['time'];
             }
             usort($actual_cities, function ($a, $b) {
                 return strtotime($a['day']) - strtotime($b['day']);
@@ -138,23 +143,27 @@ trait SearchDateTrait
             $finded = $actual_cities[0];
         } else {
             foreach ($actual_cities as $actual_city) {
-                if ($this->getCity($actual_city["name"]) != $this->getCity($city)) continue;
+                if ($this->getCity($actual_city["name"]) != $this->getCity($target_city)) continue;
                 $finded = $actual_city;
-                $res = $this->findBestDateForCity($cookie, $main_link, $token, $actual_city['id']);
+                $res = $this->findBestDateForCity($cookie, $main_link, $token, $actual_city['id'], $target_date);
                 if (array_key_exists("error", $res) && $res["error"]) return $res;
+
                 $cookie = $res['cookie'];
                 $finded['day'] = $res['day'];
-                $finded['time'] = $res['time'];
+                if (array_key_exists('time', $res)) $finded['time'] = $res['time'];
             }
         }
 
         if (!isset($finded)) return ["error" => true, "page" => "city_info_error"];
 
         $new_url = explode('/times', $main_link)[0];
-        return ['cookie' => $cookie, 'link' => $new_url, "date" => $finded['day'], 'time' => $finded['time'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $token];
+        $res = ['cookie' => $cookie, 'link' => $new_url, "date" => $finded['day'], 'city_id' => $finded['id'], 'city' => $finded['name'], 'token' => $token];
+        if (array_key_exists('time', $finded)) $res['time'] = $finded['time'];
+        return $res;
     }
 
-    public function paidUsersAlgorithm($appointment_info, $account, $saved_schedule_before = false)
+    public
+    function paidUsersAlgorithm($appointment_info, $account, $saved_schedule_before = false)
     {
         $saved_schedule = false;
         $schedule_type = $appointment_info['schedule_type'];
@@ -197,7 +206,8 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function paidUsersAlgorithmFromAppointmentPage($data, $account)
+    public
+    function paidUsersAlgorithmFromAppointmentPage($data, $account)
     {
         $cookie = $data['cookie'];
         $main_link = $data['link'];
@@ -225,7 +235,8 @@ trait SearchDateTrait
         return $this->paidUsersAlgorithmFromBestTime($data, $account);
     }
 
-    public function paidUsersAlgorithmFromBestTime($data, $account)
+    public
+    function paidUsersAlgorithmFromBestTime($data, $account)
     {
         $schedule_type = $data["schedule_type"];
         $appointment_time = $data["appointment_time"];
@@ -235,7 +246,8 @@ trait SearchDateTrait
 
         $res = null;
         for ($i = 0; $i < $this->count_visited; $i++) {
-            $iteration_res = $this->findBestDate($cookie, $actual_cities, $token, $account->start_point_link, $account->city);
+            $iteration_res = $this->findBestDate($cookie, $actual_cities, $token, $account);
+
             $iteration_res["appointment_time"] = $appointment_time;
             $iteration_res["schedule_type"] = $schedule_type;
 
@@ -257,9 +269,11 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function onFindDateForPaid($operation_res, $account)
+    public
+    function onFindDateForPaid($operation_res, $account)
     {
-        $finded_date = $operation_res['date'] . " " . $operation_res['time'];
+        $finded_date = $operation_res['date'];
+        if (array_key_exists("time", $operation_res)) $finded_date = $finded_date . " " . $operation_res['time'];
         $finded_city = $operation_res['city'];
 
         $res = [
@@ -269,7 +283,7 @@ trait SearchDateTrait
             "new_date" => $finded_date
         ];
 
-        if (strtotime($account->date) < strtotime($finded_date)) return $res;
+        if (strtotime($account->date) < strtotime($finded_date) || !array_key_exists("time", $operation_res)) return $res;
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return $res;
 
         $date = $account->finded_date;
@@ -297,7 +311,8 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function findDateMainAlgorythm($appointments_info, $account)
+    public
+    function findDateMainAlgorythm($appointments_info, $account)
     {
         $appointments = $appointments_info["appointments"];
         $res = null;
@@ -322,7 +337,8 @@ trait SearchDateTrait
         return $res;
     }
 
-    public function main($account)
+    public
+    function main($account)
     {
         $res = null;
         if ($account->paid_type == "unpaid" && !is_null($account->cookie)) {
@@ -463,7 +479,8 @@ trait SearchDateTrait
         return $next_account;
     }
 
-    private function changeUserStatusByRes($res, $account, $need_to_change = false)
+    private
+    function changeUserStatusByRes($res, $account, $need_to_change = false)
     {
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
         $changed = false;
@@ -511,7 +528,8 @@ trait SearchDateTrait
         return $changed;
     }
 
-    public function base($account_id)
+    public
+    function base($account_id)
     {
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
@@ -550,12 +568,12 @@ trait SearchDateTrait
                 $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
             }
 
-            if(array_key_exists("message", $res)) {
+            if (array_key_exists("message", $res)) {
                 $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
                 if (array_key_exists("show_client", $res) && $res["show_client"]) {
-                    $this->sendMessageBot($error . " Proxy: " . $proxy_ip);
+                    $this->sendMessageBot($res["message"]);
                 } else {
-                    $this->sendMessageDevBot($error . " Proxy: " . $proxy_ip);
+                    $this->sendMessageDevBot($res["message"] . " Proxy: " . $proxy_ip);
                 }
             }
 

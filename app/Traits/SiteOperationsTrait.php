@@ -283,7 +283,9 @@ trait SiteOperationsTrait
         $url = $this->site_link . $parent_link . '/times/' . $id . '.json?date=' . $day . '&appointments[expedite]=false';
         $response = $this->curlGet($url, $cookie, $token);
         $times = json_decode($response['body']);
-        if ($response['cookie']) return ["cookie" => $response['cookie'], "times" => $times];
+        if ($response['cookie']) {
+            return ["cookie" => $response['cookie'], "times" => $times];
+        }
         return false;
     }
 
