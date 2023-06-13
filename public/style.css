@@ -24,11 +24,11 @@ table .action-btn {
     width: 40px;
 }
 
-.proxy-table td:last-of-type{
+.proxy-table td:last-of-type {
     width: 100px;
 }
 
-table td .actions{
+table td .actions {
     display: flex;
     justify-content: space-between;
 }
@@ -59,15 +59,15 @@ table td .actions{
     line-height: 22px;
 }
 
-.proxy .last-error{
+.proxy .last-error {
     max-width: 200px;
 }
 
-.proxy .last-error .empty{
-   margin-left: 30px;
+.proxy .last-error .empty {
+    margin-left: 30px;
 }
 
-.accounts-table td{
+.accounts-table td {
     vertical-align: middle;
 }
 
@@ -77,6 +77,59 @@ table td .actions{
     cursor: pointer;
 }
 
-.pagination .relative.z-0.inline-flex.shadow-sm.rounded-md{
+.pagination .relative.z-0.inline-flex.shadow-sm.rounded-md {
     display: flex;
+}
+
+.type-reset-popup-wrapper {
+    width: 100%;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: none;
+}
+
+.type-reset-popup-wrapper.active {
+    display: block;
+    z-index: 9990;
+}
+
+.type-reset-popup {
+    display: none;
+    position: absolute;
+    border: 0;
+    z-index: 9999;
+    padding: 0;
+    right: 50%;
+    top: 100%;
+    transform: translateX(50%);
+}
+
+.type-reset-popup.active{
+    display: flex;
+    flex-direction: column;
+}
+
+.type-reset-popup button {
+    width: 100px;
+    border: 0;
+    background-color: #fff;
+    transition: all 0.3s ease-in;
+}
+
+.type-reset-popup button:hover{
+    background-color: #efefef;
+}
+
+.type-reset-popup button:first-of-type{
+    border-radius: 15% 15% 0 0;
+}
+
+.type-reset-popup button:last-of-type{
+    border-radius: 0 0 15% 15%;
+}
+
+.reset-appointment{
+    position: relative;
 }

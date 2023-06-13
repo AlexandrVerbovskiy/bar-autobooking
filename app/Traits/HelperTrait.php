@@ -6,10 +6,13 @@ use App\Jobs\ControllerJob;
 use App\Models\Account;
 use App\Models\ControllerTask;
 use App\Models\GlobalValue;
+use App\Models\LastLog;
 use App\Models\Log;
 use App\Models\Proxy;
 use App\Models\StaticModel;
 use GuzzleHttp\Client;
+use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Cookie\SetCookie;
 use GuzzleHttp\Exception\RequestException;
 use DateTime;
 use DateTimeZone;
@@ -92,30 +95,35 @@ trait HelperTrait
     private function validateErrorMessage($message)
     {
         if (str_contains($message, "cURL error 5:")) {
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
         if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return false;
         }
 
         //the error occurred for an unknown reason, but it occurred on all proxies at once
         if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
-            var_dump("Right place. Selected proxy: ", $this->selected_proxy);
-            if(!is_null($this->selected_proxy)) {
+            if (!is_null($this->selected_proxy)) {
                 $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            }else {
+            } else {
                 $this->sendMessageDevBot($message . " Proxy id: " . " Server ip!");
             }
             return true;
         }
 
         //incorrect login or password
-        if (str_contains($message, "cURL error 56: Received HTTP code 407 from proxy after CONNECT")) {
-            $this->sendMessageDevBot($message." Proxy id: ".$this->selected_proxy["id"]." Proxy ip: ".$this->selected_proxy["ip"]);
+        if (str_contains($message, "cURL error 56: Received HTTP code") && str_contains($message, "from proxy after CONNECT")) {
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
+
+        if (str_contains($message, "cURL error 28: Connection timed out")) {
+            $this->sendMessageDevBot("MyTest: ".$message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return true;
+        }
+
         return false;
     }
 
@@ -128,6 +136,7 @@ trait HelperTrait
             return $client->request($type, $url, $send_data);
         } catch (\Exception $e) {
             $message = $e->getMessage();
+            var_dump("Real proxy error: ",$e);
             if ($this->validateErrorMessage($message)) {
                 if (!is_null($this->selected_proxy)) {
                     $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
@@ -145,32 +154,44 @@ trait HelperTrait
         }
     }
 
+    private function saveLastLog($account_id, $data_to_save){
+        $log = LastLog::where("account_id", $account_id)->firstOrNew();
+        $log->fill($data_to_save);
+        $log->save();
+    }
+
     private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time)
     {
-        Log::create([
+        $data = [
             "account_id" => $account_id,
             "success" => true,
             "available_date" => $new_date,
             "available_city" => $city,
             "start_operation_time" => $operation_time,
-            "account_email"=>$account_email
-        ]);
+            "account_email" => $account_email
+        ];
+
+        $this->saveLastLog($account_id, $data);
+        Log::create($data);
     }
 
     private function saveErrorLog($account_id, $account_email, $message, $operation_time)
     {
-        Log::create([
+        $data = [
             "account_id" => $account_id,
             "success" => false,
             "error_message" => $message,
             "start_operation_time" => $operation_time,
-            "account_email"=>$account_email
-        ]);
+            "account_email" => $account_email
+        ];
+
+        $this->saveLastLog($account_id, $data);
+        Log::create($data);
     }
 
     private function mainProxyDeactivate()
     {
-        if ($this->selected_proxy) {
+        if (!is_null($this->selected_proxy)) {
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();
@@ -179,31 +200,33 @@ trait HelperTrait
         }
     }
 
-    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable", $need_to_deactivate_proxy = false)
+    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable")
     {
-        $message = $type . "!";
-        $has_account = isset($account) && $account;
+        try {
+            $message = $type . "!";
+            $has_account = isset($account) && $account;
 
-        $message .= " Error: " . $e->getMessage() . ".";
+            $message .= " Error: " . $e->getMessage() . ".";
+            if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
 
-        if ($need_to_deactivate_proxy) $this->mainProxyDeactivate();
+            if ($has_account) {
+                $message .= " Account: " . $account->id;
+                $account->fetching_now = false;
+                $account->finish_activity = date("Y-m-d H:i:s");
+                $account->save();
+                $this->saveErrorLog($account->id, $account->email, $message, $start_time);
 
-        if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
+                /*if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
+                    $this->sendMessageUserBot("Error: " . $e->getMessage());
+                } else {
+                    $this->sendMessageDevBot($message);
+                }*/
+                $this->sendMessageDevBot($message);
+            } else {
+                $this->sendMessageDevBot("Unknown:" . $message);
+            }
+        }catch(\Exception $e){
 
-        if ($has_account) {
-            $message .= " Account: " . $account->id;
-            $account->fetching_now = false;
-            $account->finish_activity = date("Y-m-d H:i:s");
-            $account->save();
-            $this->saveErrorLog($account->id, $account->email, $message, $start_time);
-            $this->sendMessageDevBot($message);
-        } else {
-            $this->sendMessageDevBot("Unknown:" . $message);
-        }
-
-
-        if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
-            $this->sendMessageUserBot("Error: " . $e->getMessage());
         }
     }
 
@@ -236,5 +259,50 @@ trait HelperTrait
             "type" => $type
         ]);
         $this->controllerJobDispatch($wait_time);
+    }
+
+    private function convertCookieToJson($cookie)
+    {
+        $cookie = $cookie->getCookieByName("_yatri_session");
+        $cookie_name = $cookie->getName();
+        $cookie_value = $cookie->getValue();
+        $cookie_domain = $cookie->getDomain();
+        return json_encode(["cookie_name" => $cookie_name, "cookie_value" => $cookie_value, "cookie_domain" => $cookie_domain]);
+    }
+
+    public function saveCookieAndLinkForAccount($account, $cookie, $link)
+    {
+        if ($account->paid_type != "unpaid" && $account->paid_type != "paid") return;
+        $account->cookie = $this->convertCookieToJson($cookie);
+        $account->start_point_link = $link;
+        $account->save();
+    }
+
+    public function cookieJarFromJson($json){
+        $cookie_info = json_decode($json, true);
+        $cookieJar = new CookieJar();
+        $cookieJar->setCookie(new SetCookie([
+            'Name' => $cookie_info['cookie_name'],
+            'Value' => $cookie_info['cookie_value'],
+            'Domain' => $cookie_info['cookie_domain'],
+        ]));
+        return $cookieJar;
+    }
+
+    public function generateErrorMessage($data, $email)
+    {
+        if (array_key_exists("error", $data) && $data["error"]) {
+            if (array_key_exists("message", $data)) return $data["message"];
+            if (array_key_exists("page", $data)) return "An error occurred with the user $email on the page " . $data['page'];
+
+            if (array_key_exists("action_type", $data) && $data["action_type"] == "blocked") {
+                if (array_key_exists("type", $data) && $data['type'] == "paid")
+                    return "For USER $email which is PAID for BOOKING status the site status is BLOCKED or HAS NO AVAILABLE DATE";
+                if (array_key_exists("type", $data) && $data['type'] == "unpaid")
+                    return "For USER $email which is UNPAID for BOOKING status the site status is BLOCKED";
+                return "For USER $email which is UNKNOWN for BOOKING status the site status is BLOCKED";
+            }
+        }
+        return false;
     }
 }

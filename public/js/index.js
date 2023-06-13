@@ -185,13 +185,41 @@ function deleteBtn(id) {
     return btn;
 }
 
-function resetBtn(id, onClick) {
+
+function resetBtn(id, onSelectType) {
     const btn = document.createElement("BUTTON");
     btn.className = "btn btn-success reset-appointment action-btn";
     btn.innerHTML = resetSvg;
     btn.dataset.id = id;
-    btn.onclick = () => onClick(id, btn);
+    btn.onclick = () => {
+        const popper = document.querySelector(`.type-reset-popup[data-id='${id}']`);
+        if (!popper || popper.classList.contains("active")) return;
+        popper.classList.add("active");
+        document.querySelector(".type-reset-popup-wrapper").classList.add("active");
+    };
+
+    const popup = resetPopup(id, onSelectType, btn)
+    btn.appendChild(popup);
     return btn;
+}
+
+function resetPopup(id, onClick, trigger) {
+    const btn1 = document.createElement("BUTTON");
+    btn1.innerHTML = "Only first";
+    btn1.dataset.id = id;
+    btn1.onclick = () => onClick(id, 1, trigger);
+
+    const btn2 = document.createElement("BUTTON");
+    btn2.innerHTML = "All";
+    btn2.dataset.id = id;
+    btn2.onclick = () => onClick(id, 2, trigger);
+
+    const popup = document.createElement("DIV");
+    popup.classList = "type-reset-popup";
+    popup.dataset.id = id;
+    popup.appendChild(btn1);
+    popup.appendChild(btn2);
+    return popup;
 }
 
 function unactiveResetBtn() {
@@ -240,7 +268,7 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
     tr.style.height = "50px";
     tr.style.color = data['fetching_now'] == 1 ? 'lightgreen' : 'black';
 
-    const changeTypeInputHTML = `<input onchange="handleChangePriority(this, ${data['id']}, ${data['priority'] ?? ''})" type="number" value="${data['priority'] ?? ''}" min="0" class="priority">`;
+    const changeTypeInputHTML = `<input onchange="handleChangePriority(this, ${data['id']})" date-prev-value="${data['priority'] ?? ''}" type="number" value="${data['priority'] ?? ''}" min="0" class="priority">`;
     const paidTypeHTML = data['paid_type'] == "unpaid" ? "Notifications" : (data['booked'] ? "Notifications" : "Booking");
     let paidTypeAttributes = data['paid_type'] == "paid" ? `onclick="changeAlgoType(this, ${data['id']})" ` : "";
     paidTypeAttributes += data['paid_type'] == "paid" ? `style="cursor: pointer" ` : "";
@@ -271,8 +299,14 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
     actionDiv.appendChild(logBtn(data['id']));
     actionDiv.appendChild(changeTypeBtn(data['id'], data['avoid'], changeAvoidAccount));
     actionDiv.appendChild(editBtn(data['id']));
-    if (scheduleType == "reschedule") actionDiv.appendChild(resetBtn(data['id'], resetScheduleType));
-    else actionDiv.appendChild(unactiveResetBtn());
+
+    if (scheduleType == "reschedule") {
+        const btn = resetBtn(data['id'], resetScheduleType);
+        actionDiv.appendChild(btn);
+    } else {
+        actionDiv.appendChild(unactiveResetBtn());
+    }
+
     actionDiv.appendChild(deleteBtn(data['id']));
     actionDiv.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
     actionTd.appendChild(actionDiv);
