@@ -72,47 +72,25 @@ class Test extends Command
                 break;
             case 6:
                 $account = Account::where("id", $account_id)->first();
-
-                $start_time = microtime(true);
-                $res_getting_form = $this->signInFormInfo();
-                if (!$res_getting_form) {
-                    $this->sendMessageDevBot("Problem with accessing the site (make sure the site is working). User: $account->email");
-                    return;
-                }
-
-                $res_sign_in = $this->signIn($res_getting_form["cookie"], $res_getting_form["token"], $account->email, $account->password);
-                if (!$res_sign_in) {
-                    $this->sendMessageDevBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
-                    return;
-                }
-
-                $end_time = microtime(true);
-                $execution_time = $end_time - $start_time;
-
-                $account->cookie = $this->convertCookieToJson($res_sign_in["cookie"]);
-                $account->save();
-                $this->sendMessageDevBot("User: $account->email successfully updated cookie. Duration $execution_time");
+                $this->updateCookies($account);
                 break;
             case 7:
                 $account = Account::where("id", $account_id)->first();
 
-                $start_time = microtime(true);
                 $res = $this->base($account_id);
-                $end_time = microtime(true);
-                $execution_time = $end_time - $start_time;
 
                 if (array_key_exists("error", $res) && $res["error"]) {
                     if (array_key_exists("message", $res)) {
                         $this->sendMessageDevBot($res["message"]);
-                    }else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
+                    } else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
                         $this->sendMessageDevBot("Account $account->email was blocked");
-                    }else if (array_key_exists("page", $res)) {
+                    } else if (array_key_exists("page", $res)) {
                         $this->sendMessageDevBot("Account $account->email. Error on page" . $res["page"]);
-                    }else{
+                    } else {
                         $this->sendMessageDevBot("Account $account->email. Unknown error");
                     }
                 }
-                $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"]." At the city ".$res["city"]." Duration $execution_time");
+                $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"] . " At the city " . $res["city"]);
                 break;
             default:
                 var_dump("what do you want");
@@ -120,5 +98,37 @@ class Test extends Command
         }
         //test
         return Command::SUCCESS;
+    }
+
+    function updateCookies($account)
+    {
+
+        $start_time = microtime(true);
+
+        $cookie = $this->cookieJarFromJson($account->cookie);
+        $res = $this->appointmentPageInfo($cookie, $account->start_point_link);
+
+        if (!$res || !is_array($res) || (array_key_exists("unlogin", $res) && $res["unlogin"])) {
+            $this->sendMessageDevBot("Cookies error: $account->email");
+
+            $res_getting_form = $this->signInFormInfo();
+            if (!$res_getting_form) {
+                $this->sendMessageDevBot("Problem with accessing the site (make sure the site is working). User: $account->email");
+                return;
+            }
+
+            $res = $this->signIn($res_getting_form["cookie"], $res_getting_form["token"], $account->email, $account->password);
+            if (!$res) {
+                $this->sendMessageDevBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
+                return;
+            }
+        }
+
+        $end_time = microtime(true);
+        $execution_time = $end_time - $start_time;
+
+        $account->cookie = $this->convertCookieToJson($res["cookie"]);
+        $account->save();
+        $this->sendMessageDevBot("User: $account->email successfully updated cookie. Duration $execution_time");
     }
 }
