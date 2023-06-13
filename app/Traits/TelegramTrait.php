@@ -13,8 +13,9 @@ trait TelegramTrait{
     private function sendMessageBotBase($message, $chat_id)
     {
         $client = new Client();
-        $url = $this->send_message_link . "?chat_id=$chat_id&text=Local server.+$message";
+        //$url = $this->send_message_link . "?chat_id=$chat_id&text=Local server.+$message";
         //$url = $this->send_message_link . "?chat_id=$chat_id&text=Test server.+$message";
+        $url = $this->send_message_link . "?chat_id=$chat_id&text=$message";
         $client->request('get', $url);
     }
 
@@ -26,7 +27,7 @@ trait TelegramTrait{
     private function sendMessageBot($message)
     {
         $this->sendMessageBotBaseJob($message, $this->chat_id_dev);
-        //$this->sendMessageBotBaseJob($message, $this->chat_id_main);
+        $this->sendMessageBotBaseJob($message, $this->chat_id_main);
     }
 
     private function sendMessageDevBot($message)

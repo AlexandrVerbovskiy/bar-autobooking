@@ -296,7 +296,7 @@ trait SearchDateTrait
             $account->booked = true;
             $account->schedule_type = "reschedule";
             $account->save();
-            //$this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
+            $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
             $res["booked"] = true;
             $message = "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS";
         } else {
