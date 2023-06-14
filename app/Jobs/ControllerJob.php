@@ -52,6 +52,8 @@ class ControllerJob implements ShouldQueue
                 if ($is_server_ip_in_use->value == "true") $need_restart = true;
             }
 
+            var_dump($data);
+
             if ($need_restart) {
                 $this->controllerJobDispatch(now()->addSecond());
             } else {

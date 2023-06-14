@@ -21,6 +21,7 @@ trait TelegramTrait{
 
     private function sendMessageBotBaseJob($message, $chat_id)
     {
+        //$this->sendMessageBotBase($message, $chat_id);
         SenderMessageJob::dispatch(["message"=>$message, "chat_id"=>$chat_id])->onQueue("sender-message");
     }
 

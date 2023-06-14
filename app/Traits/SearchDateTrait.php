@@ -287,17 +287,29 @@ trait SearchDateTrait
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return $res;
 
         $date = $account->finded_date;
+        $prev_date = $account->finded_date;
+        $prev_city = $account->finded_city;
+        $prev_schedule = $account->schedule_type;
         $account->finded_date = $finded_date;
         $account->finded_city = $finded_city;
         $account->count_requests++;
-        $account->save();
 
         if (!$account->booked) {
+            $res["booked"] = true;
+
             $account->booked = true;
             $account->schedule_type = "reschedule";
-            $account->save();
-            $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
-            $res["booked"] = true;
+
+            try {
+                $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
+            }catch (\Exception $e){
+                $account->finded_date = $prev_date;
+                $account->finded_city = $prev_city;
+                $account->booked = false;
+                $account->schedule_type = $prev_schedule;
+                $account->save();
+                throw $e;
+            }
             $message = "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS";
         } else {
             $message = !is_null($date) ?
@@ -305,6 +317,8 @@ trait SearchDateTrait
                 :
                 "For user \"$account->email\" with PAYED type which is for NOTIFICATIONS with TARGET date \"$account->date\" was found new date as \"$finded_date\" at the city $finded_city";
         }
+
+        $account->save();
 
         $res["message"] = $message;
         $res["show_client"] = true;
@@ -374,10 +388,6 @@ trait SearchDateTrait
                     return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
                 }
 
-                /*$data = ['cookie'=>$secondResult['cookie'], 'link'=>$account->start_point_link,
-                    'schedule_type'=>$account->schedule_type, 'appointment_time'=>$account->appointment_time];
-                $res = $this->paidUsersAlgorithmFromAppointmentPage($data, $account);*/
-
                 $data = json_decode($account->saved_login_details, true);
                 $data["schedule_type"] = $account->schedule_type;
                 $data["appointment_time"] = $account->appointment_time;
@@ -432,6 +442,9 @@ trait SearchDateTrait
         foreach ($accounts as $key => $obj_account) {
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
         }
+
+        var_dump($accounts_to_send);
+
         $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
     }
 

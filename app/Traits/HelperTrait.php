@@ -120,7 +120,7 @@ trait HelperTrait
         }
 
         if (str_contains($message, "cURL error 28: Connection timed out")) {
-            $this->sendMessageDevBot("MyTest: ".$message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            $this->sendMessageDevBot("MyTest: " . $message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
 
@@ -133,28 +133,27 @@ trait HelperTrait
             $client = new Client();
             $send_data = $this->addProxy($send_data);
             $send_data['timeout'] = 10;
+            $send_data['verify'] = false;
+
             return $client->request($type, $url, $send_data);
         } catch (\Exception $e) {
             $message = $e->getMessage();
-            var_dump("Real proxy error: ",$e);
-            if ($this->validateErrorMessage($message)) {
-                if (!is_null($this->selected_proxy)) {
-                    $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
-                    $proxy->hidden = true;
-                    $proxy->count_blocked = 1;
-                    $proxy->error = $message . ". Date: " . date("Y-m-d H:i:s");
-                    $proxy->save();
-                    throw new \Exception("Something is wrong with the proxy (" . $this->selected_proxy["ip"] . "), please check if it is paid and if its data is recorded correctly");
-                } else {
-                    throw new \Exception($message);
-                }
+            var_dump("Real proxy error: ", $e);
+            if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
+                $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+                $proxy->hidden = true;
+                $proxy->count_blocked = 1;
+                $proxy->error = $message . ". Date: " . date("Y-m-d H:i:s");
+                $proxy->save();
+                throw new \Exception("Something is wrong with the proxy (" . $this->selected_proxy["ip"] . "), please check if it is paid and if its data is recorded correctly");
             } else {
                 throw new \Exception($message);
             }
         }
     }
 
-    private function saveLastLog($account_id, $data_to_save){
+    private function saveLastLog($account_id, $data_to_save)
+    {
         $log = LastLog::where("account_id", $account_id)->firstOrNew();
         $log->fill($data_to_save);
         $log->save();
@@ -225,7 +224,7 @@ trait HelperTrait
             } else {
                 $this->sendMessageDevBot("Unknown:" . $message);
             }
-        }catch(\Exception $e){
+        } catch (\Exception $e) {
 
         }
     }
@@ -278,7 +277,8 @@ trait HelperTrait
         $account->save();
     }
 
-    public function cookieJarFromJson($json){
+    public function cookieJarFromJson($json)
+    {
         $cookie_info = json_decode($json, true);
         $cookieJar = new CookieJar();
         $cookieJar->setCookie(new SetCookie([
