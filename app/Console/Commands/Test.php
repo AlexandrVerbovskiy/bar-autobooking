@@ -52,7 +52,7 @@ class Test extends Command
                 $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");
                 break;
             case 4:
-                $this->bookFirstPayedUserWithDateBefore("2022-05-10");
+                $this->bookFirstPayedUserWithDateBefore("2023-10-10");
                 break;
             case 6:
                 $account = Account::where("id", $account_id)->first();
