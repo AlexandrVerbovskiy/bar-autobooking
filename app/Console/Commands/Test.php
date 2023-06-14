@@ -54,22 +54,6 @@ class Test extends Command
             case 4:
                 $this->bookFirstPayedUserWithDateBefore("2022-05-10");
                 break;
-            case 5:
-                try {
-                    $proxy_id = $this->argument('proxy_id');
-                    $proxy = Proxy::where("id", $proxy_id)->first();
-                    $this->setProxy($proxy);
-                    $account = Account::where("id", $account_id)->first();
-                    $res = $this->signPaid($account);
-                    if (is_array($res) && array_key_exists("error", $res) && $res["error"]) {
-                        $this->sendMessageDevBot($res["message"]);
-                    } else {
-                        $this->sendMessageDevBot("Successfully saved cookies $account_id");
-                    }
-                } catch (\Exception $e) {
-                    $this->sendMessageDevBot($e->getMessage());
-                }
-                break;
             case 6:
                 $account = Account::where("id", $account_id)->first();
                 $this->updateCookies($account);
@@ -77,26 +61,29 @@ class Test extends Command
             case 7:
                 $account = Account::where("id", $account_id)->first();
 
+                $start_time = microtime(true);
                 $res = $this->base($account_id);
+                $end_time = microtime(true);
+                $execution_time = $end_time - $start_time;
 
                 if (array_key_exists("error", $res) && $res["error"]) {
                     if (array_key_exists("message", $res)) {
                         $this->sendMessageDevBot($res["message"]);
-                    } else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
-                        $this->sendMessageDevBot("Account $account->email was blocked");
-                    } else if (array_key_exists("page", $res)) {
+                    }else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
+                       // $this->sendMessageDevBot("Account $account->email was blocked");
+                    }else if (array_key_exists("page", $res)) {
                         $this->sendMessageDevBot("Account $account->email. Error on page" . $res["page"]);
                     } else {
                         $this->sendMessageDevBot("Account $account->email. Unknown error");
                     }
+                }else {
+                    $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"] . " At the city " . $res["city"] . " Duration $execution_time");
                 }
-                $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"] . " At the city " . $res["city"]);
                 break;
             default:
                 var_dump("what do you want");
                 break;
         }
-        //test
         return Command::SUCCESS;
     }
 

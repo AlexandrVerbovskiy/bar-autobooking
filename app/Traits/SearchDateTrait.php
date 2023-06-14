@@ -368,11 +368,11 @@ trait SearchDateTrait
                 if (!$firstResult)
                     return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-                /*$secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
+                $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
                 if (!$secondResult) {
                     $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
                     return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
-                }*/
+                }
 
                 /*$data = ['cookie'=>$secondResult['cookie'], 'link'=>$account->start_point_link,
                     'schedule_type'=>$account->schedule_type, 'appointment_time'=>$account->appointment_time];
@@ -381,8 +381,8 @@ trait SearchDateTrait
                 $data = json_decode($account->saved_login_details, true);
                 $data["schedule_type"] = $account->schedule_type;
                 $data["appointment_time"] = $account->appointment_time;
-                //$data["cookie"]=$secondResult['cookie'];
-                $data["cookie"] = $this->cookieJarFromJson($account->cookie);
+                $data["cookie"] = $secondResult['cookie'];
+                //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
                 $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
             } catch (\Exception $e) {
                 var_dump("use saved link point error: ", $e->getMessage());
@@ -450,13 +450,17 @@ trait SearchDateTrait
     private
     function changeActiveAccount($account, $next_time = null)
     {
-        if (is_null($next_time)) $next_time = $this->defaultBlockedSessionTime();
-        $time = strtotime($this->start_time . ' ' . $next_time);
-        var_dump("start: ", $this->start_time);
-        var_dump("next_time: ", $next_time);
-        var_dump("time: ", date('Y-m-d H:i:s', $time));
+        if (is_null($next_time)) {
+            if ($account->paid_type != "paid" || $account->booked) {
+                $next_time = $this->defaultBlockedSessionTime();
+                $time = strtotime($this->start_time . ' ' . $next_time);
+                $account->next_start_time = date('Y-m-d H:i:s', $time);
+            }
+        } else {
+            $time = strtotime($this->start_time . ' ' . $next_time);
+            $account->next_start_time = date('Y-m-d H:i:s', $time);
+        }
 
-        $account->next_start_time = date('Y-m-d H:i:s', $time);
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
     }
