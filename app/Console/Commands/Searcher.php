@@ -56,6 +56,8 @@ class Searcher extends Command
                 if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                     Account::where("id", ">", "-1")->update(['next_start_time' => null]);
                     $account = Account::inRandomOrder()->first();
+                    $this->sendMessageDevBot(json_encode($account));
+                    $this->sendMessageDevBot("Server blocked, selected account $account->email");
                     $this->generateControllerTask( ["account_id" => $account->id, "suspicion_ban" => $suspicion_ban], "searcher");
                 } else {
                     for ($i = 0; $i < $count; $i++) {
@@ -69,7 +71,7 @@ class Searcher extends Command
                 }
             }
         } catch (\Exception $e) {
-            $this->sendMessageDevBot($e->getMessage());
+            $this->sendMessageDevBot($e->getMessage()." ".$e->getLine()." ".$e->getFile());
         }
 
         return Command::SUCCESS;

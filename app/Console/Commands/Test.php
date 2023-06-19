@@ -80,6 +80,10 @@ class Test extends Command
                     $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"] . " At the city " . $res["city"] . " Duration $execution_time");
                 }
                 break;
+            case 8:
+                $account = Account::inRandomOrder()->first();
+                var_dump($account->id);
+                break;
             default:
                 var_dump("what do you want");
                 break;

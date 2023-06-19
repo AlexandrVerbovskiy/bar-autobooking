@@ -403,11 +403,11 @@ trait SearchDateTrait
         if (!$res) {
             $firstResult = $this->signInFormInfo();
             if (!$firstResult)
-                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
             if (!$secondResult) {
-                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
             }
 
             $thirdResult = $this->accountPageInfo($secondResult['cookie']);
@@ -418,10 +418,10 @@ trait SearchDateTrait
             }
 
             if (!$thirdResult || !array_key_exists("appointments", $thirdResult))
-                return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                return ["error" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             if (count($thirdResult["appointments"]) < 1)
-                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "No appointments were found for the account $account->email"];
+                return ["error" => true, 'type' => "unpredictable", "show_client" => true, "message" => "No appointments were found for the account $account->email"];
 
             $res = $this->findDateMainAlgorythm($thirdResult, $account);
         }
@@ -465,15 +465,18 @@ trait SearchDateTrait
     {
         if (is_null($next_time)) {
             if ($account->paid_type != "paid" || $account->booked) {
+                $this->sendMessageDevBot("Aws server test $account->id 1");
                 $next_time = $this->defaultBlockedSessionTime();
                 $time = strtotime($this->start_time . ' ' . $next_time);
                 $account->next_start_time = date('Y-m-d H:i:s', $time);
             }
         } else {
+            $this->sendMessageDevBot("Aws server test $account->id 2");
             $time = strtotime($this->start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
         }
 
+        $this->sendMessageDevBot("Aws server test $account->id 3");
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
     }
@@ -506,15 +509,19 @@ trait SearchDateTrait
             if (array_key_exists('type', $res) && $res['type'] == "unpredictable") {
                 $changed = true;
                 if ($need_to_change) $this->changeActiveAccount($account);
+            }
+
+            if(array_key_exists('server_blocked', $res) && $res["server_blocked"]){
                 $statistic->count_blocked = $statistic->count_blocked + 1;
                 if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
-                    $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
+                    //$statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                     $this->sendMessageDevBot("It looks like the site is down, if not please report the error to the developer");
                 }
+            }else{
+                $statistic->count_blocked = 0;
             }
 
             if (array_key_exists('action_type', $res) && $res['action_type'] == "blocked") {
-                $statistic->count_blocked = 0;
                 $account->count_blocked++;
                 if ($account->count_blocked >= 2) {
                     $changed = true;
@@ -526,7 +533,6 @@ trait SearchDateTrait
                     $this->suspicion_ban = true;
                 }
             }
-
             //if (!$this->suspicion_ban) $this->sendMessageDevBot($res['message']);
         } else {
             $account->count_blocked = 0;
