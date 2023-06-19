@@ -17,6 +17,7 @@ class Searcher extends Command
 {
     use HelperTrait;
     use TelegramTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -49,29 +50,27 @@ class Searcher extends Command
             Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 1 HOUR) < now()")->update(['count_requests' => 0, 'time_prev_reset_request_count' => null]);
             $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 
-            if ($statistic->unblocked_time < date('Y-m-d H:i:s')) {
-                $suspicion_ban = false;
-                if ($statistic->count_blocked > 0) $suspicion_ban = true;
+            if ($statistic->unblocked_time > date('Y-m-d H:i:s')) return Command::SUCCESS;
 
-                if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
-                    Account::where("id", ">", "-1")->update(['next_start_time' => null]);
-                    $account = Account::inRandomOrder()->first();
-                    $this->sendMessageDevBot(json_encode($account));
-                    $this->sendMessageDevBot("Server blocked, selected account $account->email");
-                    $this->generateControllerTask( ["account_id" => $account->id, "suspicion_ban" => $suspicion_ban], "searcher");
-                } else {
-                    for ($i = 0; $i < $count; $i++) {
-                        $this->generateControllerTask( ["suspicion_ban" => $suspicion_ban], "searcher");
-                        sleep($seconds);
-                        //$sleep_time = $seconds * 1000000 - (microtime(true) - $start_time);
-                        //usleep($sleep_time);
-                        //$start_time = microtime(true);
+            $count_accounts = Account::where("id", ">", "-1")->count();
+            if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= $count_accounts) {
+                Account::where("id", ">", "-1")->update(['next_start_time' => null]);
+                $account = Account::inRandomOrder()->first();
+                $this->sendMessageDevBot("Server blocked, selected account $account->email");
+                $this->generateControllerTask(["account_id" => $account->id], "searcher");
+            } else {
+                for ($i = 0; $i <= $count; $i++) {
+                    if ($i > 0) {
+                        $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
+                        if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= $count_accounts) return Command::SUCCESS;
                     }
-                    $this->generateControllerTask( ["suspicion_ban" => $suspicion_ban], "searcher");
+
+                    $this->generateControllerTask([], "searcher");
+                    if ($i != $count) sleep($seconds);
                 }
             }
         } catch (\Exception $e) {
-            $this->sendMessageDevBot($e->getMessage()." ".$e->getLine()." ".$e->getFile());
+            $this->sendMessageDevBot($e->getMessage() . " " . $e->getLine() . " " . $e->getFile());
         }
 
         return Command::SUCCESS;

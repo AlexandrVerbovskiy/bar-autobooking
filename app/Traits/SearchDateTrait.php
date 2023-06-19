@@ -12,7 +12,6 @@ trait SearchDateTrait
     use TelegramTrait;
     use SiteOperationsTrait;
 
-    private $suspicion_ban = false;
     public $block_time = null;
     public $max_count_requests = null;
     public $count_visited = null;
@@ -465,18 +464,15 @@ trait SearchDateTrait
     {
         if (is_null($next_time)) {
             if ($account->paid_type != "paid" || $account->booked) {
-                $this->sendMessageDevBot("Aws server test $account->id 1");
                 $next_time = $this->defaultBlockedSessionTime();
                 $time = strtotime($this->start_time . ' ' . $next_time);
                 $account->next_start_time = date('Y-m-d H:i:s', $time);
             }
         } else {
-            $this->sendMessageDevBot("Aws server test $account->id 2");
             $time = strtotime($this->start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
         }
 
-        $this->sendMessageDevBot("Aws server test $account->id 3");
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
     }
@@ -514,7 +510,7 @@ trait SearchDateTrait
             if(array_key_exists('server_blocked', $res) && $res["server_blocked"]){
                 $statistic->count_blocked = $statistic->count_blocked + 1;
                 if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
-                    //$statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
+                    $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                     $this->sendMessageDevBot("It looks like the site is down, if not please report the error to the developer");
                 }
             }else{
@@ -529,11 +525,8 @@ trait SearchDateTrait
                     //if ($res['type'] == "paid") $this->sendMessageUserBot($res["message"]);
 
                     if ($need_to_change) $this->changeActiveAccount($account, "+$this->block_time hour");
-                } else {
-                    $this->suspicion_ban = true;
                 }
             }
-            //if (!$this->suspicion_ban) $this->sendMessageDevBot($res['message']);
         } else {
             $account->count_blocked = 0;
             $statistic->count_blocked = 0;
