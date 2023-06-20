@@ -46,7 +46,7 @@ class Test extends Command
                 $this->base($account_id);
                 break;
             case 2:
-                $this->generateControllerTask(["account_id" => $account_id], "searcher");
+                $this->generateControllerTask(["account_id" => null], "searcher");
                 break;
             case 3:
                 $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");

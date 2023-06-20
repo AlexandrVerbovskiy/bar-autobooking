@@ -31,6 +31,44 @@ class ControllerJob implements ShouldQueue
 
     }
 
+    private function onSearcherControlling($data)
+    {
+        if(array_key_exists("account_id", $data)){
+            $account = $this->onSelectAccount($data["account_id"]);
+        }else{
+            $account = $this->onSelectAccount(null);
+        }
+
+        if(!$account) return;
+
+        $data["account_id"] = $account->id;
+        SearcherJob::dispatch($data)->onQueue("searcher");
+    }
+
+    private function onCheckerControlling($data)
+    {
+        $accounts = $data["accounts"];
+
+        if (count($accounts) < 1) return null;
+        $most_priority_account = $accounts[0];
+
+        foreach ($accounts as $account) {
+            if (!is_null($account["priority"]) && $most_priority_account["priority"] > $account["priority"]) $most_priority_account = $account;
+        }
+
+        CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account["id"], "proxy" => $data['proxy']])->onQueue("checker");
+        $priority = $most_priority_account['priority'];
+        $id = $most_priority_account["id"];
+        var_dump("Checker: Account: $id Priority: $priority");
+        $accounts_to_send = [];
+
+        foreach ($accounts as $account) {
+            if ($account["id"] != $most_priority_account["id"]) $accounts_to_send[] = $account;
+        }
+
+        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
+    }
+
     /**
      * Execute the job.
      *
@@ -64,30 +102,11 @@ class ControllerJob implements ShouldQueue
                     $data['proxy'] = null;
                     $this->setActiveServerIp();
                 }
+
                 if ($type == "searcher") {
-                    SearcherJob::dispatch($data)->onQueue("searcher");
+                    $this->onSearcherControlling($data);
                 } else if ($type == "checker") {
-                    $accounts = $data["accounts"];
-
-                    if (count($accounts) > 0) {
-                        $most_priority_account = $accounts[0];
-
-                        foreach ($accounts as $account) {
-                            if (!is_null($account["priority"]) && $most_priority_account["priority"] > $account["priority"]) $most_priority_account = $account;
-                        }
-
-                        CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account["id"], "proxy" => $data['proxy']])->onQueue("checker");
-                        $priority = $most_priority_account['priority'];
-                        $id = $most_priority_account["id"];
-                        var_dump("Checker: Account: $id Priority: $priority");
-                        $accounts_to_send = [];
-
-                        foreach ($accounts as $account) {
-                            if ($account["id"] != $most_priority_account["id"]) $accounts_to_send[] = $account;
-                        }
-
-                        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
-                    }
+                    $this->onCheckerControlling($data);
                 }
             }
         } catch (\Exception $e) {

@@ -70,11 +70,24 @@ trait HelperTrait
         $this->setServerIpStatus("false");
     }
 
+    private function mainProxyDeactivate()
+    {
+        if (!is_null($this->selected_proxy)) {
+            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+            $proxy->active = false;
+            $proxy->save();
+        } else {
+            $this->setDectiveServerIp();
+        }
+    }
+
+
     private function getCity($city)
     {
         if (strtolower($city) == "jerusalem") return "Jerusalem";
         return "Tel Aviv";
     }
+
 
     private function defaultBlockedSessionTime()
     {
@@ -90,41 +103,6 @@ trait HelperTrait
         $res = str_replace('-', '/', $date);
         $res = strtotime($res);
         return $res;
-    }
-
-    private function validateErrorMessage($message)
-    {
-        if (str_contains($message, "cURL error 5:")) {
-            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            return true;
-        }
-        if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
-            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            return false;
-        }
-
-        //the error occurred for an unknown reason, but it occurred on all proxies at once
-        if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
-            if (!is_null($this->selected_proxy)) {
-                $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            } else {
-                $this->sendMessageDevBot($message . " Proxy id: " . " Server ip!");
-            }
-            return true;
-        }
-
-        //incorrect login or password
-        if (str_contains($message, "cURL error 56: Received HTTP code") && str_contains($message, "from proxy after CONNECT")) {
-            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            return true;
-        }
-
-        if (str_contains($message, "cURL error 28: Connection timed out")) {
-            $this->sendMessageDevBot("MyTest: " . $message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-            return true;
-        }
-
-        return false;
     }
 
     private function guzzleWrapper($type, $url, $send_data)
@@ -151,6 +129,7 @@ trait HelperTrait
             }
         }
     }
+
 
     private function saveLastLog($account_id, $data_to_save)
     {
@@ -188,46 +167,6 @@ trait HelperTrait
         Log::create($data);
     }
 
-    private function mainProxyDeactivate()
-    {
-        if (!is_null($this->selected_proxy)) {
-            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
-            $proxy->active = false;
-            $proxy->save();
-        } else {
-            $this->setDectiveServerIp();
-        }
-    }
-
-    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable")
-    {
-        try {
-            $message = $type . "!";
-            $has_account = isset($account) && $account;
-
-            $message .= " Error: " . $e->getMessage() . ".";
-            if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
-
-            if ($has_account) {
-                $message .= " Account: " . $account->id;
-                $account->fetching_now = false;
-                $account->finish_activity = date("Y-m-d H:i:s");
-                $account->save();
-                $this->saveErrorLog($account->id, $account->email, $message, $start_time);
-
-                /*if (str_contains($e->getMessage(), "Something is wrong with the proxy")) {
-                    $this->sendMessageUserBot("Error: " . $e->getMessage());
-                } else {
-                    $this->sendMessageDevBot($message);
-                }*/
-                $this->sendMessageDevBot($message);
-            } else {
-                $this->sendMessageDevBot("Unknown:" . $message);
-            }
-        } catch (\Exception $e) {
-
-        }
-    }
 
     private function differenceTime()
     {
@@ -245,6 +184,7 @@ trait HelperTrait
         return $diffInHours;
     }
 
+
     private function controllerJobDispatch($wait_time = null)
     {
         if (!is_null($wait_time)) ControllerJob::dispatch()->onQueue("controller")->delay($wait_time);
@@ -259,6 +199,7 @@ trait HelperTrait
         ]);
         $this->controllerJobDispatch($wait_time);
     }
+
 
     private function convertCookieToJson($cookie)
     {
@@ -289,6 +230,32 @@ trait HelperTrait
         return $cookieJar;
     }
 
+
+    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable")
+    {
+        try {
+            $message = $type . "!";
+            $has_account = isset($account) && $account;
+
+            $message .= " Error: " . $e->getMessage() . ".";
+            if ($this->selected_proxy) $message .= " Proxy: " . $this->selected_proxy["id"];
+
+            if ($has_account) {
+                $message .= " Account: " . $account->id;
+                $account->fetching_now = false;
+                $account->finish_activity = date("Y-m-d H:i:s");
+                $account->save();
+                $this->saveErrorLog($account->id, $account->email, $message, $start_time);
+
+                $this->sendMessageDevBot($message);
+            } else {
+                $this->sendMessageDevBot("Unknown:" . $message);
+            }
+        } catch (\Exception $e) {
+
+        }
+    }
+
     public function generateErrorMessage($data, $email)
     {
         if (array_key_exists("error", $data) && $data["error"]) {
@@ -304,5 +271,85 @@ trait HelperTrait
             }
         }
         return false;
+    }
+
+    private function validateErrorMessage($message)
+    {
+        if (str_contains($message, "cURL error 5:")) {
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return true;
+        }
+        if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return false;
+        }
+
+        //the error occurred for an unknown reason, but it occurred on all proxies at once
+        if (str_contains($message, "cURL error 7:") && str_contains($message, "Connection refused")) {
+            if (!is_null($this->selected_proxy)) {
+                $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            } else {
+                $this->sendMessageDevBot($message . " Proxy id: " . " Server ip!");
+            }
+            return true;
+        }
+
+        //incorrect login or password
+        if (str_contains($message, "cURL error 56: Received HTTP code") && str_contains($message, "from proxy after CONNECT")) {
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return true;
+        }
+
+        if (str_contains($message, "cURL error 28: Connection timed out")) {
+            $this->sendMessageDevBot("MyTest: " . $message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            return true;
+        }
+
+        return false;
+    }
+
+
+    public function getFirstAccount()
+    {
+        return Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
+    }
+
+    public function getNextAccount($account_id)
+    {
+        return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
+    }
+
+    public function setActiveAccount($account)
+    {
+        $account->start_activity = date("Y-m-d H:i:s");
+        $account->finish_activity = null;
+        $account->active_now = false;
+        $account->fetching_now = true;
+        $account->save();
+
+        if ($account->paid_type == "paid") return null;
+
+        $next_account = $this->getNextAccount($account->id);
+        if (!$next_account) $next_account = $this->getFirstAccount();
+        if (!$next_account) return false;
+
+        $next_account->active_now = true;
+        $next_account->save();
+        return $next_account;
+    }
+
+    public function onSelectAccount($account_id)
+    {
+        if (is_null($account_id)) {
+            $account = Account::where("active_now", true)->first();
+            if (!$account) $account = $this->getFirstAccount();
+        } else {
+            $account = Account::where("id", $account_id)->first();
+        }
+
+        if (!$account) return null;
+        if (!$account->fetching_now) $this->setActiveAccount($account);
+
+        return $account;
     }
 }
