@@ -251,11 +251,11 @@ trait SearchDateTrait
             $iteration_res["schedule_type"] = $schedule_type;
 
             if (array_key_exists("banned", $iteration_res) && $iteration_res['banned'])
-                return ["error" => true, "show_client" => true, "action_type" => "blocked", "type" => "paid"];
+                return ["error" => true, /*"show_client" => true,*/ "action_type" => "blocked", "type" => "paid"];
 
             if (array_key_exists("error", $iteration_res) && $iteration_res["error"]) {
                 if (array_key_exists("message", $iteration_res))
-                    return ["error" => true, "show_client" => true, "message" => $iteration_res['message']];
+                    return ["error" => true, /*"show_client" => true,*/ "message" => $iteration_res['message']];
 
                 if (array_key_exists("page", $iteration_res))
                     return ["error" => true, "page" => $iteration_res['page']];
@@ -379,7 +379,7 @@ trait SearchDateTrait
             try {
                 $firstResult = $this->signInFormInfo();
                 if (!$firstResult)
-                    return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                    return ["error" => true, /*"show_client" => true, */'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
                 $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
                 if (!$secondResult) {
@@ -402,17 +402,17 @@ trait SearchDateTrait
         if (!$res) {
             $firstResult = $this->signInFormInfo();
             if (!$firstResult)
-                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
             if (!$secondResult) {
-                return ["error" => true, "show_client" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+                return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
             }
 
             $thirdResult = $this->accountPageInfo($secondResult['cookie']);
             if (is_array($thirdResult) && array_key_exists("error", $thirdResult)) {
                 if ($thirdResult["error_type"] == "inactive") {
-                    return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
+                    return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
                 }
             }
 
@@ -420,7 +420,7 @@ trait SearchDateTrait
                 return ["error" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             if (count($thirdResult["appointments"]) < 1)
-                return ["error" => true, 'type' => "unpredictable", "show_client" => true, "message" => "No appointments were found for the account $account->email"];
+                return ["error" => true, 'type' => "unpredictable", /*"show_client" => true,*/ "message" => "No appointments were found for the account $account->email"];
 
             $res = $this->findDateMainAlgorythm($thirdResult, $account);
         }
