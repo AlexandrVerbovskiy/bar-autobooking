@@ -448,18 +448,6 @@ trait SearchDateTrait
     }
 
     private
-    function getFirstAccount()
-    {
-        return Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
-    }
-
-    private
-    function getNextAccount($account_id)
-    {
-        return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
-    }
-
-    private
     function changeActiveAccount($account, $next_time = null)
     {
         if (is_null($next_time)) {
@@ -475,24 +463,6 @@ trait SearchDateTrait
 
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
-    }
-
-    private
-    function setActiveAccount($account)
-    {
-        $account->start_activity = date("Y-m-d H:i:s");
-        $account->finish_activity = null;
-        $account->active_now = false;
-        $account->fetching_now = true;
-        $account->save();
-
-        $next_account = $this->getNextAccount($account->id);
-        if (!$next_account) $next_account = $this->getFirstAccount();
-        if (!$next_account) return false;
-
-        $next_account->active_now = true;
-        $next_account->save();
-        return $next_account;
     }
 
     private
@@ -544,19 +514,10 @@ trait SearchDateTrait
         return $changed;
     }
 
-    public
-    function base($account_id)
+    public function base($account_id)
     {
-        if (is_null($account_id)) {
-            $account = Account::where("active_now", true)->first();
-            if (!$account) $account = $this->getFirstAccount();
-        } else {
-            $account = Account::where("id", $account_id)->first();
-        }
-
-        if (!$account) return false;
-
-        $this->setActiveAccount($account);
+        $account = $this->onSelectAccount($account_id);
+        if(!$account) return false;
 
         try {
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
