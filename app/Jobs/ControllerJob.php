@@ -33,13 +33,13 @@ class ControllerJob implements ShouldQueue
 
     private function onSearcherControlling($data)
     {
-        if(array_key_exists("account_id", $data)){
+        if (array_key_exists("account_id", $data)) {
             $account = $this->onSelectAccount($data["account_id"]);
-        }else{
+        } else {
             $account = $this->onSelectAccount(null);
         }
 
-        if(!$account) return;
+        if (!$account) return;
 
         $data["account_id"] = $account->id;
         SearcherJob::dispatch($data)->onQueue("searcher");
@@ -67,6 +67,12 @@ class ControllerJob implements ShouldQueue
         }
 
         if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
+    }
+
+    private function onUpdatePaidCookiesControlling($data)
+    {
+        if (!array_key_exists("account_id", $data)) return;
+        UpdatePaidCookiesJob::dispatch($data)->onQueue("update-paid-cookies");
     }
 
     /**
@@ -107,6 +113,8 @@ class ControllerJob implements ShouldQueue
                     $this->onSearcherControlling($data);
                 } else if ($type == "checker") {
                     $this->onCheckerControlling($data);
+                } else if ($type == "update-paid-cookies") {
+                    $this->onUpdatePaidCookiesControlling($data);
                 }
             }
         } catch (\Exception $e) {

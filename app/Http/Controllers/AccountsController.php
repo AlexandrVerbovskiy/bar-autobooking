@@ -210,7 +210,7 @@ class AccountsController
             if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
 
             $type = !$account->avoid ? "hidden" : "shown";
-            $this->sendMessageDevBot("Account with id = " . $account->id . " was " . $type." for normal queue");
+            $this->sendMessageDevBot("Account with id = " . $account->id . " was " . $type . " for normal queue");
 
             $account->avoid = !$account->avoid;
             $account->save();
@@ -262,6 +262,31 @@ class AccountsController
             $account->save();
 
             $message = "Account target city changed successfully";
+            return json_encode(["error" => false, "message" => $message]);
+        } catch (\Exception $e) {
+            file_put_contents("log.txt", $e->getMessage());
+            return json_encode(["error" => true, "message" => "Something went wrong", "full_message" => $e->getMessage()]);
+        }
+    }
+
+    public function changeDuration(Request $request)
+    {
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        $data = json_decode($request->getContent(), true);
+
+        try {
+            $account = Account::where(['id' => $data['id']])->first();
+            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+            $type = $data['type'];
+
+            if ($type == "normal") {
+                $account->normal_mode_duration_hours = $data['duration'];
+            } else if ($type == "turbo") {
+                $account->turbo_mode_duration_hours = $data['duration'];
+            }
+
+            $account->save();
+            $message = "Account $type duration changed successfully";
             return json_encode(["error" => false, "message" => $message]);
         } catch (\Exception $e) {
             file_put_contents("log.txt", $e->getMessage());

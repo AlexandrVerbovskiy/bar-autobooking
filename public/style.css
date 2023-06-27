@@ -133,3 +133,7 @@ table td .actions {
 .reset-appointment{
     position: relative;
 }
+
+.duration{
+    width: 50px;
+}

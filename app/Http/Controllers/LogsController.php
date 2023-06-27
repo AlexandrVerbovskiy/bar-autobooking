@@ -16,6 +16,7 @@ class LogsController
         $order_by = $_GET['order_by'] ?? "id";
         $order_type = $_GET['order_type'] ?? "asc";
         $logs_type = $_GET['logs_type'] ?? "success";
+        $mode_type = $_GET['mode_type'] ?? "all";
         $interval_type = $_GET['interval_type'] ?? "all";
         $start_from = $_GET['start_from'] ?? null;
         $start_to = $_GET['start_to'] ?? null;
@@ -26,15 +27,15 @@ class LogsController
 
         $log_query = Log::where("success", $success);
         if (!is_null($id)) $log_query = $log_query->where("account_id", $id);
-
+        if ($mode_type != "all") $log_query = $log_query->where("mode_type", $mode_type);
         $log_query = $log_query->where("account_email", "like", "%$filter%");
 
         if ($start_from) {
             $log_query = $log_query->whereRaw('start_operation_time >= ?', [$start_from]);
             if ($start_to) $log_query = $log_query->whereRaw('start_operation_time < ?', [$start_to]);
-        }else if ($start_to){
+        } else if ($start_to) {
             $log_query = $log_query->whereRaw('start_operation_time < ?', [$start_to]);
-        }else if ($interval_type == "day") {
+        } else if ($interval_type == "day") {
             $log_query = $log_query->whereRaw('DATE(logs.created_at) = CURDATE()');
         } else if ($interval_type == "week") {
             $log_query = $log_query->whereRaw('WEEK(logs.created_at) = WEEK(NOW()) AND YEAR(logs.created_at) = YEAR(NOW())');

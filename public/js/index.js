@@ -262,7 +262,7 @@ function citySelect(id, city, onChange) {
     return select;
 }
 
-function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
+function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChangeDuration, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.style.height = "50px";
@@ -274,12 +274,15 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
     paidTypeAttributes += data['paid_type'] == "paid" ? `style="cursor: pointer" ` : "";
 
     const scheduleType = data['paid_type'] == "paid" ? (data['schedule_type'] ? data['schedule_type'] : "unknown") : "-";
+    const turboMode = data["turbo_mode_duration_hours"] != 0 && data["normal_mode"] == 0 && data['paid_type'] == "paid";
 
     //<td class="city">${data['city']}</td>
     tr.innerHTML =
         `<td>${data['id']}</td>
-         <td>${changeTypeInputHTML}</td>
-         <td>${data['email']}</td>
+         <td class="position-relative">${changeTypeInputHTML}</td>
+         <td>${data['email']}
+                  ${turboMode ? `<i title="the paid account is in turbo mode" class="fas fa-fire" style="cursor:pointer; color: #fd9d35!important;"></i>` : ""}
+         </td>
          <td>${data['paid_type'] || "-"}</td>
          <td class="date">${formatDate(data['date'])}</td>
          <td>${formatDate(data['finded_date']) || "-"}</td>
@@ -311,7 +314,14 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, data) {
     actionDiv.insertAdjacentHTML("beforeend", deleteModal(data['id'], data['email']));
     actionTd.appendChild(actionDiv);
 
+    const normalTd = document.createElement("TD");
+    const turboTd = document.createElement("TD");
+    normalTd.innerHTML = `<input onchange="handleChangeDuration(this, ${data['id']}, 'normal')" date-prev-value="${data['normal_mode_duration_hours'] ?? ''}" type="number" value="${data['normal_mode_duration_hours'] ?? '0'}" min="0" class="duration">`;
+    turboTd.innerHTML = `<input onchange="handleChangeDuration(this, ${data['id']}, 'turbo')" date-prev-value="${data['turbo_mode_duration_hours'] ?? ''}" type="number" value="${data['turbo_mode_duration_hours'] ?? '0'}" min="0" class="duration">`;
+
     tr.appendChild(cityTd);
+    tr.appendChild(normalTd);
+    tr.appendChild(turboTd);
     tr.appendChild(actionTd);
     return tr;
 }

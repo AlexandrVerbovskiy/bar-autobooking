@@ -7,6 +7,24 @@
 
 <link href="{{asset("assets/plugins/datatable/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet"/>
 <style>
+    .date-inputs span{
+        display: none;
+    }
+
+    .date-inputs span.line{
+        display: inline;
+    }
+
+    @media (max-width: 992px){
+        .date-inputs span{
+            display: inline;
+        }
+        .date-inputs span.line{
+            display: none;
+        }
+    }
+</style>
+<style>
     td {
         text-align: center !important;
     }
@@ -17,38 +35,50 @@
 </style>
 <div class="card radius-10 w-100">
     <div class="card-header bg-transparent">
-        <div class="d-flex align-items-center">
-            <h6 class="mb-2 mt-2" style="font-weight: 900;">Logs</h6>
+        <div class="d-flex align-items-center" style="flex-wrap: wrap;">
+            <h6 class="mb-2 mt-2" style="font-weight: 900; margin-right: 10px;">Logs</h6>
 
             <div class="ms-auto d-flex">
-                <div id="filter" class="dataTables_filter" style="margin-right: 10px;">
-                    <label style="display: flex; align-items: center; justify-content: flex-end;">
+                <div id="filter" class="dataTables_filter" style="margin-right: 10px; display: flex; flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; justify-content: flex-end; margin-right: 10px;">
+                        <span style="margin-right: 6px;">Mode:</span>
+                        <select name="mode_type" class="form-control form-control-sm" style="width: 100px;">
+                            <option value="all">All</option>
+                            <option value="normal">Normal</option>
+                            <option value="turbo">Turbo</option>
+                        </select>
+                    </label>
+                    <label style="display: flex; align-items: center; flex-wrap: wrap;">
                         <span style="margin-right: 6px;">Search:</span>
                         @if($filter)
                             <input
-                                    value=""
-                                    type="search"
-                                    name="search"
-                                    class="form-control form-control-sm"
-                                    placeholder="email"
-                                    aria-controls="example" style="width: 200px; margin-right: 10px;">
+                                value=""
+                                type="search"
+                                name="search"
+                                class="form-control form-control-sm"
+                                placeholder="email"
+                                aria-controls="example" style="width: 200px; margin-right: 10px;">
                         @endif
-
-                        <input
-                                value=""
-                                type="text"
-                                name="start_from"
-                                class="form-control form-control-sm"
-                                placeholder="from"
-                                aria-controls="example" style="width: 200px;">
-                        <span style="margin: 10px;">-</span>
-                        <input
-                                value=""
-                                type="text"
-                                name="start_to"
-                                class="form-control form-control-sm"
-                                placeholder="to"
-                                aria-controls="example" style="width: 200px;">
+                        <div class="date-inputs" style="display: flex; align-items: center; flex-wrap: wrap;">
+                            <div style="display: flex; align-items: center; margin-right: 10px;"><span
+                                    style="margin-right: 6px;">From:</span>
+                                <input
+                                    value=""
+                                    type="text"
+                                    name="start_from"
+                                    class="form-control form-control-sm"
+                                    placeholder="from"
+                                    aria-controls="example" style="width: 200px;"></div>
+                            <span class="line" style="margin-right: 10px;">-</span>
+                            <div style="display: flex; align-items: center;"><span style="margin-right: 6px;">To:</span>
+                                <input
+                                    value=""
+                                    type="text"
+                                    name="start_to"
+                                    class="form-control form-control-sm"
+                                    placeholder="to"
+                                    aria-controls="example" style="width: 200px;"></div>
+                        </div>
                     </label>
 
                 </div>
@@ -81,6 +111,7 @@
                         @foreach($success_keys as $key)
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
+                        <th data-sort="mode_type">Mode type</th>
                         <th data-sort="available_date">Available Date</th>
                         <th data-sort="available_city">Available City</th>
                         <th width="20%" data-sort="start_operation_time">Start date</th>
@@ -96,6 +127,7 @@
                         @foreach($errors_keys as $key)
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
+                        <th data-sort="mode_type">Mode type</th>
                         <th data-sort="error_message">Message</th>
                         <th width="20%" data-sort="start_operation_time">Start date</th>
                         <th width="20%" data-sort="created_at">End date</th>
@@ -116,8 +148,8 @@
     let timezoneOffset = null;
     const customSuccessKeys = @json(array_map(fn($elem) => $elem["key"], $success_keys));
     const customErrorsKeys = @json(array_map(fn($elem) => $elem["key"], $errors_keys));
-    const successKeys = ["id", ...customSuccessKeys, "available_date", "available_city", "start_operation_time", "created_at"];
-    const errorsKeys = ["id", ...customErrorsKeys, "error_message", "start_operation_time", "created_at"];
+    const successKeys = ["id", ...customSuccessKeys, "mode_type", "available_date", "available_city", "start_operation_time", "created_at"];
+    const errorsKeys = ["id", ...customErrorsKeys, "mode_type", "error_message", "start_operation_time", "created_at"];
 
     const logs = {
         "success": {
@@ -128,6 +160,7 @@
             orderType: "desc",
             orderKey: "id",
             timeIntervalType: "all",
+            modeType: "all",
             filter: "",
             startFrom: "",
             startTo: ""
@@ -140,6 +173,7 @@
             orderType: "desc",
             orderKey: "id",
             timeIntervalType: "all",
+            modeType: "all",
             filter: "",
             startFrom: "",
             startTo: ""
@@ -155,8 +189,8 @@
 
         const dateObj = new Date(dateString);
 
-        const dateOptions = { year: 'numeric', month: '2-digit', day: '2-digit' };
-        const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+        const dateOptions = {year: 'numeric', month: '2-digit', day: '2-digit'};
+        const timeOptions = {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false};
 
         const date = dateObj.toLocaleDateString(undefined, dateOptions);
         const time = dateObj.toLocaleTimeString(undefined, timeOptions);
@@ -175,7 +209,7 @@
     }
 
     function getLogs(localType) {
-        const convertDate = (date)=>{
+        const convertDate = (date) => {
             const year = date.getFullYear();
             const month = ('0' + (date.getMonth() + 1)).slice(-2);
             const day = ('0' + date.getDate()).slice(-2);
@@ -195,15 +229,16 @@
         url += "&order_type=" + logs[localType]['orderType'];
         url += "&interval_type=" + logs[localType]['timeIntervalType'];
         url += "&filter=" + encodeURIComponent(logs[localType]['filter']);
+        url += "&mode_type=" + logs[localType]['modeType'];
 
         let local = timezoneOffset ? timezoneOffset : 0;
         let startFrom = "";
         let startTo = "";
 
-        if(logs[localType]['startFrom']) {
-            if(logs[localType]['startFrom'].includes(" ")) {
+        if (logs[localType]['startFrom']) {
+            if (logs[localType]['startFrom'].includes(" ")) {
                 startFrom = logs[localType]['startFrom'];
-            }else{
+            } else {
                 startFrom = logs[localType]['startFrom'] + " 00:00:00";
             }
 
@@ -211,10 +246,10 @@
             startFrom = convertDate(startFrom);
         }
 
-        if(logs[localType]['startTo']) {
-            if(logs[localType]['startTo'].includes(" ")) {
+        if (logs[localType]['startTo']) {
+            if (logs[localType]['startTo'].includes(" ")) {
                 startTo = logs[localType]['startTo'];
-            }else{
+            } else {
                 startTo = logs[localType]['startTo'] + " 23:59:59";
             }
 
@@ -240,6 +275,7 @@
         if (document.querySelector("#filter [name=search]")) document.querySelector("#filter [name=search]").value = logs[type]['filter'];
         document.querySelector("#filter [name=start_from]").value = logs[type]['startFrom'];
         document.querySelector("#filter [name=start_to]").value = logs[type]['startTo'];
+        document.querySelector("#filter [name=mode_type]").value = logs[type]['modeType'];
     }
 
     function logsReset() {
@@ -301,6 +337,11 @@
 
     document.querySelector("#filter [name=start_to]").addEventListener("change", e => {
         logs[type]['startTo'] = e.target.value;
+        logsReset();
+    })
+
+    document.querySelector("#filter [name=mode_type]").addEventListener("change", e => {
+        logs[type]['modeType'] = e.target.value;
         logsReset();
     })
 </script>

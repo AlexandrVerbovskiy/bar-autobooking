@@ -63,6 +63,8 @@
                                         <th scope="col">Schedule type</th>
                                         <th scope="col">Algorithm type</th>
                                         <th scope="col">Target city</th>
+                                        <th class="duration" scope="col">Turbo duration</th>
+                                        <th class="duration" scope="col">Normal duration</th>
                                         <th scope="col">Actions</th>
                                     </tr>
                                     </thead>
@@ -91,7 +93,7 @@
         document.querySelectorAll(".type-reset-popup").forEach(elem => elem.classList.remove("active"))
     });
 
-    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity)
+    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity, handleChangeDuration)
 
     const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
 
@@ -107,13 +109,20 @@
         post(<?= json_encode(url('change-city')) ?>, {id, city});
     }
 
+    function handleChangeDuration(elem, id, type) {
+        let duration = elem.value;
+        const prevDuration = elem.dataset.prevValue;
+        if (Number(duration) < 0 || prevDuration == duration) return;
+        post(<?= json_encode(url('change-duration')) ?>, {id, duration, type});
+    }
+
     function handleChangePriority(elem, id) {
         let priority = elem.value;
         const prevValue = elem.dataset.prevValue;
         console.log(priority, prevValue)
         if ((priority != "" && Number(priority) < 1) || prevValue == priority) return;
         if (priority == "") priority = null;
-        post(<?= json_encode(url('change-priority')) ?>, {id, priority}, ()=>elem.dataset.prevValue = priority);
+        post(<?= json_encode(url('change-priority')) ?>, {id, priority}, () => elem.dataset.prevValue = priority);
 
     }
 
