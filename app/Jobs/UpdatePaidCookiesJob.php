@@ -60,11 +60,9 @@ class UpdatePaidCookiesJob implements ShouldQueue
                 $this->base($account->id);
             }else {
                 $res = $this->updateCookiesForPaid($account);
-
+                var_dump($res);
                 $this->logByRes($res, $account);
                 $this->sendMessageByRes($res);
-
-                var_dump($res);
 
                 if (count(array_keys($res)) < 1) throw new \Exception("Unknown error");
 

@@ -59,6 +59,7 @@ class Searcher extends Command
                 $this->sendMessageDevBot("Server blocked, selected account $account->email");
                 $this->generateControllerTask(["account_id" => $account->id], "searcher");
             } else {
+                //$count
                 for ($i = 0; $i <= $count; $i++) {
                     if ($i > 0) {
                         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();

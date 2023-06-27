@@ -19,7 +19,7 @@ return new class extends Migration
             $table->integer('turbo_mode_duration_hours')->default(0);
             $table->boolean('normal_mode')->default(false);
             $table->dateTime('next_reset_mode_time')->nullable()->default(null);
-            $table->integer('normal_mode_duration_hours')->default(1);
+            $table->integer('normal_mode_duration_hours')->default(0);
             $table->integer('turbo_mode_requests_done')->default(0);
 
         });
