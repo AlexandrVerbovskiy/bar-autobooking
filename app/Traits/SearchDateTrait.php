@@ -301,7 +301,7 @@ trait SearchDateTrait
 
             try {
                 $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token']);
-            }catch (\Exception $e){
+            } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
                 $account->booked = false;
@@ -350,6 +350,57 @@ trait SearchDateTrait
         return $res;
     }
 
+    function updateCookiesForPaid($account)
+    {
+        $saved_login_details = json_decode($account->saved_login_details, true);
+        $actual_cities = $saved_login_details["cities"];
+        $token = $saved_login_details["token"];
+
+        try {
+            if (is_null($account->cookie)) throw new \Exception("401 unauthorized");
+            $cookie = $this->cookieJarFromJson($account->cookie);
+            $res = $this->findBestDate($cookie, $actual_cities, $token, $account);
+        } catch (\Exception $e) {
+            if (!str_contains(strtolower($e->getMessage()), "401 unauthorized"))
+                return ["error" => true, 'type' => "unpredictable", "message" => $e->getMessage()];
+
+            $this->sendMessageDevBot("Cookies error: $account->email");
+            $res_getting_form = $this->signInFormInfo();
+            if (!$res_getting_form)
+                return ["error" => true, /*"show_client" => true, */ 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+
+            $res = $this->signIn($res_getting_form["cookie"], $res_getting_form["token"], $account->email, $account->password);
+            if (!$res) return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+
+            $cookie = $res["cookie"];
+            $res = $this->findBestDate($cookie, $actual_cities, $token, $account);
+        }
+
+        if (isset($res) && is_array($res)) {
+            if (array_key_exists("banned", $res) && $res["banned"])
+                return ["error" => true, /*"show_client" => true,*/ "action_type" => "blocked", "type" => "paid"];
+
+            if (array_key_exists("error", $res) && $res["error"]) {
+                if (array_key_exists("message", $res))
+                    return ["error" => true, /*"show_client" => true,*/ "message" => $res['message']];
+
+                if (array_key_exists("page", $res))
+                    return ["error" => true, "page" => $res['page']];
+            }
+
+            $res["appointment_time"] = $account->appointment_time;
+            $res["schedule_type"] = $account->schedule_type;
+
+            if (array_key_exists("cookie", $res)) {
+                $account->cookie = $this->convertCookieToJson($res["cookie"]);
+                $account->save();
+            }
+
+            $res = $this->onFindDateForPaid($res, $account);
+        }
+        return $res ?? [];
+    }
+
     public
     function main($account)
     {
@@ -375,24 +426,31 @@ trait SearchDateTrait
             }
         }
 
-        if ($account->paid_type == "paid" && !is_null($account->start_point_link)) {
+        if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
             try {
-                $firstResult = $this->signInFormInfo();
-                if (!$firstResult)
-                    return ["error" => true, /*"show_client" => true, */'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                var_dump(1);
+                if($account->turbo_mode_duration_hours==0){
+                    var_dump(11);
+                    $firstResult = $this->signInFormInfo();
+                    if (!$firstResult)
+                        return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
-                $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-                if (!$secondResult) {
-                    $this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
-                    return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+                    $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
+                    if (!$secondResult) {
+                        //$this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
+                        return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+                    }
+
+                    $data = json_decode($account->saved_login_details, true);
+                    $data["schedule_type"] = $account->schedule_type;
+                    $data["appointment_time"] = $account->appointment_time;
+                    $data["cookie"] = $secondResult['cookie'];
+                    //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
+                    $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
+                }else {
+                    var_dump(12);
+                    $res = $this->updateCookiesForPaid($account);
                 }
-
-                $data = json_decode($account->saved_login_details, true);
-                $data["schedule_type"] = $account->schedule_type;
-                $data["appointment_time"] = $account->appointment_time;
-                $data["cookie"] = $secondResult['cookie'];
-                //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
-                $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
             } catch (\Exception $e) {
                 var_dump("use saved link point error: ", $e->getMessage());
                 $res = null;
@@ -400,13 +458,14 @@ trait SearchDateTrait
         }
 
         if (!$res) {
+            var_dump(2);
             $firstResult = $this->signInFormInfo();
             if (!$firstResult)
-                return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked" => true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
             if (!$secondResult) {
-                return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+                return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked" => true, "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
             }
 
             $thirdResult = $this->accountPageInfo($secondResult['cookie']);
@@ -417,7 +476,7 @@ trait SearchDateTrait
             }
 
             if (!$thirdResult || !array_key_exists("appointments", $thirdResult))
-                return ["error" => true, 'type' => "unpredictable", "server_blocked"=>true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+                return ["error" => true, 'type' => "unpredictable", "server_blocked" => true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             if (count($thirdResult["appointments"]) < 1)
                 return ["error" => true, 'type' => "unpredictable", /*"show_client" => true,*/ "message" => "No appointments were found for the account $account->email"];
@@ -477,13 +536,13 @@ trait SearchDateTrait
                 if ($need_to_change) $this->changeActiveAccount($account);
             }
 
-            if(array_key_exists('server_blocked', $res) && $res["server_blocked"]){
+            if (array_key_exists('server_blocked', $res) && $res["server_blocked"]) {
                 $statistic->count_blocked = $statistic->count_blocked + 1;
                 if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= Account::where("id", ">", "-1")->count()) {
                     $statistic->unblocked_time = date('Y-m-d H:i:s', strtotime('+10 minute'));
                     $this->sendMessageDevBot("It looks like the site is down, if not please report the error to the developer");
                 }
-            }else{
+            } else {
                 $statistic->count_blocked = 0;
             }
 
@@ -514,10 +573,35 @@ trait SearchDateTrait
         return $changed;
     }
 
+    public function logByRes($res, $account)
+    {
+        $error = $this->generateErrorMessage($res, $account->email);
+        $mode_type = ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
+        var_dump($mode_type);
+        if ($error) {
+            $this->saveErrorLog($account->id, $account->email, $error, $this->start_time, $mode_type);
+            $res["message"] = $error;
+        } else {
+            $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time, $mode_type);
+        }
+    }
+
+    public function sendMessageByRes($res)
+    {
+        if (array_key_exists("message", $res)) {
+            $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
+            if (array_key_exists("show_client", $res) && $res["show_client"]) {
+                $this->sendMessageBot($res["message"]);
+            } else {
+                $this->sendMessageDevBot($res["message"] . " Proxy: " . $proxy_ip);
+            }
+        }
+    }
+
     public function base($account_id)
     {
         $account = $this->onSelectAccount($account_id);
-        if(!$account) return false;
+        if (!$account) return false;
 
         try {
             if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
@@ -537,22 +621,8 @@ trait SearchDateTrait
             $account->fetching_now = false;
             $account->save();
 
-            $error = $this->generateErrorMessage($res, $account->email);
-            if ($error) {
-                $this->saveErrorLog($account->id, $account->email, $error, $this->start_time);
-                $res["message"] = $error;
-            } else {
-                $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time);
-            }
-
-            if (array_key_exists("message", $res)) {
-                $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
-                if (array_key_exists("show_client", $res) && $res["show_client"]) {
-                    $this->sendMessageBot($res["message"]);
-                } else {
-                    $this->sendMessageDevBot($res["message"] . " Proxy: " . $proxy_ip);
-                }
-            }
+            $this->logByRes($res, $account);
+            $this->sendMessageByRes($res);
 
             $changed = $this->changeUserStatusByRes($res, $account, true);
             if (!$changed) $this->changeActiveAccount($account);

@@ -43,7 +43,13 @@ class Test extends Command
             case 1:
                 $proxy = Proxy::where("active", false)->where("hidden", false)->first();
                 $this->setProxy($proxy);
-                $this->base($account_id);
+                try {
+                    $this->base($account_id);
+                } catch (\Exception $e) {
+                    var_dump($e);
+                } finally {
+                    $this->setDectiveProxy($proxy);
+                }
                 break;
             case 2:
                 $this->generateControllerTask(["account_id" => null], "searcher");
@@ -69,14 +75,14 @@ class Test extends Command
                 if (array_key_exists("error", $res) && $res["error"]) {
                     if (array_key_exists("message", $res)) {
                         $this->sendMessageDevBot($res["message"]);
-                    }else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
-                       // $this->sendMessageDevBot("Account $account->email was blocked");
-                    }else if (array_key_exists("page", $res)) {
+                    } else if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
+                        // $this->sendMessageDevBot("Account $account->email was blocked");
+                    } else if (array_key_exists("page", $res)) {
                         $this->sendMessageDevBot("Account $account->email. Error on page" . $res["page"]);
                     } else {
                         $this->sendMessageDevBot("Account $account->email. Unknown error");
                     }
-                }else {
+                } else {
                     $this->sendMessageDevBot("For account $account->email was finded new date " . $res["new_date"] . " At the city " . $res["city"] . " Duration $execution_time");
                 }
                 break;

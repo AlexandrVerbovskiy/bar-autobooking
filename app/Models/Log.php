@@ -17,6 +17,7 @@ class Log extends Model
         'available_date',
         'available_city',
         'start_operation_time',
-        'account_email'
+        'account_email',
+        'mode_type'
     ];
 }

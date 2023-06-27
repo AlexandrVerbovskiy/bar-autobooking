@@ -116,7 +116,7 @@ trait HelperTrait
             return $client->request($type, $url, $send_data);
         } catch (\Exception $e) {
             $message = $e->getMessage();
-            var_dump("Real proxy error: ", $e);
+            var_dump("Real proxy error: " . $message);
             if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
@@ -138,7 +138,7 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time)
+    private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time, $mode_type="normal")
     {
         $data = [
             "account_id" => $account_id,
@@ -146,21 +146,23 @@ trait HelperTrait
             "available_date" => $new_date,
             "available_city" => $city,
             "start_operation_time" => $operation_time,
-            "account_email" => $account_email
+            "account_email" => $account_email,
+            "mode_type"=>$mode_type
         ];
 
         $this->saveLastLog($account_id, $data);
         Log::create($data);
     }
 
-    private function saveErrorLog($account_id, $account_email, $message, $operation_time)
+    private function saveErrorLog($account_id, $account_email, $message, $operation_time, $mode_type="normal")
     {
         $data = [
             "account_id" => $account_id,
             "success" => false,
             "error_message" => $message,
             "start_operation_time" => $operation_time,
-            "account_email" => $account_email
+            "account_email" => $account_email,
+            "mode_type"=>$mode_type
         ];
 
         $this->saveLastLog($account_id, $data);
