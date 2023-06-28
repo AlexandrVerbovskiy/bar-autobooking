@@ -26,9 +26,10 @@ class LogsController
         else $success = 0;
 
         $log_query = Log::where("success", $success);
-        if (!is_null($id)) $log_query = $log_query->where("account_id", $id);
         if ($mode_type != "all") $log_query = $log_query->where("mode_type", $mode_type);
+
         $log_query = $log_query->where("account_email", "like", "%$filter%");
+        if (!is_null($id)) $log_query = $log_query->where("account_id", $id);
 
         if ($start_from) {
             $log_query = $log_query->whereRaw('start_operation_time >= ?', [$start_from]);

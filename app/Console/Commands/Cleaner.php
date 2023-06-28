@@ -12,8 +12,24 @@ class Cleaner extends Command
     public function handle()
     {
         //clearing logs
-        $oneMonthAgo = DB::raw('DATE_SUB(NOW(), INTERVAL 1 MONTH)');
-        DB::table('logs')->where('created_at', '<', $oneMonthAgo)->delete();
+        $oneWeekAgo = DB::raw('DATE_SUB(NOW(), INTERVAL 1 WEEK)');
+        $limit = 5000;
+        $deleted = 0;
+
+        do {
+            DB::table('logs')
+                ->where('created_at', '<', $oneWeekAgo)
+                ->limit($limit)
+                ->delete();
+
+            $deletedCount = DB::table('logs')
+                ->where('created_at', '<', $oneWeekAgo)
+                ->first();
+            $deleted++;
+            var_dump($deleted);
+            $sleepDuration = mt_rand(1000000, 3000000); // Random duration in microseconds
+            usleep($sleepDuration);
+        } while ($deletedCount);
 
         //clearing last logs
         /*DB::table('last_logs')

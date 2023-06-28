@@ -12,8 +12,8 @@ class ResetProxy extends Command
 
     public function handle()
     {
-        Proxy::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -2 MINUTE) AND active=1")->update(["active"=> false]);
-        GlobalValue::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -2 MINUTE) AND `key`='is_server_ip_in_use' AND `value`='true'")->update(["value"=> "false"]);
+            Proxy::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -2 MINUTE) AND active=1")->update(["active" => false]);
+            GlobalValue::whereRaw("updated_at <  DATE_ADD(NOW(), INTERVAL -2 MINUTE) AND `key`='is_server_ip_in_use' AND `value`='true'")->update(["value" => "false"]);
         return Command::SUCCESS;
     }
 }

@@ -39,17 +39,23 @@ class ControllerJob implements ShouldQueue
             $account = $this->onSelectAccount(null);
         }
 
-        if (!$account) return;
+        if (!$account) {
+            var_dump("hasn't");
+            return false;
+        }
 
         $data["account_id"] = $account->id;
+        var_dump("Account $account->id");
+
         SearcherJob::dispatch($data)->onQueue("searcher");
+        return true;
     }
 
     private function onCheckerControlling($data)
     {
         $accounts = $data["accounts"];
 
-        if (count($accounts) < 1) return null;
+        if (count($accounts) < 1) return false;
         $most_priority_account = $accounts[0];
 
         foreach ($accounts as $account) {
@@ -67,12 +73,15 @@ class ControllerJob implements ShouldQueue
         }
 
         if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
+
+        return true;
     }
 
     private function onUpdatePaidCookiesControlling($data)
     {
-        if (!array_key_exists("account_id", $data)) return;
+        if (!array_key_exists("account_id", $data)) return false;
         UpdatePaidCookiesJob::dispatch($data)->onQueue("update-paid-cookies");
+        return true;
     }
 
     /**
@@ -89,7 +98,12 @@ class ControllerJob implements ShouldQueue
 
             $data = json_decode($task->data, true);
             $type = $task->type;
-            $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+
+            $proxy = Proxy::where("active", false)
+                ->where("hidden", false)
+                ->first();
+            //->whereRaw('updated_at < DATE_SUB(NOW(), INTERVAL 2 SECOND)')
+
             $need_restart = false;
             if (!$proxy) {
                 $is_server_ip_in_use = GlobalValue::where("key", "is_server_ip_in_use")->first();
@@ -100,21 +114,23 @@ class ControllerJob implements ShouldQueue
                 $this->controllerJobDispatch(now()->addSecond());
             } else {
                 $task->delete();
-
-                if ($proxy) {
-                    $data['proxy'] = $proxy;
-                    $this->setActiveProxy($proxy);
-                } else {
-                    $data['proxy'] = null;
-                    $this->setActiveServerIp();
-                }
+                $data['proxy'] = $proxy ?? null;
 
                 if ($type == "searcher") {
-                    $this->onSearcherControlling($data);
+                    $res = $this->onSearcherControlling($data);
                 } else if ($type == "checker") {
-                    $this->onCheckerControlling($data);
+                    $res = $this->onCheckerControlling($data);
                 } else if ($type == "update-paid-cookies") {
-                    $this->onUpdatePaidCookiesControlling($data);
+                    $res = $this->onUpdatePaidCookiesControlling($data);
+                }
+
+                if ($res) {
+                    var_dump("Setted");
+                    if ($proxy) {
+                        $this->setActiveProxy($proxy);
+                    } else {
+                        $this->setActiveServerIp();
+                    }
                 }
             }
         } catch (\Exception $e) {

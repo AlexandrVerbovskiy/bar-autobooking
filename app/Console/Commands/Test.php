@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Proxy;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class Test extends Command
 {
@@ -89,6 +90,12 @@ class Test extends Command
             case 8:
                 $account = Account::inRandomOrder()->first();
                 var_dump($account->id);
+                break;
+            case 9:
+                $this->saveSuccessLog(1, "test@gmail.com", "2024-24-12", "test", "2024-05-25 15:07:09");
+                break;
+            case 10:
+                DB::table("proxy")->where("id", 82)->update(["active"=>false]);
                 break;
             default:
                 var_dump("what do you want");

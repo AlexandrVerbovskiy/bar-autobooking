@@ -30,6 +30,7 @@ trait HelperTrait
 
     private function setActiveProxy($proxy)
     {
+        var_dump("Activated $proxy->id");
         $this->setProxyStatus($proxy, true);
     }
 
@@ -79,11 +80,12 @@ trait HelperTrait
             $proxy->save();*/
             var_dump("Ended ".$this->selected_proxy["id"]);
             DB::table("proxy")->where("id", $this->selected_proxy["id"])->update(["active"=>false]);
+            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+            var_dump("Ended $proxy->id success $proxy->active");
             //DB::disconnect('default');
         } else {
             $this->setDectiveServerIp();
             var_dump("Ended server ip");
-
         }
     }
 
