@@ -27,7 +27,8 @@ return new class extends Migration
     public function down()
     {
         Schema::table('logs', function (Blueprint $table) {
-            $table->dropIndex(['created_at', 'account_id']);
+            $table->dropIndex("logs_account_id_index");
+            $table->dropIndex("logs_created_at_index");
         });
     }
 };
