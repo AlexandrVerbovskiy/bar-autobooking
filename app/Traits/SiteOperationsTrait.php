@@ -27,6 +27,9 @@ trait SiteOperationsTrait
 
     private function setProxy($proxy)
     {
+        if($proxy) var_dump("Started $proxy->id");
+        else var_dump("Started server ip");
+
         if (!$proxy) return;
         $proxy->active = true;
         $proxy->save();

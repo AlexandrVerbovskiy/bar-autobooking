@@ -16,6 +16,7 @@ use GuzzleHttp\Cookie\SetCookie;
 use GuzzleHttp\Exception\RequestException;
 use DateTime;
 use DateTimeZone;
+use Illuminate\Support\Facades\DB;
 
 trait HelperTrait
 {
@@ -73,11 +74,16 @@ trait HelperTrait
     private function mainProxyDeactivate()
     {
         if (!is_null($this->selected_proxy)) {
-            $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
+            /*$proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
-            $proxy->save();
+            $proxy->save();*/
+            var_dump("Ended ".$this->selected_proxy["id"]);
+            DB::table("proxy")->where("id", $this->selected_proxy["id"])->update(["active"=>false]);
+            //DB::disconnect('default');
         } else {
             $this->setDectiveServerIp();
+            var_dump("Ended server ip");
+
         }
     }
 
