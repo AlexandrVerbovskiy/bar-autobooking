@@ -331,7 +331,6 @@ trait HelperTrait
         $account->finish_activity = null;
         $account->active_now = false;
         $account->fetching_now = true;
-
         $account->save();
 
         if ($account->paid_type == "paid") return null;

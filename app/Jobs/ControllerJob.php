@@ -40,14 +40,9 @@ class ControllerJob implements ShouldQueue
             $account = $this->onSelectAccount(null, $account_start_time);
         }
 
-        if (!$account) {
-            var_dump("hasn't");
-            return false;
-        }
+        if (!$account) return false;
 
         $data["account_id"] = $account->id;
-        var_dump("Account $account->id");
-
         SearcherJob::dispatch($data)->onQueue("searcher");
         return true;
     }

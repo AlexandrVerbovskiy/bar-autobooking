@@ -31,6 +31,7 @@ class SearcherJob implements ShouldQueue
         $this->suspicion_ban = $data["suspicion_ban"] ?? false;
         $this->getted_proxy = $data["proxy"] ?? null;
         $this->bindConstants();
+        var_dump("Data: ", $data);
     }
 
     /**
@@ -40,6 +41,8 @@ class SearcherJob implements ShouldQueue
      */
     public function handle()
     {
+        var_dump("Search id: ", $this->account_id);
+
         $this->start_time = date("Y-m-d H:i:s", time());
         try {
             $proxy = $this->getted_proxy;

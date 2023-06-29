@@ -428,7 +428,7 @@ trait SearchDateTrait
 
         if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
             try {
-                if($account->turbo_mode_duration_hours==0){
+                if ($account->turbo_mode_duration_hours == 0) {
                     $firstResult = $this->signInFormInfo();
                     if (!$firstResult)
                         return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
@@ -445,7 +445,7 @@ trait SearchDateTrait
                     $data["cookie"] = $secondResult['cookie'];
                     //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
                     $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
-                }else {
+                } else {
                     $res = $this->updateCookiesForPaid($account);
                 }
             } catch (\Exception $e) {
@@ -589,7 +589,7 @@ trait SearchDateTrait
 
     public function base($account_id)
     {
-        $account = $this->onSelectAccount($account_id);
+        $account = Account::where("id", $account_id)->first();
         if (!$account) return false;
 
         try {
