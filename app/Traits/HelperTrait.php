@@ -331,16 +331,14 @@ trait HelperTrait
         $account->finish_activity = null;
         $account->active_now = false;
         $account->fetching_now = true;
-
-        if ($account->paid_type != "paid" || $account->booked) {
-            $next_time = $this->defaultBlockedSessionTime();
-            $time = strtotime($account_start_time . ' ' . $next_time);
-            $account->next_start_time = date('Y-m-d H:i:s', $time);
-        }
-
         $account->save();
 
         if ($account->paid_type == "paid") return null;
+
+        $next_time = $this->defaultBlockedSessionTime();
+        $time = strtotime($account_start_time . ' ' . $next_time);
+        $account->next_start_time = date('Y-m-d H:i:s', $time);
+        $account->save();
 
         $next_account = $this->getNextAccount($account->id);
         if (!$next_account) $next_account = $this->getFirstAccount();
