@@ -428,9 +428,7 @@ trait SearchDateTrait
 
         if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
             try {
-                var_dump(1);
                 if($account->turbo_mode_duration_hours==0){
-                    var_dump(11);
                     $firstResult = $this->signInFormInfo();
                     if (!$firstResult)
                         return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
@@ -448,7 +446,6 @@ trait SearchDateTrait
                     //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
                     $res = $this->paidUsersAlgorithmFromBestTime($data, $account);
                 }else {
-                    var_dump(12);
                     $res = $this->updateCookiesForPaid($account);
                 }
             } catch (\Exception $e) {
@@ -458,7 +455,6 @@ trait SearchDateTrait
         }
 
         if (!$res) {
-            var_dump(2);
             $firstResult = $this->signInFormInfo();
             if (!$firstResult)
                 return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "server_blocked" => true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
@@ -509,13 +505,7 @@ trait SearchDateTrait
     private
     function changeActiveAccount($account, $next_time = null)
     {
-        if (is_null($next_time)) {
-            if ($account->paid_type != "paid" || $account->booked) {
-                $next_time = $this->defaultBlockedSessionTime();
-                $time = strtotime($this->start_time . ' ' . $next_time);
-                $account->next_start_time = date('Y-m-d H:i:s', $time);
-            }
-        } else {
+        if (!is_null($next_time)) {
             $time = strtotime($this->start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
         }
@@ -577,7 +567,6 @@ trait SearchDateTrait
     {
         $error = $this->generateErrorMessage($res, $account->email);
         $mode_type = ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
-        var_dump($mode_type);
         if ($error) {
             $this->saveErrorLog($account->id, $account->email, $error, $this->start_time, $mode_type);
             $res["message"] = $error;

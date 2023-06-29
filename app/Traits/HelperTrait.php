@@ -30,7 +30,6 @@ trait HelperTrait
 
     private function setActiveProxy($proxy)
     {
-        var_dump("Activated $proxy->id");
         $this->setProxyStatus($proxy, true);
     }
 
@@ -78,14 +77,11 @@ trait HelperTrait
             /*$proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();*/
-            var_dump("Ended ".$this->selected_proxy["id"]);
             DB::table("proxy")->where("id", $this->selected_proxy["id"])->update(["active"=>false]);
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
-            var_dump("Ended $proxy->id success $proxy->active");
             //DB::disconnect('default');
         } else {
             $this->setDectiveServerIp();
-            var_dump("Ended server ip");
         }
     }
 
@@ -335,6 +331,13 @@ trait HelperTrait
         $account->finish_activity = null;
         $account->active_now = false;
         $account->fetching_now = true;
+
+        if ($account->paid_type != "paid" || $account->booked) {
+            $next_time = $this->defaultBlockedSessionTime();
+            $time = strtotime(date("Y-m-d H:i:s", time()) . ' ' . $next_time);
+            $account->next_start_time = date('Y-m-d H:i:s', $time);
+        }
+
         $account->save();
 
         if ($account->paid_type == "paid") return null;
