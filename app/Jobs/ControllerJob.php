@@ -33,10 +33,11 @@ class ControllerJob implements ShouldQueue
 
     private function onSearcherControlling($data)
     {
+        $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
         if (array_key_exists("account_id", $data)) {
-            $account = $this->onSelectAccount($data["account_id"]);
+            $account = $this->onSelectAccount($data["account_id"], $account_start_time);
         } else {
-            $account = $this->onSelectAccount(null);
+            $account = $this->onSelectAccount(null, $account_start_time);
         }
 
         if (!$account) {

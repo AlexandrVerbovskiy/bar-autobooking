@@ -325,7 +325,7 @@ trait HelperTrait
         return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
-    public function setActiveAccount($account)
+    public function setActiveAccount($account, $account_start_time)
     {
         $account->start_activity = date("Y-m-d H:i:s");
         $account->finish_activity = null;
@@ -334,7 +334,7 @@ trait HelperTrait
 
         if ($account->paid_type != "paid" || $account->booked) {
             $next_time = $this->defaultBlockedSessionTime();
-            $time = strtotime(date("Y-m-d H:i:s", time()) . ' ' . $next_time);
+            $time = strtotime($account_start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
         }
 
@@ -351,7 +351,7 @@ trait HelperTrait
         return $next_account;
     }
 
-    public function onSelectAccount($account_id)
+    public function onSelectAccount($account_id, $account_start_time)
     {
         if (is_null($account_id)) {
             $account = Account::where("active_now", true)->first();
@@ -361,7 +361,7 @@ trait HelperTrait
         }
 
         if (!$account) return null;
-        if (!$account->fetching_now) $this->setActiveAccount($account);
+        if (!$account->fetching_now) $this->setActiveAccount($account, $account_start_time);
 
         return $account;
     }
