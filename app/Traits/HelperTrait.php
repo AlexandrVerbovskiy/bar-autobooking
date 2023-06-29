@@ -77,7 +77,7 @@ trait HelperTrait
             /*$proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             $proxy->active = false;
             $proxy->save();*/
-            DB::table("proxy")->where("id", $this->selected_proxy["id"])->update(["active"=>false]);
+            DB::table("proxy")->where("id", $this->selected_proxy["id"])->update(["active" => false]);
             $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
             //DB::disconnect('default');
         } else {
@@ -142,7 +142,7 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time, $mode_type="normal")
+    private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time, $mode_type = "normal")
     {
         $data = [
             "account_id" => $account_id,
@@ -151,14 +151,14 @@ trait HelperTrait
             "available_city" => $city,
             "start_operation_time" => $operation_time,
             "account_email" => $account_email,
-            "mode_type"=>$mode_type
+            "mode_type" => $mode_type
         ];
 
         $this->saveLastLog($account_id, $data);
         Log::create($data);
     }
 
-    private function saveErrorLog($account_id, $account_email, $message, $operation_time, $mode_type="normal")
+    private function saveErrorLog($account_id, $account_email, $message, $operation_time, $mode_type = "normal")
     {
         $data = [
             "account_id" => $account_id,
@@ -166,7 +166,7 @@ trait HelperTrait
             "error_message" => $message,
             "start_operation_time" => $operation_time,
             "account_email" => $account_email,
-            "mode_type"=>$mode_type
+            "mode_type" => $mode_type
         ];
 
         $this->saveLastLog($account_id, $data);
@@ -325,22 +325,21 @@ trait HelperTrait
         return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
-    public function setActiveAccount($account, $account_start_time)
+    public function setActiveAccount($account, $account_start_time = null)
     {
         $account->start_activity = date("Y-m-d H:i:s");
         $account->finish_activity = null;
         $account->active_now = false;
         $account->fetching_now = true;
 
-        if ($account->paid_type != "paid" || $account->booked) {
-            $next_time = $this->defaultBlockedSessionTime();
-            $time = strtotime($account_start_time . ' ' . $next_time);
-            $account->next_start_time = date('Y-m-d H:i:s', $time);
-        }
-
         $account->save();
 
         if ($account->paid_type == "paid") return null;
+
+        $next_time = $this->defaultBlockedSessionTime();
+        $time = strtotime($account_start_time . ' ' . $next_time);
+        $account->next_start_time = date('Y-m-d H:i:s', $time);
+        $account->save();
 
         $next_account = $this->getNextAccount($account->id);
         if (!$next_account) $next_account = $this->getFirstAccount();
