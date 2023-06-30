@@ -593,8 +593,6 @@ trait SearchDateTrait
         if (!$account) return false;
 
         try {
-            if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-
             if ($this->max_count_requests < $account->count_requests) {
                 $block_time = 1;
                 $this->changeActiveAccount($account, "+$block_time hour");
