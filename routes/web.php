@@ -33,7 +33,7 @@ Route::get('/info', function (){
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
 Route::get('/logout', [SessionsController::class, 'destroy']);
-Route::get('/asdfytrhklyuoutippuiyuytrytrt', [TestController::class, 'test']);
+//Route::get('/asdfytrhklyuoutippuiyuytrytrt', [TestController::class, 'test']);
 
 
 Route::get('/accounts',  [AccountsController::class, 'all']);

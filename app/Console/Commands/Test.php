@@ -50,6 +50,7 @@ class Test extends Command
                     var_dump($e);
                 } finally {
                     $this->setDectiveProxy($proxy);
+                    DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
                 }
                 break;
             case 2:
@@ -95,7 +96,7 @@ class Test extends Command
                 $this->saveSuccessLog(1, "test@gmail.com", "2024-24-12", "test", "2024-05-25 15:07:09");
                 break;
             case 10:
-                DB::table("proxy")->where("id", 82)->update(["active"=>false]);
+                DB::table("proxy")->where("id", 82)->update(["active" => false]);
                 break;
             default:
                 var_dump("what do you want");

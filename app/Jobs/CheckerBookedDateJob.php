@@ -92,7 +92,7 @@ class CheckerBookedDateJob implements ShouldQueue
             }
         } finally {
             $this->mainProxyDeactivate();
-            DB::table('accounts')->where("id", $account_id)->update(["fetching_now", 0]);
+            DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
         }
     }
 }

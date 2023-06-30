@@ -97,7 +97,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
             var_dump($e);
         } finally {
             $this->mainProxyDeactivate();
-            DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now", 0]);
+            DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);
         }
     }
 }

@@ -106,7 +106,7 @@ class ControllerJob implements ShouldQueue
     public function handle()
     {
         try {
-            $task = ControllerTask::orderByRaw("CASE WHEN type = 'checker' THEN 0 WHEN type = 'update-paid-cookies' THEN 1 ELSE 2 END")->orderBy("id")->first();
+            $task = ControllerTask::orderByRaw("CASE WHEN type = 'update-paid-cookies' THEN 0 WHEN type = 'checker' THEN 1 ELSE 2 END")->orderBy("id")->first();
 
             if (!$task) return;
 
