@@ -557,10 +557,10 @@ trait SearchDateTrait
         $error = $this->generateErrorMessage($res, $account->email);
         $mode_type = ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
         if ($error) {
-            $this->saveErrorLog($account->id, $account->email, $error, $this->start_time, $mode_type);
+            $this->saveErrorLog($account, $error, $this->start_time, $mode_type);
             $res["message"] = $error;
         } else {
-            $this->saveSuccessLog($account->id, $account->email, $res["new_date"], $res["city"], $this->start_time, $mode_type);
+            $this->saveSuccessLog($account, $res["new_date"], $res["city"], $this->start_time, $mode_type);
         }
     }
 

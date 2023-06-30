@@ -142,34 +142,36 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($account_id, $account_email, $new_date, $city, $operation_time, $mode_type = "normal")
+    private function saveSuccessLog($account, $new_date, $city, $operation_time, $mode_type = "normal")
     {
         $data = [
-            "account_id" => $account_id,
+            "account_id" => $account->id,
+            "account_email" => $account->email,
+            "priority" => $account->priority,
             "success" => true,
             "available_date" => $new_date,
             "available_city" => $city,
             "start_operation_time" => $operation_time,
-            "account_email" => $account_email,
             "mode_type" => $mode_type
         ];
 
-        $this->saveLastLog($account_id, $data);
+        $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
-    private function saveErrorLog($account_id, $account_email, $message, $operation_time, $mode_type = "normal")
+    private function saveErrorLog($account, $message, $operation_time, $mode_type = "normal")
     {
         $data = [
-            "account_id" => $account_id,
+            "account_id" => $account->id,
+            "account_email" => $account->email,
+            "priority" => $account->priority,
             "success" => false,
             "error_message" => $message,
             "start_operation_time" => $operation_time,
-            "account_email" => $account_email,
             "mode_type" => $mode_type
         ];
 
-        $this->saveLastLog($account_id, $data);
+        $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
