@@ -62,6 +62,10 @@ class CheckerBookedDateJob implements ShouldQueue
             return false;
         }
 
+        if ((!$account->normal_mode && $account->turbo_mode_requests_per_hours_done + $account->count_requests >= 6) || $account->count_requests >= 6) {
+
+        }
+
         if ($account->fetching_now) {
             $accounts_to_send = [["id" => $account->id, "priority" => $account->priority]];
             $this->generateControllerTask(["accounts" => $accounts_to_send], 'checker');

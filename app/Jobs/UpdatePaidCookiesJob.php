@@ -53,14 +53,12 @@ class UpdatePaidCookiesJob implements ShouldQueue
             $this->setProxy($proxy);
 
             if (!$this->account) throw new \Exception("Account wasn't find");
-
             $account = $this->account;
 
-            if (!$account->saved_login_details){
+            if (!$account->saved_login_details) {
                 $this->base($account->id);
-            }else {
+            } else {
                 $res = $this->updateCookiesForPaid($account);
-                var_dump($res);
                 $this->logByRes($res, $account);
                 $this->sendMessageByRes($res);
 
@@ -89,6 +87,9 @@ class UpdatePaidCookiesJob implements ShouldQueue
                         $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
                     }
                 }
+
+                $account->turbo_mode_requests_per_hours_done++;
+                $account->save();
             }
 
             $account->save();
