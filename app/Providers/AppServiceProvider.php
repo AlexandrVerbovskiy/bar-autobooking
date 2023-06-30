@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
 
-        DB::listen(function($query) {
+        /*DB::listen(function($query) {
             Log::info(
                 $query->sql,
                 [
@@ -36,6 +36,6 @@ class AppServiceProvider extends ServiceProvider
                     'time' => $query->time
                 ]
             );
-        });
+        });*/
     }
 }

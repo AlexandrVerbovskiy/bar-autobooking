@@ -331,7 +331,7 @@ trait SiteOperationsTrait
     }
 
     public
-    function saveNewDate($cookie, $link, $date, $time, $city_id, $token)
+    function saveNewDate($cookie, $link, $date, $time, $city_id, $token, $email)
     {
         $send_data = [
             'headers' => [
@@ -357,7 +357,10 @@ trait SiteOperationsTrait
             'cookies' => $cookie,
         ];
 
-        $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
+        $response = $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
+        $body = $response->getBody()->getContents();
+        $fileName = "public/bookings/".$email.".json";
+        Storage::put($fileName, $body);
     }
 
     public

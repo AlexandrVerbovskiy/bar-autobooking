@@ -328,6 +328,7 @@ trait HelperTrait
     public function setActiveAccount($account, $account_start_time)
     {
         $account->start_activity = date("Y-m-d H:i:s");
+        if (is_null($account->time_prev_reset_request_count)) $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
         $account->finish_activity = null;
         $account->active_now = false;
         $account->fetching_now = true;
