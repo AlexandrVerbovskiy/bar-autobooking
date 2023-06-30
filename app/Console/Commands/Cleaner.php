@@ -27,7 +27,26 @@ class Cleaner extends Command
                 ->first();
             $deleted++;
             var_dump($deleted);
-            $sleepDuration = mt_rand(1000000, 3000000); // Random duration in microseconds
+            $sleepDuration = mt_rand(1000000, 3000000);
+            usleep($sleepDuration);
+        } while ($deletedCount);
+
+        $oneWeekAgo = DB::raw('DATE_SUB(NOW(), INTERVAL 1 WEEK)');
+        $limit = 5000;
+        $deleted = 0;
+
+        do {
+            DB::table('curl_errors')
+                ->where('created_at', '<', $oneWeekAgo)
+                ->limit($limit)
+                ->delete();
+
+            $deletedCount = DB::table('logs')
+                ->where('created_at', '<', $oneWeekAgo)
+                ->first();
+            $deleted++;
+            var_dump($deleted);
+            $sleepDuration = mt_rand(1000000, 3000000);
             usleep($sleepDuration);
         } while ($deletedCount);
 

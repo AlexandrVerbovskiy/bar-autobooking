@@ -42,6 +42,8 @@ Route::get('/account-create',  [AccountsController::class, 'accountEdit']);
 Route::get('/account-edit/{id}',  [AccountsController::class, 'accountEdit']);
 Route::get('/account-logs/{id}',  [LogsController::class, 'getLogs']);
 Route::get('/get-logs',  [LogsController::class, 'getLogs']);
+Route::get('/get-curl-logs',  [LogsController::class, 'getCurlErrors']);
+Route::get('/curl-logs',  [LogsController::class, 'curlErrorsAll']);
 Route::get('/logs',  [LogsController::class, 'all']);
 
 Route::post('/save', [AccountsController::class, 'save']);

@@ -5,6 +5,7 @@ namespace App\Traits;
 use App\Jobs\ControllerJob;
 use App\Models\Account;
 use App\Models\ControllerTask;
+use App\Models\CurlError;
 use App\Models\GlobalValue;
 use App\Models\LastLog;
 use App\Models\Log;
@@ -120,7 +121,6 @@ trait HelperTrait
             return $client->request($type, $url, $send_data);
         } catch (\Exception $e) {
             $message = $e->getMessage();
-            var_dump("Real proxy error: " . $message);
             if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
@@ -283,6 +283,18 @@ trait HelperTrait
 
     private function validateErrorMessage($message)
     {
+        if ($this->account) {
+            $mode_type = ($this->account->paid_type == "paid" && $this->account->turbo_mode_duration_hours > 0 && $this->account->normal_mode == 0) ? "turbo" : "normal";
+            CurlError::create([
+                "account_id" => $this->account->id,
+                "account_priority" => $this->account->priority,
+                "account_email" => $this->account->email,
+                "account_mode" => $mode_type,
+                "account_type" => $this->account->paid_type,
+                "error_description" => $message
+            ]);
+        }
+
         if (str_contains($message, "cURL error 5:")) {
             $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
@@ -312,7 +324,6 @@ trait HelperTrait
             $this->sendMessageDevBot("MyTest: " . $message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
         }
-
         return false;
     }
 
