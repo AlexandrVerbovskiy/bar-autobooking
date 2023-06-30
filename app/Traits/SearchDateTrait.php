@@ -515,16 +515,13 @@ trait SearchDateTrait
     }
 
     private
-    function changeUserStatusByRes($res, $account, $need_to_change = false)
+    function changeUserStatusByRes($res, $account)
     {
         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
-        $changed = false;
-
         if ($res["error"]) {
-            if (array_key_exists('type', $res) && $res['type'] == "unpredictable") {
-                $changed = true;
-                if ($need_to_change) $this->changeActiveAccount($account);
-            }
+            /*if (array_key_exists('type', $res) && $res['type'] == "unpredictable") {
+                $this->changeActiveAccount($account);
+            }*/
 
             if (array_key_exists('server_blocked', $res) && $res["server_blocked"]) {
                 $statistic->count_blocked = $statistic->count_blocked + 1;
@@ -538,29 +535,21 @@ trait SearchDateTrait
 
             if (array_key_exists('action_type', $res) && $res['action_type'] == "blocked") {
                 $account->count_blocked++;
-                if ($account->count_blocked >= 2) {
-                    $changed = true;
-
-                    //if ($res['type'] == "paid") $this->sendMessageUserBot($res["message"]);
-
-                    if ($need_to_change) $this->changeActiveAccount($account, "+$this->block_time hour");
-                }
+                if ($account->count_blocked >= 2) $this->changeActiveAccount($account, "+$this->block_time hour");
             }
         } else {
             $account->count_blocked = 0;
             $statistic->count_blocked = 0;
-        }
 
-        if (!$res['error'] && $account->count_requests >= $this->max_count_requests) {
-            $block_time = 1;
-            if ($need_to_change) $this->changeActiveAccount($account, "+$block_time hour");
-            $changed = true;
-            if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
+            if ($account->count_requests >= $this->max_count_requests) {
+                $block_time = 1;
+                $this->changeActiveAccount($account, "+$block_time hour");
+                if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
+            }
         }
 
         $account->save();
         $statistic->save();
-        return $changed;
     }
 
     public function logByRes($res, $account)
@@ -611,8 +600,7 @@ trait SearchDateTrait
             $this->logByRes($res, $account);
             $this->sendMessageByRes($res);
 
-            $changed = $this->changeUserStatusByRes($res, $account, true);
-            if (!$changed) $this->changeActiveAccount($account);
+            $this->changeUserStatusByRes($res, $account);
             return $res;
         } catch (\Exception $e) {
             var_dump("Error: ", $e);

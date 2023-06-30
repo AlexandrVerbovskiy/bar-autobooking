@@ -12,6 +12,7 @@
         "laravel/framework": "^9.19",
         "laravel/sanctum": "^3.0",
         "laravel/tinker": "^2.7",
+        "opcodesio/log-viewer": "^2.4",
         "symfony/dom-crawler": "^6.0"
     },
     "require-dev": {
