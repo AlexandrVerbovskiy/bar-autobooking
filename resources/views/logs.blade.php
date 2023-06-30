@@ -4,8 +4,8 @@
         @include("layouts.bread-crumbs", ["urls"=>[["title"=>"Logs"]]])
 
         @include("layouts.logs-table", ["get_link"=> url("/get-logs/"),
-            "success_keys" =>[["key"=>"account_email", "title"=>"Account"]],
-            "errors_keys" =>[["key"=>"account_email", "title"=>"Account"]],
+            "success_keys" =>[["key"=>"account_email", "title"=>"Account"], ["key"=>"priority", "title"=>"Account priority"]],
+            "errors_keys" =>[["key"=>"account_email", "title"=>"Account"], ["key"=>"priority", "title"=>"Account priority"]],
              "filter"=>true
         ])
     </div>

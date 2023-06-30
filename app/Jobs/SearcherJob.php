@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 
 class SearcherJob implements ShouldQueue
 {
@@ -52,6 +53,7 @@ class SearcherJob implements ShouldQueue
             var_dump($e);
         } finally {
             $this->mainProxyDeactivate();
+            DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now", 0]);
         }
     }
 }

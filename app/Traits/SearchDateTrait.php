@@ -15,6 +15,7 @@ trait SearchDateTrait
     public $block_time = null;
     public $max_count_requests = null;
     public $count_visited = null;
+    public $account = null;
 
     public function bindConstants()
     {
@@ -579,6 +580,7 @@ trait SearchDateTrait
     public function base($account_id)
     {
         $account = Account::where("id", $account_id)->first();
+        $this->account = $account;
         if (!$account) return false;
 
         try {
@@ -594,16 +596,11 @@ trait SearchDateTrait
             var_dump("Searcher: " . $account->id);
 
             $res = $this->main($account);
-            $account->fetching_now = false;
-            $account->save();
-
             $this->logByRes($res, $account);
             $this->sendMessageByRes($res);
-
             $this->changeUserStatusByRes($res, $account);
             return $res;
         } catch (\Exception $e) {
-            var_dump("Error: ", $e);
             $this->unpredictableError($account, $e, $this->start_time, "Searcher");
             return true;
         }

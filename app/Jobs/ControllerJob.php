@@ -84,6 +84,16 @@ class ControllerJob implements ShouldQueue
     private function onUpdatePaidCookiesControlling($data)
     {
         if (!array_key_exists("account_id", $data)) return false;
+        $account = Account::where("id", $data["account_id"])->first();
+        if(!$account->booked) return false;
+        if ($account->fetching_now) {
+            $this->generateControllerTask(["account_id" => $data["account_id"], "usleep" => 100000], "update-paid-cookies");
+            return false;
+        }
+
+        $account->fetching_now = true;
+        $account->save();
+
         UpdatePaidCookiesJob::dispatch($data)->onQueue("update-paid-cookies");
         return true;
     }

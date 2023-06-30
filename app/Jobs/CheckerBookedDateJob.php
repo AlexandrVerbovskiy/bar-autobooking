@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 
 class CheckerBookedDateJob implements ShouldQueue
 {
@@ -61,19 +62,6 @@ class CheckerBookedDateJob implements ShouldQueue
             var_dump("Closed because booked. Account id: $account_id");
             return false;
         }
-
-<<<<<<< HEAD
-        if ((!$account->normal_mode && $account->turbo_mode_requests_per_hours_done + $account->count_requests >= 6) || $account->count_requests >= 6) {
-
-        }
-
-        if ($account->fetching_now) {
-            $accounts_to_send = [["id" => $account->id, "priority" => $account->priority]];
-            $this->generateControllerTask(["accounts" => $accounts_to_send], 'checker');
-            return false;
-        }
-=======
->>>>>>> 8a214057512d8ed62725e752787403e816b0751a
         return $account;
     }
 
@@ -104,6 +92,7 @@ class CheckerBookedDateJob implements ShouldQueue
             }
         } finally {
             $this->mainProxyDeactivate();
+            DB::table('accounts')->where("id", $account_id)->update(["fetching_now", 0]);
         }
     }
 }

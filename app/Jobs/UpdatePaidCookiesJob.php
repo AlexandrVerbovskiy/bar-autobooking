@@ -23,7 +23,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
     use SearchDateTrait;
 
-    private $account = null;
+    private $account_id = null;
     private $getted_proxy = null;
     private $start_time = null;
 
@@ -34,8 +34,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
      */
     public function __construct($data)
     {
-        $account_id = $data["account_id"];
-        $this->account = Account::where("id", $account_id)->first();
+        $this->account_id = $data["account_id"];
         $this->getted_proxy = $data["proxy"] ?? null;
         $this->bindConstants();
     }
@@ -48,12 +47,13 @@ class UpdatePaidCookiesJob implements ShouldQueue
     public function handle()
     {
         $this->start_time = date("Y-m-d H:i:s", time());
+        $account = Account::where("id", $this->account_id)->first();
+
         try {
             $proxy = $this->getted_proxy;
             $this->setProxy($proxy);
 
-            if (!$this->account) throw new \Exception("Account wasn't find");
-            $account = $this->account;
+            if (!$account) throw new \Exception("Account wasn't find");
 
             if (!$account->saved_login_details) {
                 $this->base($account->id);
@@ -97,6 +97,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
             var_dump($e);
         } finally {
             $this->mainProxyDeactivate();
+            DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now", 0]);
         }
     }
 }

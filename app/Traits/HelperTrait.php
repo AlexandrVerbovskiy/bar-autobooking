@@ -114,7 +114,7 @@ trait HelperTrait
         try {
             $client = new Client();
             $send_data = $this->addProxy($send_data);
-            $send_data['timeout'] = 10;
+            $send_data['timeout'] = 60;
             $send_data['verify'] = false;
 
             return $client->request($type, $url, $send_data);
