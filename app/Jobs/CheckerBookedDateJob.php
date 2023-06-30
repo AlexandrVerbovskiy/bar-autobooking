@@ -62,11 +62,6 @@ class CheckerBookedDateJob implements ShouldQueue
             return false;
         }
 
-        if ($account->fetching_now) {
-            $accounts_to_send = [["id" => $account->id, "priority" => $account->priority]];
-            $this->generateControllerTask(["accounts" => $accounts_to_send], 'checker');
-            return false;
-        }
         return $account;
     }
 

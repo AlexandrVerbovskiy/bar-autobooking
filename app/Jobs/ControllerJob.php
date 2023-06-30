@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Account;
 use App\Models\ControllerTask;
 use App\Models\GlobalValue;
 use App\Models\Proxy;
@@ -50,24 +51,33 @@ class ControllerJob implements ShouldQueue
         $accounts = $data["accounts"];
 
         if (count($accounts) < 1) return false;
-        $most_priority_account = $accounts[0];
+        $most_priority_account_short = $accounts[0];
 
         foreach ($accounts as $account) {
-            if (!is_null($account["priority"]) && $most_priority_account["priority"] > $account["priority"]) $most_priority_account = $account;
+            if (!is_null($account["priority"]) && $most_priority_account_short["priority"] > $account["priority"]) $most_priority_account_short = $account;
         }
 
-        CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account["id"], "proxy" => $data['proxy']])->onQueue("checker");
-        $priority = $most_priority_account['priority'];
-        $id = $most_priority_account["id"];
-        var_dump("Checker: Account: $id Priority: $priority");
-        $accounts_to_send = [];
+        $most_priority_account = Account::where("id", $most_priority_account_short["id"])->first();
 
+        if ($most_priority_account->fetching_now) {
+            $this->generateControllerTask(["accounts" => $accounts, "usleep" => 100000], "checker");
+            return false;
+        }
+
+        if(!$most_priority_account->booked) {
+            $most_priority_account->fetching_now = true;
+            $most_priority_account->save();
+            
+            var_dump("Checker: Account: ".$most_priority_account_short["id"]." Priority: ".$most_priority_account_short['priority']);
+            CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account_short["id"], "proxy" => $data['proxy']])->onQueue("checker");
+        }
+
+        $accounts_to_send = [];
         foreach ($accounts as $account) {
-            if ($account["id"] != $most_priority_account["id"]) $accounts_to_send[] = $account;
+            if ($account["id"] != $most_priority_account_short["id"]) $accounts_to_send[] = $account;
         }
 
         if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
-
         return true;
     }
 
@@ -110,6 +120,7 @@ class ControllerJob implements ShouldQueue
                 $task->delete();
                 $data['proxy'] = $proxy ?? null;
 
+                $res = false;
                 if ($type == "searcher") {
                     $res = $this->onSearcherControlling($data);
                 } else if ($type == "checker") {
