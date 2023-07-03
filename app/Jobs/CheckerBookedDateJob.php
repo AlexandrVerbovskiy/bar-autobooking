@@ -53,7 +53,7 @@ class CheckerBookedDateJob implements ShouldQueue
             return false;
         }
 
-        if ($account->count_requests >= $this->max_count_requests) {
+        if (intval($account->count_requests) - intval($account->turbo_mode_requests_per_hours_done) >= $this->max_count_requests) {
             var_dump("Limit requests used. Account id: $account_id");
             return false;
         }

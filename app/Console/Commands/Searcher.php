@@ -39,15 +39,12 @@ class Searcher extends Command
      */
     public function handle()
     {
-        //$start_time = microtime(true);
         try {
             $seconds = StaticModel::where("key", "Execution frequency")->first()->value;
             $seconds = intval($seconds);
             if ($seconds < 0 || $seconds > 60) return Command::SUCCESS;
 
             $count = intval(60 / $seconds) - 1;
-            Account::whereRaw("(next_start_time is null or next_start_time < now()) AND count_blocked>1")->update(['count_blocked' => 0, 'next_start_time' => null]);
-            Account::whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 1 HOUR) < now()")->update(['count_requests' => 0, 'turbo_mode_requests_per_hours_done' => 0, 'time_prev_reset_request_count' => null]);
             $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 
             if ($statistic->unblocked_time > date('Y-m-d H:i:s')) return Command::SUCCESS;
@@ -59,7 +56,6 @@ class Searcher extends Command
                 $this->sendMessageDevBot("Server blocked, selected account $account->email");
                 $this->generateControllerTask(["account_id" => $account->id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
             } else {
-                //$count
                 for ($i = 0; $i <= $count; $i++) {
                     if ($i > 0) {
                         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();

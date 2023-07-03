@@ -115,7 +115,7 @@ trait HelperTrait
         try {
             $client = new Client();
             $send_data = $this->addProxy($send_data);
-            $send_data['timeout'] = 60;
+            $send_data['timeout'] = 40;
             $send_data['verify'] = false;
 
             return $client->request($type, $url, $send_data);
@@ -375,7 +375,8 @@ trait HelperTrait
 
         if (!$account) return null;
 
-        if ($account->count_requests >= $this->max_count_requests) {
+        $max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+        if ($account->count_requests >= $max_count_requests) {
             $block_time = 1;
             $this->changeActiveAccount($account, "+$block_time hour");
             //if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");

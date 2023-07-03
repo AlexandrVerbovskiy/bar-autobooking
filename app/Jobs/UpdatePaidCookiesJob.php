@@ -87,11 +87,9 @@ class UpdatePaidCookiesJob implements ShouldQueue
                         $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
                     }
                 }
-
-                $account->turbo_mode_requests_per_hours_done++;
-                $account->save();
             }
 
+            $account->turbo_mode_requests_per_hours_done++;
             $account->save();
         } catch (\Exception $e) {
             var_dump($e);
