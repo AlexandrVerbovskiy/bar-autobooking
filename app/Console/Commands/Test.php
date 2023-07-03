@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 
+use App\Jobs\Test1Job;
 use App\Models\Account;
 use App\Models\Proxy;
 use App\Traits\SearchDateTrait;
@@ -97,6 +98,8 @@ class Test extends Command
                 break;
             case 10:
                 DB::table("proxy")->where("id", 82)->update(["active" => false]);
+                break;
+            case 11:
                 break;
             default:
                 var_dump("what do you want");

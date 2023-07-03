@@ -34,9 +34,8 @@ class ControllerJob implements ShouldQueue
 
     private function onSearcherControlling($data)
     {
-        $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
-
         $data["account_id"] = array_key_exists("account_id", $data) ? $data["account_id"] : null;
+        $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
         $account = $this->onSelectAccount($data["account_id"], $account_start_time);
 
         if (!$account) return false;
@@ -65,11 +64,9 @@ class ControllerJob implements ShouldQueue
         }
 
         if(!$most_priority_account->booked) {
-            $most_priority_account->fetching_now = true;
-            $most_priority_account->save();
-            
-            var_dump("Checker: Account: ".$most_priority_account_short["id"]." Priority: ".$most_priority_account_short['priority']);
+            $this->setActiveAccount($most_priority_account);
             CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account_short["id"], "proxy" => $data['proxy']])->onQueue("checker");
+            var_dump("Checker: Account: ".$most_priority_account_short["id"]." Priority: ".$most_priority_account_short['priority']);
         }
 
         $accounts_to_send = [];

@@ -351,6 +351,7 @@ trait HelperTrait
         if ($account->paid_type == "paid") return null;
 
         $next_time = $this->defaultBlockedSessionTime();
+        if(is_null($account_start_time)) $account_start_time = date("Y-m-d H:i:s", time());
         $time = strtotime($account_start_time . ' ' . $next_time);
         $account->next_start_time = date('Y-m-d H:i:s', $time);
         $account->save();
@@ -374,8 +375,8 @@ trait HelperTrait
         }
 
         if (!$account) return null;
-
         $max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+
         if ($account->count_requests >= $max_count_requests) {
             $block_time = 1;
             $this->changeActiveAccount($account, "+$block_time hour");
@@ -384,7 +385,6 @@ trait HelperTrait
         }
 
         if (!$account->fetching_now) $this->setActiveAccount($account, $account_start_time);
-
         return $account;
     }
 }

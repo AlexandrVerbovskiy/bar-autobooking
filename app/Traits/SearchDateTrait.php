@@ -283,6 +283,9 @@ trait SearchDateTrait
             "new_date" => $finded_date
         ];
 
+        $account->count_requests++;
+        $account->save();
+
         if (strtotime($account->date) < strtotime($finded_date) || !array_key_exists("time", $operation_res)) return $res;
         if (!is_null($account->finded_date) && (strtotime($finded_date) >= strtotime($account->finded_date))) return $res;
 
@@ -292,7 +295,6 @@ trait SearchDateTrait
         $prev_schedule = $account->schedule_type;
         $account->finded_date = $finded_date;
         $account->finded_city = $finded_city;
-        $account->count_requests++;
 
         if (!$account->booked) {
             $res["booked"] = true;

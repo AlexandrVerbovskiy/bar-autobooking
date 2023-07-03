@@ -55,6 +55,8 @@ class UpdatePaidCookiesJob implements ShouldQueue
 
             if (!$account) throw new \Exception("Account wasn't find");
 
+            $this->setActiveAccount($account);
+
             if (!$account->saved_login_details) {
                 $this->base($account->id);
             } else {
