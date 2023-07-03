@@ -541,12 +541,6 @@ trait SearchDateTrait
         } else {
             $account->count_blocked = 0;
             $statistic->count_blocked = 0;
-
-            if ($account->count_requests >= $this->max_count_requests) {
-                $block_time = 1;
-                $this->changeActiveAccount($account, "+$block_time hour");
-                if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
-            }
         }
 
         $account->save();
@@ -584,7 +578,7 @@ trait SearchDateTrait
         if (!$account) return false;
 
         try {
-            if ($this->max_count_requests < $account->count_requests) {
+            if ($account->count_requests >= $this->max_count_requests) {
                 $block_time = 1;
                 $this->changeActiveAccount($account, "+$block_time hour");
                 $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");

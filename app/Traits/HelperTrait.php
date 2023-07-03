@@ -374,6 +374,14 @@ trait HelperTrait
         }
 
         if (!$account) return null;
+
+        if ($account->count_requests >= $this->max_count_requests) {
+            $block_time = 1;
+            $this->changeActiveAccount($account, "+$block_time hour");
+            //if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
+            return null;
+        }
+
         if (!$account->fetching_now) $this->setActiveAccount($account, $account_start_time);
 
         return $account;
