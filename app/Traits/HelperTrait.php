@@ -369,7 +369,7 @@ trait HelperTrait
         return $next_account;
     }
 
-    private function changeActiveAccount($next_time = null)
+    private function changeActiveAccount($account, $next_time = null)
     {
         $account = $this->account;
         if (!is_null($next_time)) {
@@ -394,7 +394,7 @@ trait HelperTrait
 
         if ($account->count_requests >= $max_count_requests) {
             $block_time = 1;
-            $this->changeActiveAccount("+$block_time hour");
+            $this->changeActiveAccount($account, "+$block_time hour");
             //if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
             return null;
         }
