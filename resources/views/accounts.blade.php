@@ -183,9 +183,14 @@
 </script>
 
 <script>
-    const table = document.querySelector('.accounts-table tbody');
-    new Sortable(table, {
-        direction: 'vertical'
+    const tbody = document.querySelector('.accounts-table tbody');
+    new Sortable(tbody, {
+        direction: 'vertical',
+        onEnd: function (event) {
+            const items = event.target.querySelectorAll('tr');
+            const accounts = Array.from(items).map((item) => item.dataset.id);
+            console.log(accounts);
+        }
     });
 </script>
 @include('layouts.footer')
