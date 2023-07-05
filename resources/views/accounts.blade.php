@@ -1,4 +1,5 @@
 @include('layouts.header')
+
 <div class="page-wrapper">
     <div class="page-content">
         <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
@@ -85,6 +86,7 @@
 </div>
 <div class="type-reset-popup-wrapper"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
 <script>
     const resetWrapper = document.querySelector(".type-reset-popup-wrapper");
     resetWrapper.addEventListener("click", () => {
@@ -178,5 +180,12 @@
             link.click();
         })
     })
+</script>
+
+<script>
+    const table = document.querySelector('.accounts-table tbody');
+    new Sortable(table, {
+        direction: 'vertical'
+    });
 </script>
 @include('layouts.footer')
