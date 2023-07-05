@@ -53,8 +53,7 @@ trait SearchDateTrait
         $account->save();
 
         $this->saveCookieAndLinkForAccount($operation_res["cookie"], $link);
-        //$this->bookFirstPayedUserWithDateBefore($finded_date);
-        $this->bookFirstPayedUserWithDateBefore("2021-10-10");
+        $this->bookFirstPayedUserWithDateBefore($finded_date);
         var_dump("Sended: ".date("Y-m-d H:i:s", time()));
         return ["error" => false, "cookie" => $operation_res['cookie'], "link" => $link, "city" => $finded_city, "new_date" => $finded_date];
     }
@@ -310,7 +309,7 @@ trait SearchDateTrait
             $account->schedule_type = "reschedule";
 
             try {
-                //$this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
