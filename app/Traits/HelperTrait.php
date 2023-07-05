@@ -375,6 +375,7 @@ trait HelperTrait
             $time = strtotime($start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
         }
+        $account->active_now = false;
         $account->finish_activity = date('Y-m-d H:i:s');
         $account->save();
     }

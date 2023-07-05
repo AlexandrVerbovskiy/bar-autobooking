@@ -578,6 +578,7 @@ trait SearchDateTrait
         if (!$account) return true;
 
         if(!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
+
         if ($account->count_requests >= $this->max_count_requests) {
             var_dump("this");
             $block_time = 1;
