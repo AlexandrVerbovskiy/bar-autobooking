@@ -48,18 +48,28 @@ class CheckerBookedDateJob implements ShouldQueue
     {
         $account = Account::where("id", $account_id)->first();
 
-        if (!$account || $account->paid_type != "paid" || $account->next_start_time > date('Y-m-d H:i:s')) {
-            var_dump("Next_start_time higher than now. Account id: $account_id");
+        if (!$account) {
+            $this->withoutAccountsError("Checker. Account with id $account_id wasn't find");
+            return false;
+        }
+
+        if ($account->paid_type != "paid") {
+            $this->saveNowStartedError("Account: $account->email is not payed", "normal", $account);
+            return false;
+        }
+
+        if ($account->next_start_time > date('Y-m-d H:i:s')) {
+            $this->saveNowStartedError("'Next start time' higher than now. Account: $account->email", $this->getAccountMode($account), $account);
             return false;
         }
 
         if (intval($account->count_requests) - intval($account->turbo_mode_requests_per_hours_done) >= $this->max_count_requests) {
-            var_dump("Limit requests used. Account id: $account_id");
+            $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
             return false;
         }
 
         if ($account->booked) {
-            var_dump("Closed because booked. Account id: $account_id");
+            $this->saveNowStartedError("Account $account->email wasn't started turbo because it was booked before",  $this->getAccountMode($account), $account);
             return false;
         }
         return $account;
@@ -85,7 +95,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
         try {
             $this->base();
-        }catch (\Exception $e){
+        } catch (\Exception $e) {
             var_dump($e);
             $this->unpredictableError($e, $this->start_time, "Checker");
         } finally {

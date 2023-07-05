@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CurlError;
 use App\Models\Log;
+use App\Models\RequestLog;
 use Illuminate\Http\Request;
 
 class LogsController
@@ -61,10 +61,8 @@ class LogsController
         return view("logs");
     }
 
-    public function getCurlErrors(Request $request)
+    public function getRequestLogs(Request $request)
     {
-        if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
-
         $limit = $_GET['limit'] ?? 50;
         $start = $_GET['start'] ?? 0;
         $order_by = $_GET['order_by'] ?? "id";
@@ -73,9 +71,8 @@ class LogsController
         $start_from = $_GET['start_from'] ?? null;
         $start_to = $_GET['start_to'] ?? null;
         $filter = $_GET['filter'] ?? "";
-
-        if ($mode_type != "all") $log_query = CurlError::where("account_mode", $mode_type);
-        else $log_query = CurlError::whereNotNull("account_mode");
+        if ($mode_type != "all") $log_query = RequestLog::where("mode_type", $mode_type);
+        else $log_query = RequestLog::whereNotNull("mode_type");
 
         $log_query = $log_query->where("account_email", "like", "%$filter%");
 
@@ -94,8 +91,8 @@ class LogsController
         return json_encode(["data" => $res, "can_show_more" => count($res) == $limit]);
     }
 
-    public function curlErrorsAll(Request $request)
+    public function requestLogsAll(Request $request)
     {
-        return view("curl");
+        return view("requests");
     }
 }

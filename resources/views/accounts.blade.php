@@ -150,15 +150,15 @@
 
 
     document.querySelector("input[name=search]").addEventListener("change", e => {
-        let link = "/accounts?search=" + e.target.value;
+        let link = "/accounts?search=" + encodeURIComponent(e.target.value);
         if ({{$count}}) link += "&count={{$count}}";
-        window.location = encodeURI(link);
+        window.location = link;
     });
 
     document.querySelector("select[name=count]").addEventListener("change", e => {
         let link = "/accounts?count=" + e.target.value;
-        if ({{$count}}) link += "&search={{$search}}";
-        window.location = encodeURI(link);
+        if ({{$count}}) link += "&search=" + encodeURIComponent("{{$search}}");
+        window.location = link;
     });
 
     document.querySelector(".download").addEventListener("click", () => {

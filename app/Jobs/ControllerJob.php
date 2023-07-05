@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Account;
 use App\Models\ControllerTask;
 use App\Models\GlobalValue;
+use App\Models\Log;
 use App\Models\Proxy;
 use App\Traits\HelperTrait;
 use App\Traits\TelegramTrait;
@@ -54,21 +55,26 @@ class ControllerJob implements ShouldQueue
         if (count($accounts) < 1) return false;
         $most_priority_account_short = $accounts[0];
 
+        $accounts_ids = [];
         foreach ($accounts as $account) {
             if (!is_null($account["priority"]) && $most_priority_account_short["priority"] > $account["priority"]) $most_priority_account_short = $account;
+            $accounts_ids[] = $account["id"];
         }
 
+        $accounts_ids = implode(", ", $accounts_ids);
         $most_priority_account = Account::where("id", $most_priority_account_short["id"])->first();
 
         if ($most_priority_account->fetching_now) {
             $this->generateControllerTask(["accounts" => $accounts, "usleep" => 100000], "checker");
+            $error_message = "Account $most_priority_account->email wasn't started checking because the account is being processed at time. So he was sent for re-entry with accounts $accounts_ids";
+            $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);
             return false;
         }
 
-        if(!$most_priority_account->booked) {
+        if (!$most_priority_account->booked) {
             $this->setActiveAccount($most_priority_account);
             CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account_short["id"], "proxy" => $data['proxy']])->onQueue("checker");
-            var_dump("Checker: Account: ".$most_priority_account_short["id"]." Priority: ".$most_priority_account_short['priority']);
+            var_dump("Checker: Account: " . $most_priority_account_short["id"] . " Priority: " . $most_priority_account_short['priority']);
         }
 
         $accounts_to_send = [];
@@ -84,9 +90,16 @@ class ControllerJob implements ShouldQueue
     {
         if (!array_key_exists("account_id", $data)) return false;
         $account = Account::where("id", $data["account_id"])->first();
-        if(!$account->booked) return false;
+
+        if (!$account->booked) {
+            $this->saveNowStartedError("Account $account->email wasn't started turbo because it was booked before",  $this->getAccountMode($account), $account);
+            return false;
+        }
+
         if ($account->fetching_now) {
+            $error_message = "Account $account->email wasn't started turbo because the account is being processed at time. So he was sent for re-entry";
             $this->generateControllerTask(["account_id" => $data["account_id"], "usleep" => 100000], "update-paid-cookies");
+            $this->saveNowStartedError($error_message, "turbo", $account);
             return false;
         }
 
@@ -125,6 +138,7 @@ class ControllerJob implements ShouldQueue
 
             if ($need_restart) {
                 $this->controllerJobDispatch(now()->addSecond());
+                $this->withoutAccountsError("All proxy and server data were used, so the task '$type' was redirected to reuse after one second");
             } else {
                 $task->delete();
                 $data['proxy'] = $proxy ?? null;
