@@ -369,10 +369,10 @@ trait HelperTrait
         return $next_account;
     }
 
-    private function changeActiveAccount($account, $next_time = null)
+    private function changeActiveAccount($account, $start_time, $next_time = null)
     {
         if (!is_null($next_time)) {
-            $time = strtotime($this->start_time . ' ' . $next_time);
+            $time = strtotime($start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
         }
         $account->finish_activity = date('Y-m-d H:i:s');
@@ -393,7 +393,7 @@ trait HelperTrait
 
         if ($account->count_requests >= $max_count_requests) {
             $block_time = 1;
-            $this->changeActiveAccount($account, "+$block_time hour");
+            $this->changeActiveAccount($account, $account_start_time,"+$block_time hour");
             //if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
             return null;
         }

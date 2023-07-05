@@ -536,7 +536,7 @@ trait SearchDateTrait
 
             if (array_key_exists('action_type', $res) && $res['action_type'] == "blocked") {
                 $account->count_blocked++;
-                if ($account->count_blocked >= 2) $this->changeActiveAccount($account, "+$this->block_time hour");
+                if ($account->count_blocked >= 2) $this->changeActiveAccount($account, $this->start_time,"+$this->block_time hour");
             }
         } else {
             $account->count_blocked = 0;
@@ -577,10 +577,11 @@ trait SearchDateTrait
         $account = $this->account;
         if (!$account) return true;
 
+        if(!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
         if ($account->count_requests >= $this->max_count_requests) {
             var_dump("this");
             $block_time = 1;
-            $this->changeActiveAccount($account, "+$block_time hour");
+            $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
             $account->fetching_now = false;
             $account->save();
