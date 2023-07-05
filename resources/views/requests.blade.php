@@ -90,13 +90,17 @@
                         <thead>
                         <tr>
                             <th width="10%" class="sorting_desc" data-sort="id">ID</th>
-                            <th data-sort="account_id">Account id</th>
-                            <th data-sort="account_priority">Account priority</th>
+                            <th data-sort="link">Link</th>
+                            <th data-sort="link_name">Link name</th>
                             <th data-sort="account_email">Account email</th>
-                            <th data-sort="account_mode">Account mode</th>
-                            <th data-sort="account_type">Account type</th>
-                            <th data-sort="error_description">Error description</th>
-                            <th data-sort="created_at">Created at</th>
+                            <th data-sort="mode_type">Account mode</th>
+                            <th data-sort="priority">Priority</th>
+                            <th data-sort="paid_type">Account type</th>
+                            <th data-sort="success">Success</th>
+                            <th data-sort="duration">Duration</th>
+                            <th data-sort="result">Result</th>
+                            <th data-sort="start_operation_time">Started at</th>
+                            <th data-sort="created_at">Ended at</th>
                         </tr>
                         </thead>
                         <tbody></tbody>
@@ -113,7 +117,18 @@
 <script>
     let timezoneOffset = null;
     const logs = {
-        keys: ["id", "account_id", "account_priority", "account_email", "account_mode", "account_type", "error_description", "created_at"],
+        keys: ["id",
+            "link",
+            "link_name",
+            "account_email",
+            "mode_type",
+            "priority",
+            "paid_type",
+            "success",
+            "duration",
+            "result",
+            "start_operation_time",
+            "created_at"],
         data: [],
         canShowMore: true,
         start: 0,

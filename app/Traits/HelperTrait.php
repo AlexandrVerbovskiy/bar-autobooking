@@ -5,11 +5,11 @@ namespace App\Traits;
 use App\Jobs\ControllerJob;
 use App\Models\Account;
 use App\Models\ControllerTask;
-use App\Models\CurlError;
 use App\Models\GlobalValue;
 use App\Models\LastLog;
 use App\Models\Log;
 use App\Models\Proxy;
+use App\Models\RequestLog;
 use App\Models\StaticModel;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
@@ -111,17 +111,46 @@ trait HelperTrait
         return $res;
     }
 
+    private function saveRequestResult($start_time, $message, $link, $success)
+    {
+        $account = $this->account;
+        if (!isset($account)) return;
+        $end_time = microtime(true);
+        $durationMilliseconds = ($end_time - $start_time) * 1000;
+
+        $timestamp = floor($start_time);
+        $start_operation_time = date("Y-m-d H:i:s", $timestamp);
+
+        RequestLog::create([
+            'link' => $link,
+            'link_name' => "Test",
+            'account_email' => $account->email,
+            'priority' => $account->priority,
+            'mode_type' => $this->getAccountMode($account),
+            'paid_type' => $account->paid_type,
+            'success' => $success,
+            'duration' => $durationMilliseconds,
+            'start_operation_time' => $start_operation_time,
+            'result' => $message
+        ]);
+    }
+
     private function guzzleWrapper($type, $url, $send_data)
     {
-        try {
-            $client = new Client();
-            $send_data = $this->addProxy($send_data);
-            $send_data['timeout'] = 40;
-            $send_data['verify'] = false;
+        $client = new Client();
+        $send_data = $this->addProxy($send_data);
+        $send_data['timeout'] = 40;
+        $send_data['verify'] = false;
 
-            return $client->request($type, $url, $send_data);
+        $start_time = microtime(true);
+        try {
+            $res = $client->request($type, $url, $send_data);
+            $this->saveRequestResult($start_time, "done", $url, true);
+            return $res;
         } catch (\Exception $e) {
             $message = $e->getMessage();
+            $this->saveRequestResult($start_time, $message, $url, false);
+
             if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
@@ -143,9 +172,9 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal")
+    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal", $account = null)
     {
-        $account = $this->account;
+        if (!isset($account)) $account = $this->account;
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -154,16 +183,17 @@ trait HelperTrait
             "available_date" => $new_date,
             "available_city" => $city,
             "start_operation_time" => $operation_time,
-            "mode_type" => $mode_type
+            "mode_type" => $mode_type,
+            "paid_type"=>$account->paid_type
         ];
 
         $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
-    private function saveErrorLog($message, $operation_time, $mode_type = "normal")
+    private function saveErrorLog($message, $operation_time, $mode_type = "normal", $account = null)
     {
-        $account = $this->account;
+        if (!isset($account)) $account = $this->account;
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -171,13 +201,31 @@ trait HelperTrait
             "success" => false,
             "error_message" => $message,
             "start_operation_time" => $operation_time,
-            "mode_type" => $mode_type
+            "mode_type" => $mode_type,
+            "paid_type"=>$account->paid_type
         ];
 
         $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
+    private function withoutAccountsError($message)
+    {
+        Log::create([
+            "account_id" => "-",
+            "account_email" => "-",
+            "priority" => "-",
+            "success" => false,
+            "error_message" => $message,
+            "start_operation_time" => date("Y-m-d H:i:s", time()),
+            "mode_type" => "-"
+        ]);
+    }
+
+    public function saveNowStartedError($message, $mode_type = "normal", $account = null)
+    {
+        $this->saveErrorLog($message, date("Y-m-d H:i:s", time()), $mode_type, $account);
+    }
 
     private function differenceTime()
     {
@@ -288,18 +336,6 @@ trait HelperTrait
     private function validateErrorMessage($message)
     {
         $account = $this->account;
-        if ($account) {
-            $mode_type = ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
-            CurlError::create([
-                "account_id" => $account->id,
-                "account_priority" => $account->priority,
-                "account_email" => $account->email,
-                "account_mode" => $mode_type,
-                "account_type" => $account->paid_type,
-                "error_description" => $message
-            ]);
-        }
-
         if (str_contains($message, "cURL error 5:")) {
             $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return true;
@@ -369,6 +405,11 @@ trait HelperTrait
         return $next_account;
     }
 
+    private function getAccountMode($account)
+    {
+        return ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
+    }
+
     private function changeActiveAccount($account, $start_time, $next_time = null)
     {
         if (!is_null($next_time)) {
@@ -394,8 +435,13 @@ trait HelperTrait
 
         if ($account->count_requests >= $max_count_requests) {
             $block_time = 1;
-            $this->changeActiveAccount($account, $account_start_time,"+$block_time hour");
+            $this->changeActiveAccount($account, $account_start_time, "+$block_time hour");
             //if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
+
+            $error_message = "Account $account->email has spent all hours on requests, so the booking attempt was skipped";
+            $type = $this->getAccountMode($account);
+            $this->saveNowStartedError($error_message, $type, $account);
+
             return null;
         }
 

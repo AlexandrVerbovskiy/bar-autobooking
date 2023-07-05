@@ -19,6 +19,7 @@ class Log extends Model
         'start_operation_time',
         'account_email',
         'mode_type',
-        'priority'
+        'priority',
+        'paid_type'
     ];
 }

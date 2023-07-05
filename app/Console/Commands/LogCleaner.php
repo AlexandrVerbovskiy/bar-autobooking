@@ -11,13 +11,23 @@ class LogCleaner extends Command
 {
     protected $signature = 'command:file-log-cleaner';
 
-    public function handle()
-    {
-        $filePath = storage_path('logs/laravel.log');
+    private function removeFile($filename){
+        $filePath = storage_path("logs/$filename.log");
         if (File::exists($filePath)) {
             var_dump("deleted");
             File::delete($filePath);
         }
+    }
+
+    public function handle()
+    {
+        $this->removeFile('laravel');
+        $this->removeFile('checker');
+        $this->removeFile('searcher');
+        $this->removeFile('controller');
+        $this->removeFile('sender-message');
+        $this->removeFile('update-paid-cookies');
+
         return Command::SUCCESS;
     }
 }

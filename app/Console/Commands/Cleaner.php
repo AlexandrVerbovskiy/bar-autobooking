@@ -36,7 +36,7 @@ class Cleaner extends Command
         $deleted = 0;
 
         do {
-            DB::table('curl_errors')
+            DB::table('requests_log')
                 ->where('created_at', '<', $oneWeekAgo)
                 ->limit($limit)
                 ->delete();

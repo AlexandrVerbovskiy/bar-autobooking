@@ -584,6 +584,7 @@ trait SearchDateTrait
             $block_time = 1;
             $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
+            $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
             $account->fetching_now = false;
             $account->save();
             return true;
