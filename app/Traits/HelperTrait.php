@@ -371,7 +371,6 @@ trait HelperTrait
 
     private function changeActiveAccount($account, $next_time = null)
     {
-        $account = $this->account;
         if (!is_null($next_time)) {
             $time = strtotime($this->start_time . ' ' . $next_time);
             $account->next_start_time = date('Y-m-d H:i:s', $time);
