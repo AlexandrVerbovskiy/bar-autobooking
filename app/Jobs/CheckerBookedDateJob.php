@@ -80,19 +80,17 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         if (isset($server_checked) && $server_checked) {
-            $account = $this->validate_account($account_id);
+            $this->account = $this->validate_account($account_id);
         }
 
         try {
-            if (isset($account) && $account) $this->base($account_id);
-        } catch (\Exception $e) {
+            $this->base();
+        }catch (\Exception $e){
             var_dump($e);
-            if (isset($account) && $account) {
-                $this->unpredictableError($account, $e, $this->start_time, "Checker");
-            }
+            $this->unpredictableError($e, $this->start_time, "Checker");
         } finally {
             $this->mainProxyDeactivate();
-            DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
+            DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);
         }
     }
 }

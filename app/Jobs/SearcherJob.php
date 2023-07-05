@@ -42,15 +42,16 @@ class SearcherJob implements ShouldQueue
      */
     public function handle()
     {
-        var_dump("Search id: ", $this->account_id);
-
+        $this->account = Account::where("id", $this->account_id)->first();
         $this->start_time = date("Y-m-d H:i:s", time());
+
         try {
             $proxy = $this->getted_proxy;
             $this->setProxy($proxy);
-            $this->base($this->account_id);
+            $this->base();
         }catch (\Exception $e){
             var_dump($e);
+            $this->unpredictableError($e, $this->start_time, "Searcher");
         } finally {
             $this->mainProxyDeactivate();
             DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);

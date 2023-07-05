@@ -96,10 +96,11 @@ trait HelperTrait
 
     private function defaultBlockedSessionTime()
     {
-        $accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();
+        //$accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();
         $frequency = StaticModel::where("key", "Execution frequency")->first()->value;
         $frequency = intval($frequency);
-        $blocked_account_duration = ($accounts_count - 1) * $frequency;
+        //$blocked_account_duration = ($accounts_count - 1) * $frequency;
+        $blocked_account_duration = 60 * 20 * $frequency;
         return "+$blocked_account_duration seconds";
     }
 
@@ -142,8 +143,9 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($account, $new_date, $city, $operation_time, $mode_type = "normal")
+    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal")
     {
+        $account = $this->account;
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -159,8 +161,9 @@ trait HelperTrait
         Log::create($data);
     }
 
-    private function saveErrorLog($account, $message, $operation_time, $mode_type = "normal")
+    private function saveErrorLog($message, $operation_time, $mode_type = "normal")
     {
+        $account = $this->account;
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -218,8 +221,9 @@ trait HelperTrait
         return json_encode(["cookie_name" => $cookie_name, "cookie_value" => $cookie_value, "cookie_domain" => $cookie_domain]);
     }
 
-    public function saveCookieAndLinkForAccount($account, $cookie, $link)
+    public function saveCookieAndLinkForAccount($cookie, $link)
     {
+        $account = $this->account;
         if ($account->paid_type != "unpaid" && $account->paid_type != "paid") return;
         $account->cookie = $this->convertCookieToJson($cookie);
         $account->start_point_link = $link;
@@ -239,8 +243,9 @@ trait HelperTrait
     }
 
 
-    private function unpredictableError($account, $e, $start_time, $type = "Unpredictable")
+    private function unpredictableError($e, $start_time, $type = "Unpredictable")
     {
+        $account = $this->account;
         try {
             $message = $type . "!";
             $has_account = isset($account) && $account;
@@ -254,7 +259,6 @@ trait HelperTrait
                 $account->finish_activity = date("Y-m-d H:i:s");
                 $account->save();
                 $this->saveErrorLog($account->id, $account->email, $message, $start_time);
-
                 $this->sendMessageDevBot($message);
             } else {
                 $this->sendMessageDevBot("Unknown:" . $message);
@@ -283,14 +287,15 @@ trait HelperTrait
 
     private function validateErrorMessage($message)
     {
-        if ($this->account) {
-            $mode_type = ($this->account->paid_type == "paid" && $this->account->turbo_mode_duration_hours > 0 && $this->account->normal_mode == 0) ? "turbo" : "normal";
+        $account = $this->account;
+        if ($account) {
+            $mode_type = ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
             CurlError::create([
-                "account_id" => $this->account->id,
-                "account_priority" => $this->account->priority,
-                "account_email" => $this->account->email,
+                "account_id" => $account->id,
+                "account_priority" => $account->priority,
+                "account_email" => $account->email,
                 "account_mode" => $mode_type,
-                "account_type" => $this->account->paid_type,
+                "account_type" => $account->paid_type,
                 "error_description" => $message
             ]);
         }
@@ -345,13 +350,12 @@ trait HelperTrait
         $account->finish_activity = null;
         $account->active_now = false;
         $account->fetching_now = true;
-
         $account->save();
 
         if ($account->paid_type == "paid") return null;
 
         $next_time = $this->defaultBlockedSessionTime();
-        if(is_null($account_start_time)) $account_start_time = date("Y-m-d H:i:s", time());
+        if (is_null($account_start_time)) $account_start_time = date("Y-m-d H:i:s", time());
         $time = strtotime($account_start_time . ' ' . $next_time);
         $account->next_start_time = date('Y-m-d H:i:s', $time);
         $account->save();
@@ -363,6 +367,17 @@ trait HelperTrait
         $next_account->active_now = true;
         $next_account->save();
         return $next_account;
+    }
+
+    private function changeActiveAccount($next_time = null)
+    {
+        $account = $this->account;
+        if (!is_null($next_time)) {
+            $time = strtotime($this->start_time . ' ' . $next_time);
+            $account->next_start_time = date('Y-m-d H:i:s', $time);
+        }
+        $account->finish_activity = date('Y-m-d H:i:s');
+        $account->save();
     }
 
     public function onSelectAccount($account_id, $account_start_time)
@@ -379,7 +394,7 @@ trait HelperTrait
 
         if ($account->count_requests >= $max_count_requests) {
             $block_time = 1;
-            $this->changeActiveAccount($account, "+$block_time hour");
+            $this->changeActiveAccount("+$block_time hour");
             //if ($account->paid_type === "paid") $this->sendMessageDevBot("Paid account $account->email spend all hours requests");
             return null;
         }

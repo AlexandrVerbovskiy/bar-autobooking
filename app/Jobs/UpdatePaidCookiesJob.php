@@ -48,6 +48,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
     {
         $this->start_time = date("Y-m-d H:i:s", time());
         $account = Account::where("id", $this->account_id)->first();
+        $this->account = $account;
 
         try {
             $proxy = $this->getted_proxy;
@@ -58,10 +59,10 @@ class UpdatePaidCookiesJob implements ShouldQueue
             $this->setActiveAccount($account);
 
             if (!$account->saved_login_details) {
-                $this->base($account->id);
+                $this->base();
             } else {
-                $res = $this->updateCookiesForPaid($account);
-                $this->logByRes($res, $account);
+                $res = $this->updateCookiesForPaid();
+                $this->logByRes($res);
                 $this->sendMessageByRes($res);
 
                 if (count(array_keys($res)) < 1) throw new \Exception("Unknown error");
@@ -95,6 +96,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
             $account->save();
         } catch (\Exception $e) {
             var_dump($e);
+            $this->unpredictableError($e, $this->start_time, "Turbo");
         } finally {
             $this->mainProxyDeactivate();
             DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);
