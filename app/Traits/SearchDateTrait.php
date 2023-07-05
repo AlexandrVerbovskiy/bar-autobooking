@@ -53,8 +53,9 @@ trait SearchDateTrait
         $account->save();
 
         $this->saveCookieAndLinkForAccount($operation_res["cookie"], $link);
-        $this->bookFirstPayedUserWithDateBefore($finded_date);
-
+        //$this->bookFirstPayedUserWithDateBefore($finded_date);
+        $this->bookFirstPayedUserWithDateBefore("2021-10-10");
+        var_dump("Sended: ".date("Y-m-d H:i:s", time()));
         return ["error" => false, "cookie" => $operation_res['cookie'], "link" => $link, "city" => $finded_city, "new_date" => $finded_date];
     }
 
@@ -309,7 +310,7 @@ trait SearchDateTrait
             $account->schedule_type = "reschedule";
 
             try {
-                $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                //$this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
@@ -506,11 +507,11 @@ trait SearchDateTrait
 
         $accounts_to_send = [];
         foreach ($accounts as $key => $obj_account) {
+            var_dump("Checker started: ", $obj_account->id);
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
         }
 
         var_dump($accounts_to_send);
-
         $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
     }
 
@@ -575,9 +576,10 @@ trait SearchDateTrait
     public function base()
     {
         $account = $this->account;
-        if(!$account) return true;
+        if (!$account) return true;
 
         if ($account->count_requests >= $this->max_count_requests) {
+            var_dump("this");
             $block_time = 1;
             $this->changeActiveAccount("+$block_time hour");
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
