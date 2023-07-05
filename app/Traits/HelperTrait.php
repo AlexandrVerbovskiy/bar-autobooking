@@ -383,7 +383,7 @@ trait HelperTrait
     public function onSelectAccount($account_id, $account_start_time)
     {
         if (is_null($account_id)) {
-            $account = Account::where("active_now", true)->first();
+            $account = Account::whereRaw("active_now = 1 AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->first();
             if (!$account) $account = $this->getFirstAccount();
         } else {
             $account = Account::where("id", $account_id)->first();
