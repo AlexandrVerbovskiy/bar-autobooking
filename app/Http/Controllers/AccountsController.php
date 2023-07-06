@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LastLog;
 use App\Traits\HelperTrait;
 use App\Traits\SiteOperationsTrait;
 use Illuminate\Http\Request;
@@ -161,6 +162,7 @@ class AccountsController
         $accounts = json_decode($request->getContent(), true);
         try {
             Account::truncate();
+            LastLog::truncate();
             foreach ($accounts as $key => $account) $accounts[$key]["priority"] = $key + 1;
             Account::insert($accounts);
             $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
