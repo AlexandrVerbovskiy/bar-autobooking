@@ -54,7 +54,6 @@
                                     <thead>
                                     <tr>
                                         <th scope="col">#</th>
-                                        <th scope="col">Priority</th>
                                         <th scope="col">Email</th>
                                         <th scope="col">Paid type</th>
                                         <th scope="col">Target date</th>
@@ -69,7 +68,7 @@
                                         <th scope="col">Actions</th>
                                     </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="sortable-table">
 
                                     </tbody>
                                 </table>
@@ -84,9 +83,28 @@
     <!--end row-->
 </div>
 </div>
+
 <div class="type-reset-popup-wrapper"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+<div class="modal fade" id="moveAccount" tabindex="-1" style="display: none;" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Move modal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                <button type="button" class="btn btn-primary" onclick="moveToAnotherPage()">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+<button id="moveAccountTrigger" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#moveAccount"
+        style="display: none;"></button>
+
+
 <script>
     const resetWrapper = document.querySelector(".type-reset-popup-wrapper");
     resetWrapper.addEventListener("click", () => {
@@ -96,9 +114,7 @@
     });
 
     const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity, handleChangeDuration)
-
-    const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking")
-
+    const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking");
     const closeFormBtnInit = () =>
         document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
 
@@ -116,16 +132,6 @@
         const prevDuration = elem.dataset.prevValue;
         if (Number(duration) < 0 || prevDuration == duration) return;
         post(<?= json_encode(url('change-duration')) ?>, {id, duration, type});
-    }
-
-    function handleChangePriority(elem, id) {
-        let priority = elem.value;
-        const prevValue = elem.dataset.prevValue;
-        console.log(priority, prevValue)
-        if ((priority != "" && Number(priority) < 1) || prevValue == priority) return;
-        if (priority == "") priority = null;
-        post(<?= json_encode(url('change-priority')) ?>, {id, priority}, () => elem.dataset.prevValue = priority);
-
     }
 
     function handleResetScheduleType(id, type, btn) {
@@ -182,15 +188,85 @@
     })
 </script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
 <script>
+    let movedId = null;
+    let movedPosition = null;
+    let moveLink = null;
+    const url = new URL(window.location.href);
+    const actualPage = url.searchParams.get('page') ?? 1;
+    const count = document.querySelector("[name=count]").value;
+    const priorityState = (actualPage - 1) * count;
+
     const tbody = document.querySelector('.accounts-table tbody');
+    const getTrsIdsPriorities = () => Array.from(tbody.querySelectorAll("tr")).map((item) => item.dataset.id);
+    let prevPriorities = getTrsIdsPriorities();
+
     new Sortable(tbody, {
-        direction: 'vertical',
+        onStart: function (event) {
+            event.item.classList.add('custom-cursor');
+        },
+        onChoose: function (event) {
+            console.log("this");
+        },
         onEnd: function (event) {
-            const items = event.target.querySelectorAll('tr');
-            const accounts = Array.from(items).map((item) => item.dataset.id);
-            console.log(accounts);
+            const accounts = getTrsIdsPriorities();
+            movedId = event.item.dataset.id;
+
+            const x = event.originalEvent.x;
+            const y = event.originalEvent.y;
+
+            const elementsOnMousePosition = document.elementsFromPoint(x, y)
+            const pageLinkElement = elementsOnMousePosition.find(element => element.matches('a.page-link'));
+
+            if (pageLinkElement) {
+                let link = pageLinkElement.href;
+                if (!link) return;
+
+                moveLink = link;
+                console.log(moveLink);
+                link = link.split("?")[1];
+                if (!link) return;
+
+                link = link.split("page=")[1];
+                if (!link) return;
+
+                link = link.split("&")[0];
+                document.querySelector("#moveAccountTrigger").click();
+
+                const email = event.item.dataset.email;
+                movedPosition = link * count;
+                document.querySelector("#moveAccount .modal-body").innerHTML = `Do you really want to move the account with mail <b>${email}</b> to position <b>${movedPosition}</b>`;
+            } else {
+                let startIndex = accounts.findIndex((value, index) => value !== prevPriorities[index]);
+                let endIndex = accounts.slice(startIndex).findIndex((value, index) => value === prevPriorities[startIndex + index]) + startIndex;
+                if (startIndex === -1) return;
+
+                //let from = startIndex + priorityState + 1;
+                let to = endIndex + priorityState;
+                if (accounts[startIndex] === movedId) {
+                    to = startIndex + priorityState + 1;
+                    //from = endIndex + priorityState;
+                }
+
+                tbody.querySelectorAll("tr").forEach((tr, index) => tr.querySelector("td").innerHTML = priorityState + index + 1)
+                prevPriorities = accounts;
+                movedPosition = to;
+                sendToChangePriority();
+            }
         }
     });
+
+    function moveToAnotherPage() {
+        sendToChangePriority(() => location.href = moveLink);
+    }
+
+    function sendToChangePriority(callback = () => {
+    }) {
+        post("{{url("/change-priority")}}", {
+            id: movedId,
+            priority: movedPosition
+        }, callback)
+    }
 </script>
 @include('layouts.footer')

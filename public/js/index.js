@@ -265,10 +265,10 @@ function citySelect(id, city, onChange) {
 function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChangeDuration, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
+    tr.dataset.email = data['email'];
     tr.style.height = "50px";
     tr.style.color = data['fetching_now'] == 1 ? 'lightgreen' : 'black';
 
-    const changeTypeInputHTML = `<input onchange="handleChangePriority(this, ${data['id']})" date-prev-value="${data['priority'] ?? ''}" type="number" value="${data['priority'] ?? ''}" min="0" class="priority">`;
     const paidTypeHTML = data['paid_type'] == "unpaid" ? "Notifications" : (data['booked'] ? "Notifications" : "Booking");
     let paidTypeAttributes = data['paid_type'] == "paid" ? `onclick="changeAlgoType(this, ${data['id']})" ` : "";
     paidTypeAttributes += data['paid_type'] == "paid" ? `style="cursor: pointer" ` : "";
@@ -278,8 +278,7 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChan
 
     //<td class="city">${data['city']}</td>
     tr.innerHTML =
-        `<td>${data['id']}</td>
-         <td class="position-relative">${changeTypeInputHTML}</td>
+        `<td>${data['priority']}</td>
          <td>${data['email']}
                   ${turboMode ? `<i title="the paid account is in turbo mode" class="fas fa-fire" style="cursor:pointer; color: #fd9d35!important;"></i>` : ""}
          </td>

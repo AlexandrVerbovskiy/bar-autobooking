@@ -14,6 +14,12 @@ class AccountsController
     use SiteOperationsTrait;
     use HelperTrait;
 
+    private function highestPriority()
+    {
+        $highest_priority_account = Account::orderBy('priority', 'desc')->first();
+        return ($highest_priority_account->priority ?? 0);
+    }
+
     public function all()
     {
         if (!auth()->check())
@@ -84,13 +90,14 @@ class AccountsController
             if (!is_null($data['id']) && $account->date != $data['date'])
                 $this->sendMessageDevBot("Date changed for account with id = " . $account->id . " from " . $account->date . " to " . $data['date']);
 
+            if (is_null($data['id'])) $account->priority = $this->highestPriority() + 1;
+
             $account->date = $data['date'];
             $account->city = $data['city'] ?? null;
             $account->save();
 
             return redirect()->to(url("/account-edit/" . $account["id"]))->with('success', "Account successfully saved");
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return redirect()
                 ->back()
                 ->with('error', $e->getMessage())
@@ -126,35 +133,39 @@ class AccountsController
         $accounts = json_decode($request->getContent(), true);
         try {
             $new_accounts_emails = [];
-            foreach ($accounts as $account) {
+            $highest_priority = $this->highestPriority();
+
+            foreach ($accounts as $key => $account) {
+                $accounts[$key]["priority"] = $highest_priority + $key + 1;
                 $new_accounts_emails[] = $account["email"];
             }
 
             $duplicated_accounts = Account::whereIn("email", $new_accounts_emails)->get();
             if ($duplicated_accounts->count() > 0) return json_encode(["error" => true, "message" => "Account " . $duplicated_accounts->first()->email . " was added before"]);
 
+            var_dump($accounts);
+            die;
+
             Account::insert($accounts);
             $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => $e->getMessage()]);
         }
     }
 
     public function rewriteAll(Request $request)
     {
-
         if (!auth()->check()) return json_encode(["error" => true, "message" => json_encode(auth()->check())]);
 
         $accounts = json_decode($request->getContent(), true);
         try {
             Account::truncate();
+            foreach ($accounts as $key => $account) $accounts[$key]["priority"] = $key + 1;
             Account::insert($accounts);
             $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => $e->getMessage()]);
         }
     }
@@ -167,13 +178,14 @@ class AccountsController
 
         try {
             $account = Account::where(['id' => $data['id']])->first();
-            if (!$account) {
-                return json_encode(["error" => true, "message" => "Account not found"]);
-            }
+            $priority = $account->priority;
+
+            if ($priority) Account::where("priority", ">", $priority)->update(['priority' => DB::raw('priority - 1')]);
+            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+
             $account->delete();
             return json_encode(["error" => false, "message" => "Account deleted successfully"]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong"]);
         }
     }
@@ -195,7 +207,6 @@ class AccountsController
             $account->save();
             return json_encode(["error" => false, "message" => "Account algorithm changed success", "status" => $account->booked]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong"]);
         }
     }
@@ -219,7 +230,6 @@ class AccountsController
             if ($account->avoid) $message = "Account hidden successfully";
             return json_encode(["error" => false, "message" => $message, "status" => $account->avoid]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong"]);
         }
     }
@@ -229,25 +239,28 @@ class AccountsController
         if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
         $data = json_decode($request->getContent(), true);
 
-        try {
-            $account = Account::where(['id' => $data['id']])->first();
-            if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
+        $account = Account::where(['id' => $data['id']])->first();
 
-            if ($data['priority'] !== null && (!is_numeric($data['priority']) || $data['priority'] < 1))
-                return json_encode(["error" => true, "message" => "Invalid priority value"]);
+        if (!$account) return json_encode(["error" => true, "message" => "Account not found"]);
 
-            if ($data['priority'] != $account->priority)
-                $this->sendMessageDevBot("Priority for account with id = " . $account->id . " was changed from " . $account->priority . " to " . $data['priority']);
+        $prev_priority = $account->priority;
+        $new_priority = $data['priority'];
+        $highest_priority = $this->highestPriority();
 
-            $account->priority = $data['priority'];
-            $account->save();
-
-            $message = "Account priority changed successfully";
-            return json_encode(["error" => false, "message" => $message]);
-        } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
-            return json_encode(["error" => true, "message" => "Something went wrong", "full_message" => $e->getMessage()]);
+        if($new_priority<$highest_priority) {
+            $account->priority = $new_priority;
+            if ($new_priority < $prev_priority) {
+                Account::where("priority", "<", $prev_priority)->where("priority", ">=", $new_priority)->update(['priority' => DB::raw('priority + 1')]);
+            } else {
+                Account::where("priority", ">", $prev_priority)->where("priority", "<=", $new_priority)->update(['priority' => DB::raw('priority - 1')]);
+            }
+        }else{
+            $account->priority = $highest_priority;
+            Account::where("priority", ">", $prev_priority)->where("priority", "<=", $highest_priority)->update(['priority' => DB::raw('priority - 1')]);
         }
+
+        $account->save();
+        return json_encode(["error" => false, "message" => "Priority changed success"]);
     }
 
     public function changeCity(Request $request)
@@ -264,7 +277,6 @@ class AccountsController
             $message = "Account target city changed successfully";
             return json_encode(["error" => false, "message" => $message]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong", "full_message" => $e->getMessage()]);
         }
     }
@@ -289,7 +301,6 @@ class AccountsController
             $message = "Account $type duration changed successfully";
             return json_encode(["error" => false, "message" => $message]);
         } catch (\Exception $e) {
-            file_put_contents("log.txt", $e->getMessage());
             return json_encode(["error" => true, "message" => "Something went wrong", "full_message" => $e->getMessage()]);
         }
     }

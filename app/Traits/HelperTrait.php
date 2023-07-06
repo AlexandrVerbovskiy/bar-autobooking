@@ -184,7 +184,7 @@ trait HelperTrait
             "available_city" => $city,
             "start_operation_time" => $operation_time,
             "mode_type" => $mode_type,
-            "paid_type"=>$account->paid_type
+            "paid_type" => $account->paid_type
         ];
 
         $this->saveLastLog($account->id, $data);
@@ -202,24 +202,34 @@ trait HelperTrait
             "error_message" => $message,
             "start_operation_time" => $operation_time,
             "mode_type" => $mode_type,
-            "paid_type"=>$account->paid_type
+            "paid_type" => $account->paid_type
         ];
 
         $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
-    private function withoutAccountsError($message)
+    private function withoutAccounts($success, $account_email, $time_started, $message)
     {
         Log::create([
-            "account_id" => "-",
-            "account_email" => "-",
-            "priority" => "-",
-            "success" => false,
+            "account_id" => 0,
+            "account_email" => $account_email,
+            "priority" => 0,
+            "success" => $success,
             "error_message" => $message,
-            "start_operation_time" => date("Y-m-d H:i:s", time()),
+            "start_operation_time" => $time_started,
             "mode_type" => "-"
         ]);
+    }
+
+    private function withoutAccountsError($message)
+    {
+        $this->withoutAccounts(false, null, date("Y-m-d H:i:s", time()), $message);
+    }
+
+    private function withoutAccountsSuccess($message, $started_time)
+    {
+        $this->withoutAccounts(true, $message, $started_time, null);
     }
 
     public function saveNowStartedError($message, $mode_type = "normal", $account = null)
@@ -371,12 +381,12 @@ trait HelperTrait
 
     public function getFirstAccount()
     {
-        return Account::whereRaw("!fetching_now AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
+        return Account::whereRaw("!fetching_now AND count_blocked < 2 AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
     public function getNextAccount($account_id)
     {
-        return Account::whereRaw("!fetching_now AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
+        return Account::whereRaw("!fetching_now AND count_blocked < 2 AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
     public function setActiveAccount($account, $account_start_time = null)

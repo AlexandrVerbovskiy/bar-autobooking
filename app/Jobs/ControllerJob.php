@@ -40,9 +40,12 @@ class ControllerJob implements ShouldQueue
         $account = $this->onSelectAccount($data["account_id"], $account_start_time);
 
         if (!$account) {
+            $count_blocked = Account::whereNot("paid_type", "paid")->where("count_blocked", ">=", "2")->count();
+            $this->withoutAccountsSuccess("The task did not start because no account was found for this operation. Number of blocked unpaid accounts $count_blocked", $account_start_time);
             return false;
         }
 
+        var_dump("count_blocked " . $account->count_blocked);
         $data["account_id"] = $account->id;
         SearcherJob::dispatch($data)->onQueue("searcher");
         return true;
@@ -92,7 +95,7 @@ class ControllerJob implements ShouldQueue
         $account = Account::where("id", $data["account_id"])->first();
 
         if ($account->booked) {
-            $this->saveNowStartedError("Account $account->email wasn't started turbo because it was booked before",  $this->getAccountMode($account), $account);
+            $this->saveNowStartedError("Account $account->email wasn't started turbo because it was booked before", $this->getAccountMode($account), $account);
             return false;
         }
 
