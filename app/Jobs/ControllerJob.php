@@ -91,7 +91,7 @@ class ControllerJob implements ShouldQueue
         if (!array_key_exists("account_id", $data)) return false;
         $account = Account::where("id", $data["account_id"])->first();
 
-        if (!$account->booked) {
+        if ($account->booked) {
             $this->saveNowStartedError("Account $account->email wasn't started turbo because it was booked before",  $this->getAccountMode($account), $account);
             return false;
         }

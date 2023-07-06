@@ -69,7 +69,7 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         if ($account->booked) {
-            $this->saveNowStartedError("Account $account->email wasn't started turbo because it was booked before",  $this->getAccountMode($account), $account);
+            $this->saveNowStartedError("Account $account->email wasn't started checking because it was booked before",  $this->getAccountMode($account), $account);
             return false;
         }
         return $account;
