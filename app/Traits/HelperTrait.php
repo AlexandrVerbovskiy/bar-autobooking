@@ -113,7 +113,6 @@ trait HelperTrait
 
     private function saveRequestResult($start_time, $message, $link, $success)
     {
-        var_dump("res");
         $account = $this->account;
         if (!isset($account)) return;
         $end_time = microtime(true);

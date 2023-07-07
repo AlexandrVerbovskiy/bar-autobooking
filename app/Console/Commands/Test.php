@@ -66,7 +66,7 @@ class Test extends Command
                 $this->bookFirstPayedUserWithDateBefore("2021-10-10");
                 break;
             case 5:
-                for($i=0; $i < 300;$i++){
+                for($i=0; $i < 1200;$i++){
                     for($j=0; $j < 15;$j++){
                         $this->generateControllerTask([], "test1");
                     }
