@@ -8,7 +8,6 @@ use App\Traits\SiteOperationsTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use \App\Models\Account;
-use Illuminate\Support\Facades\Response;
 
 class AccountsController
 {

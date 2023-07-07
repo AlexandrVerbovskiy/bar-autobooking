@@ -12,18 +12,7 @@ trait SearchDateTrait
     use TelegramTrait;
     use SiteOperationsTrait;
 
-    public $block_time = null;
-    public $max_count_requests = null;
-    public $count_visited = null;
     public $account = null;
-
-    public function bindConstants()
-    {
-        $this->block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
-        $this->max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
-        $this->count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
-
-    }
 
     public function unpaidUsersAlgorithm($appointment_info)
     {
@@ -53,8 +42,8 @@ trait SearchDateTrait
         $account->save();
 
         $this->saveCookieAndLinkForAccount($operation_res["cookie"], $link);
-        //$this->bookFirstPayedUserWithDateBefore($finded_date);
-        var_dump("Sended: ".date("Y-m-d H:i:s", time()));
+        $this->bookFirstPayedUserWithDateBefore($finded_date);
+        var_dump("Sended: " . date("Y-m-d H:i:s", time()));
         return ["error" => false, "cookie" => $operation_res['cookie'], "link" => $link, "city" => $finded_city, "new_date" => $finded_date];
     }
 
@@ -182,6 +171,7 @@ trait SearchDateTrait
             }
         }
 
+        var_dump("1");
         if ($account->paid_type != "paid") {
             $account->paid_type = "paid";
             $account->avoid = true;
@@ -497,10 +487,23 @@ trait SearchDateTrait
     public
     function bookFirstPayedUserWithDateBefore($date)
     {
-        $accounts = DB::table('accounts')
-            ->whereRaw("count_requests < $this->max_count_requests AND count_blocked < 2 AND booked=0 AND paid_type = 'paid' AND date > '$date' AND (finded_date is null or finded_date > '$date')")
+        $relevant_date_accounts = DB::table('accounts')
+            ->where("date", ">", $date)
+            ->where("paid_type", "paid")
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
+
+        $accounts = [];
+        foreach ($relevant_date_accounts as $account) {
+            $res_checking = $this->checkAccountToBookingBeforeTrying($account, $date);
+            if (!$res_checking) continue;
+
+            if ($account->next_start_time > date('Y-m-d H:i:s')) {
+                $this->saveNowStartedError("'Next start time' higher than now. Account: $account->email", $this->getAccountMode($account), $account);
+                continue;
+            }
+            $accounts[] = $account;
+        }
 
         if (count($accounts) < 1) return;
 
@@ -511,7 +514,7 @@ trait SearchDateTrait
         }
 
         var_dump($accounts_to_send);
-        $this->generateControllerTask(["accounts" => $accounts_to_send], "checker");
+        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $date], "checker");
     }
 
     private function changeUserStatusByRes($res)
@@ -536,7 +539,7 @@ trait SearchDateTrait
 
             if (array_key_exists('action_type', $res) && $res['action_type'] == "blocked") {
                 $account->count_blocked++;
-                if ($account->count_blocked >= 2) $this->changeActiveAccount($account, $this->start_time,"+$this->block_time hour");
+                if ($account->count_blocked >= 2) $this->changeActiveAccount($account, $this->start_time, "+$this->block_time hour");
             }
         } else {
             $account->count_blocked = 0;
@@ -577,7 +580,7 @@ trait SearchDateTrait
         $account = $this->account;
         if (!$account) return true;
 
-        if(!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
+        if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
             var_dump("this");

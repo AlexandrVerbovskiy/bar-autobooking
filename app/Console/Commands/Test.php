@@ -57,13 +57,13 @@ class Test extends Command
                 }
                 break;
             case 2:
-                $this->generateControllerTask(["account_id" => null], "searcher");
+                $this->generateControllerTask(["account_id" => $account_id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
                 break;
             case 3:
-                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]]], "checker");
+                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]], "triggered_date" => "2022-12-11"], "checker");
                 break;
             case 4:
-                $this->bookFirstPayedUserWithDateBefore("2021-10-10");
+                $this->bookFirstPayedUserWithDateBefore("2022-12-10");
                 break;
             case 5:
                 for($i=0; $i < 1200;$i++){
@@ -71,15 +71,15 @@ class Test extends Command
                         $this->generateControllerTask([], "test1");
                     }
 
-                    for($j=0; $j < 15;$j++){
+                    for ($j = 0; $j < 15; $j++) {
                         $this->generateControllerTask([], "test2");
                     }
 
-                    for($j=0; $j < 1;$j++){
+                    for ($j = 0; $j < 1; $j++) {
                         $this->generateControllerTask([], "test3");
                     }
 
-                    for($j=0; $j < 3;$j++){
+                    for ($j = 0; $j < 3; $j++) {
                         $this->generateControllerTask([], "test4");
                     }
                 }
