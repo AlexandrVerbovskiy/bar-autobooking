@@ -53,7 +53,7 @@ trait SearchDateTrait
         $account->save();
 
         $this->saveCookieAndLinkForAccount($operation_res["cookie"], $link);
-        $this->bookFirstPayedUserWithDateBefore($finded_date);
+        //$this->bookFirstPayedUserWithDateBefore($finded_date);
         var_dump("Sended: ".date("Y-m-d H:i:s", time()));
         return ["error" => false, "cookie" => $operation_res['cookie'], "link" => $link, "city" => $finded_city, "new_date" => $finded_date];
     }

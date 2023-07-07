@@ -2,14 +2,13 @@
 
 namespace App\Jobs;
 
+use App\Jobs\TestJob;
 use App\Models\Account;
 use App\Models\ControllerTask;
 use App\Models\GlobalValue;
-use App\Models\Log;
 use App\Models\Proxy;
 use App\Traits\HelperTrait;
 use App\Traits\TelegramTrait;
-use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -113,6 +112,12 @@ class ControllerJob implements ShouldQueue
         return true;
     }
 
+    private function onTestControlling($data, $queue)
+    {
+        TestJob::dispatch($data)->onQueue($queue);
+        return true;
+    }
+
     /**
      * Execute the job.
      *
@@ -153,6 +158,14 @@ class ControllerJob implements ShouldQueue
                     $res = $this->onCheckerControlling($data);
                 } else if ($type == "update-paid-cookies") {
                     $res = $this->onUpdatePaidCookiesControlling($data);
+                } else if ($type === "test1") {
+                    $res = $this->onTestControlling($data, "test1");
+                } else if ($type === "test2") {
+                    $res = $this->onTestControlling($data, "test2");
+                } else if ($type === "test3") {
+                    $res = $this->onTestControlling($data, "test3");
+                } else if ($type === "test4") {
+                    $res = $this->onTestControlling($data, "test4");
                 }
 
                 if ($res) {

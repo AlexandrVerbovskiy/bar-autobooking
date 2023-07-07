@@ -65,6 +65,25 @@ class Test extends Command
             case 4:
                 $this->bookFirstPayedUserWithDateBefore("2021-10-10");
                 break;
+            case 5:
+                for($i=0; $i < 300;$i++){
+                    for($j=0; $j < 15;$j++){
+                        $this->generateControllerTask([], "test1");
+                    }
+
+                    for($j=0; $j < 15;$j++){
+                        $this->generateControllerTask([], "test2");
+                    }
+
+                    for($j=0; $j < 1;$j++){
+                        $this->generateControllerTask([], "test3");
+                    }
+
+                    for($j=0; $j < 3;$j++){
+                        $this->generateControllerTask([], "test4");
+                    }
+                }
+                break;
             default:
                 var_dump("what do you want");
                 break;
