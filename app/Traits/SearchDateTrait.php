@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\StaticModel;
 use App\Models\Statistic;
 use Illuminate\Support\Facades\DB;
+use Mockery\Exception;
 
 trait SearchDateTrait
 {
@@ -299,7 +300,13 @@ trait SearchDateTrait
             $account->schedule_type = "reschedule";
 
             try {
-                $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                if(!$success_booked) {
+                    $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                    $this->saveErrorLog($this->account." was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $operation_res['date']);
+                    if(!$success_booked)
+                        throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
+                }
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;

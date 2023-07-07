@@ -27,7 +27,7 @@ trait SiteOperationsTrait
 
     private function setProxy($proxy)
     {
-        if($proxy) var_dump("Started $proxy->id");
+        if ($proxy) var_dump("Started $proxy->id");
         else var_dump("Started server ip");
         if (!$proxy) return;
         $proxy->active = true;
@@ -358,8 +358,14 @@ trait SiteOperationsTrait
 
         $response = $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
         $body = $response->getBody()->getContents();
-        $fileName = "public/bookings/".$email.".json";
+
+        $crawler = new Crawler($body);
+        $appointment_form = $crawler->filter('#appointment-form');
+
+        $fileName = "public/bookings/" . $email . ".json";
         Storage::put($fileName, $body);
+
+        return $appointment_form->count() > 0;
     }
 
     public
