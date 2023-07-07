@@ -67,7 +67,7 @@ class ControllerJob implements ShouldQueue
         $most_priority_account = Account::where("id", $most_priority_account_short["id"])->first();
 
         if ($most_priority_account->fetching_now) {
-            $this->generateControllerTask(["accounts" => $accounts, "usleep" => 100000], "checker");
+            $this->generateControllerTask(["accounts" => $accounts, "triggered_date" => $data["triggered_date"], "usleep" => 100000], "checker");
             $error_message = "Account $most_priority_account->email wasn't started checking because the account is being processed at time. So he was sent for re-entry with accounts $accounts_ids";
             $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);
             return false;
@@ -75,7 +75,7 @@ class ControllerJob implements ShouldQueue
 
         if (!$most_priority_account->booked) {
             $this->setActiveAccount($most_priority_account);
-            CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account_short["id"], "proxy" => $data['proxy']])->onQueue("checker");
+            CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account_short["id"], "triggered_date" => $data["triggered_date"], "proxy" => $data['proxy']])->onQueue("checker");
             var_dump("Checker: Account: " . $most_priority_account_short["id"] . " Priority: " . $most_priority_account_short['priority']);
         }
 
@@ -84,7 +84,7 @@ class ControllerJob implements ShouldQueue
             if ($account["id"] != $most_priority_account_short["id"]) $accounts_to_send[] = $account;
         }
 
-        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "usleep" => 100000], "checker");
+        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $data["triggered_date"], "usleep" => 100000], "checker");
         return true;
     }
 
@@ -148,24 +148,28 @@ class ControllerJob implements ShouldQueue
                 $this->controllerJobDispatch(now()->addSecond());
                 $this->withoutAccountsError("All proxy and server data were used, so the task '$type' was redirected to reuse after one second");
             } else {
-                $task->delete();
-                $data['proxy'] = $proxy ?? null;
+                try {
+                    $task->delete();
+                    $data['proxy'] = $proxy ?? null;
 
-                $res = false;
-                if ($type == "searcher") {
-                    $res = $this->onSearcherControlling($data);
-                } else if ($type == "checker") {
-                    $res = $this->onCheckerControlling($data);
-                } else if ($type == "update-paid-cookies") {
-                    $res = $this->onUpdatePaidCookiesControlling($data);
-                } else if ($type === "test1") {
-                    $res = $this->onTestControlling($data, "test1");
-                } else if ($type === "test2") {
-                    $res = $this->onTestControlling($data, "test2");
-                } else if ($type === "test3") {
-                    $res = $this->onTestControlling($data, "test3");
-                } else if ($type === "test4") {
-                    $res = $this->onTestControlling($data, "test4");
+                    $res = false;
+                    if ($type == "searcher") {
+                        $res = $this->onSearcherControlling($data);
+                    } else if ($type == "checker") {
+                        $res = $this->onCheckerControlling($data);
+                    } else if ($type == "update-paid-cookies") {
+                        $res = $this->onUpdatePaidCookiesControlling($data);
+                    } else if ($type === "test1") {
+                        $res = $this->onTestControlling($data, "test1");
+                    } else if ($type === "test2") {
+                        $res = $this->onTestControlling($data, "test2");
+                    } else if ($type === "test3") {
+                        $res = $this->onTestControlling($data, "test3");
+                    } else if ($type === "test4") {
+                        $res = $this->onTestControlling($data, "test4");
+                    }
+                }catch (\Exception $e){
+                    var_dump($e->getMessage());
                 }
 
                 if ($res) {

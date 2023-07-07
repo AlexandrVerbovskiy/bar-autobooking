@@ -20,6 +20,7 @@ class Log extends Model
         'account_email',
         'mode_type',
         'priority',
-        'paid_type'
+        'paid_type',
+        'triggered_date'
     ];
 }

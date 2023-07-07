@@ -24,6 +24,7 @@ class Account extends Model
         'city',
         'schedule_type',
         'link',
-        'cookie'
+        'cookie',
+        'prev_triggered_date'
     ];
 }

@@ -108,12 +108,15 @@
                     <thead>
                     <tr>
                         <th width="10%" class="sorting_desc" data-sort="id">ID</th>
+
                         @foreach($success_keys as $key)
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
+
                         <th data-sort="mode_type">Mode type</th>
                         <th data-sort="available_date">Available Date</th>
                         <th data-sort="available_city">Available City</th>
+                        <th data-sort="triggered_date">Triggered Date</th>
                         <th width="20%" data-sort="start_operation_time">Start date</th>
                         <th width="20%" data-sort="created_at">End date</th>
                     </tr>
@@ -124,11 +127,14 @@
                     <thead>
                     <tr>
                         <th width="10%" class="sorting_desc" data-sort="id">ID</th>
+
                         @foreach($errors_keys as $key)
                             <th data-sort="{{$key["key"]}}">{{$key["title"]}}</th>
                         @endforeach
+
                         <th data-sort="mode_type">Mode type</th>
                         <th data-sort="error_message">Message</th>
+                        <th data-sort="triggered_date">Triggered Date</th>
                         <th width="20%" data-sort="start_operation_time">Start date</th>
                         <th width="20%" data-sort="created_at">End date</th>
                     </tr>
@@ -148,8 +154,8 @@
     let timezoneOffset = null;
     const customSuccessKeys = @json(array_map(fn($elem) => $elem["key"], $success_keys));
     const customErrorsKeys = @json(array_map(fn($elem) => $elem["key"], $errors_keys));
-    const successKeys = ["id", ...customSuccessKeys, "mode_type", "available_date", "available_city", "start_operation_time", "created_at"];
-    const errorsKeys = ["id", ...customErrorsKeys, "mode_type", "error_message", "start_operation_time", "created_at"];
+    const successKeys = ["id", ...customSuccessKeys, "mode_type", "available_date", "available_city", "triggered_date", "start_operation_time", "created_at"];
+    const errorsKeys = ["id", ...customErrorsKeys, "mode_type", "error_message", "triggered_date", "start_operation_time", "created_at"];
 
     const logs = {
         "success": {

@@ -14,7 +14,6 @@ use App\Models\StaticModel;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Cookie\SetCookie;
-use GuzzleHttp\Exception\RequestException;
 use DateTime;
 use DateTimeZone;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +21,19 @@ use Illuminate\Support\Facades\DB;
 trait HelperTrait
 {
     use TelegramTrait;
+
+    public $block_time = null;
+    public $max_count_requests = null;
+    public $count_visited = null;
+    public $max_request_time = null;
+
+    public function bindConstants()
+    {
+        $this->block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
+        $this->max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
+        $this->count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
+        $this->max_request_time = StaticModel::where("key", "Maximum waiting time for a response from the site(seconds)")->first()->value;
+    }
 
     private function setProxyStatus($proxy, $status)
     {
@@ -113,7 +125,6 @@ trait HelperTrait
 
     private function saveRequestResult($start_time, $message, $link, $success)
     {
-        var_dump("res");
         $account = $this->account;
         if (!isset($account)) return;
         $end_time = microtime(true);
@@ -128,7 +139,7 @@ trait HelperTrait
             'account_email' => $account->email,
             'priority' => $account->priority,
             'mode_type' => $this->getAccountMode($account),
-            'paid_type' => $account->paid_type,
+            'paid_type' => $account->paid_type ?? "-",
             'success' => $success,
             'duration' => $durationMilliseconds,
             'start_operation_time' => $start_operation_time,
@@ -140,7 +151,7 @@ trait HelperTrait
     {
         $client = new Client();
         $send_data = $this->addProxy($send_data);
-        $send_data['timeout'] = 40;
+        $send_data['timeout'] = $this->max_request_time ?? 5;
         $send_data['verify'] = false;
 
         $start_time = microtime(true);
@@ -173,9 +184,13 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal", $account = null)
+    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal", $account = null, $triggered_date=null)
     {
         if (!isset($account)) $account = $this->account;
+        if(!isset($triggered_date)){
+            if(isset($this->triggered_date))$triggered_date = $this->triggered_date;
+        }
+
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -185,16 +200,21 @@ trait HelperTrait
             "available_city" => $city,
             "start_operation_time" => $operation_time,
             "mode_type" => $mode_type,
-            "paid_type" => $account->paid_type
+            "paid_type" => $account->paid_type,
+            "triggered_date" =>$triggered_date
         ];
 
         $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
-    private function saveErrorLog($message, $operation_time, $mode_type = "normal", $account = null)
+    private function saveErrorLog($message, $operation_time, $mode_type = "normal", $account = null, $triggered_date=null)
     {
         if (!isset($account)) $account = $this->account;
+        if(!isset($triggered_date)){
+            if(isset($this->triggered_date))$triggered_date = $this->triggered_date;
+        }
+
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -203,7 +223,8 @@ trait HelperTrait
             "error_message" => $message,
             "start_operation_time" => $operation_time,
             "mode_type" => $mode_type,
-            "paid_type" => $account->paid_type
+            "paid_type" => $account->paid_type,
+            "triggered_date" =>$triggered_date
         ];
 
         $this->saveLastLog($account->id, $data);
@@ -233,9 +254,9 @@ trait HelperTrait
         $this->withoutAccounts(true, $message, $started_time, null);
     }
 
-    public function saveNowStartedError($message, $mode_type = "normal", $account = null)
+    public function saveNowStartedError($message, $mode_type = "normal", $account = null, $triggered_date = null)
     {
-        $this->saveErrorLog($message, date("Y-m-d H:i:s", time()), $mode_type, $account);
+        $this->saveErrorLog($message, date("Y-m-d H:i:s", time()), $mode_type, $account, $triggered_date);
     }
 
     private function differenceTime()
@@ -408,7 +429,9 @@ trait HelperTrait
         $account->save();
 
         $next_account = $this->getNextAccount($account->id);
-        if (!$next_account) $next_account = $this->getFirstAccount();
+        if (!$next_account) {
+            $next_account = $this->getFirstAccount();
+        }
         if (!$next_account) return false;
 
         $next_account->active_now = true;
@@ -458,5 +481,35 @@ trait HelperTrait
 
         if (!$account->fetching_now) $this->setActiveAccount($account, $account_start_time);
         return $account;
+    }
+
+    public function checkAccountToBookingBeforeTrying($account, $date)
+    {
+        $prev_finded_date = $account->finded_date;
+        if (!is_null($prev_finded_date) && ($prev_finded_date < $date)) {
+            $this->saveNowStartedError("Account $account->email has previously booked date better than the '$date', so the booking attempt was skipped", $this->getAccountMode($account), $account, $date);
+            return false;
+        }
+
+        if ($account->prev_triggered_date == $date) {
+            $this->saveNowStartedError("Account $account->email has previous verified date and it is equal to the current one('$date'), so the booking attempt was skipped", $this->getAccountMode($account), $account, $date);
+            return false;
+        }
+
+        if (intval($account->count_requests) - intval($account->turbo_mode_requests_per_hours_done) >= $this->max_count_requests) {
+            $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account, $date);
+            return false;
+        }
+
+        if ($account->count_blocked >= 2) {
+            $this->saveNowStartedError("Account $account->email was blocked before, so the booking attempt was skipped", $this->getAccountMode($account), $account, $date);
+            return false;
+        }
+
+        if ($account->booked) {
+            $this->saveNowStartedError("Account $account->email wasn't started checking because it was booked before", $this->getAccountMode($account), $account, $date);
+            return false;
+        }
+        return true;
     }
 }

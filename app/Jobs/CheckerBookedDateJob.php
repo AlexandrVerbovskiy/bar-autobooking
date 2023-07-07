@@ -22,7 +22,7 @@ class CheckerBookedDateJob implements ShouldQueue
 
     private $account_id = null;
     private $start_time = null;
-
+    private $triggered_date = null;
     /**
      * Create a new job instance.
      *
@@ -31,6 +31,7 @@ class CheckerBookedDateJob implements ShouldQueue
     public function __construct($data)
     {
         $this->account_id = $data['account_id'];
+        $this->triggered_date = $data['triggered_date'];
         $this->setProxy($data["proxy"] ?? null);
         $this->bindConstants();
     }
@@ -53,25 +54,12 @@ class CheckerBookedDateJob implements ShouldQueue
             return false;
         }
 
-        if ($account->paid_type != "paid") {
-            $this->saveNowStartedError("Account: $account->email is not payed", "normal", $account);
-            return false;
-        }
+        $res = $this->checkAccountToBookingBeforeTrying($account, $this->triggered_date);
+        if(!$res) return false;
 
-        if ($account->next_start_time > date('Y-m-d H:i:s')) {
-            $this->saveNowStartedError("'Next start time' higher than now. Account: $account->email", $this->getAccountMode($account), $account);
-            return false;
-        }
+        $account->prev_triggered_date = $this->triggered_date;
+        $account->save();
 
-        if (intval($account->count_requests) - intval($account->turbo_mode_requests_per_hours_done) >= $this->max_count_requests) {
-            $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
-            return false;
-        }
-
-        if ($account->booked) {
-            $this->saveNowStartedError("Account $account->email wasn't started checking because it was booked before",  $this->getAccountMode($account), $account);
-            return false;
-        }
         return $account;
     }
 
