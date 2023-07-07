@@ -87,6 +87,7 @@ class CheckerBookedDateJob implements ShouldQueue
             var_dump($e);
             $this->unpredictableError($e, $this->start_time, "Checker");
         } finally {
+            var_dump("this");
             $this->mainProxyDeactivate();
             DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);
         }

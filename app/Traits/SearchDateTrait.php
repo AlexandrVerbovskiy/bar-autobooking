@@ -299,7 +299,7 @@ trait SearchDateTrait
             $account->schedule_type = "reschedule";
 
             try {
-                //$this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
@@ -360,10 +360,10 @@ trait SearchDateTrait
         try {
             if (is_null($account->cookie)) throw new \Exception("401 unauthorized");
             $cookie = $this->cookieJarFromJson($account->cookie);
-            $res = $this->findBestDate($cookie, $actual_cities, $token, $account);
+            $res = $this->findBestDate($cookie, $actual_cities, $token);
         } catch (\Exception $e) {
             if (!str_contains(strtolower($e->getMessage()), "401 unauthorized"))
-                return ["error" => true, 'type' => "unpredictable", "message" => $e->getMessage()];
+                return ["error" => true, 'type' => "unpredictable", "message" => "12".$e->getMessage()];
 
             $this->sendMessageDevBot("Cookies error: $account->email");
             $res_getting_form = $this->signInFormInfo();
@@ -583,7 +583,6 @@ trait SearchDateTrait
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
-            var_dump("this");
             $block_time = 1;
             $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");

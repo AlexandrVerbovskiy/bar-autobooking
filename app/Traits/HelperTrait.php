@@ -338,7 +338,8 @@ trait HelperTrait
                 $account->fetching_now = false;
                 $account->finish_activity = date("Y-m-d H:i:s");
                 $account->save();
-                $this->saveErrorLog($account->id, $account->email, $message, $start_time);
+
+                $this->saveErrorLog($message, $start_time, $this->getAccountMode($account));
                 $this->sendMessageDevBot($message);
             } else {
                 $this->sendMessageDevBot("Unknown:" . $message);

@@ -48,7 +48,6 @@ class Test extends Command
                 try {
                     $this->account = Account::where("id", $account_id)->first();
                     $res = $this->base();
-                    var_dump($res);
                 } catch (\Exception $e) {
                     var_dump($e);
                 } finally {
@@ -82,6 +81,65 @@ class Test extends Command
                     for ($j = 0; $j < 3; $j++) {
                         $this->generateControllerTask([], "test4");
                     }
+                }
+                break;
+            case 6:
+                $account_id = $this->argument('id');
+                $this->start_time = date("Y-m-d H:i:s", time());
+                $account = Account::where("id", $account_id)->first();
+                $this->account = $account;
+
+                try {
+                    $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+                    $this->setProxy($proxy);
+
+                    if (!$account) throw new \Exception("Account wasn't find");
+
+                    $this->setActiveAccount($account);
+
+                    if (!$account->saved_login_details) {
+                        $this->base();
+                    } else {
+                        $res = $this->updateCookiesForPaid();
+                        $this->logByRes($res);
+                        $this->sendMessageByRes($res);
+
+                        if (count(array_keys($res)) < 1) throw new \Exception("Unknown error");
+
+                        if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
+                            $account->count_blocked++;
+                            if ($account->count_blocked >= 2) {
+                                $time = strtotime($this->start_time . ' ' . "+$this->block_time hour");
+                                //$account->next_start_time = date('Y-m-d H:i:s', $time);
+                                $account->finish_activity = date('Y-m-d H:i:s');
+                                $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
+                                $account->next_reset_mode_time = null;
+                                $account->normal_mode = false;
+                                $account->turbo_mode_requests_done = 0;
+                                $this->sendMessageDevBot("UpdatePaidCookies. $account->email was banned");
+                            }
+                        } else {
+                            $account->turbo_mode_requests_done++;
+                            if ($account->turbo_mode_requests_done >= ($account->turbo_mode_duration_hours * 3 + 1)) {
+                                $time = strtotime($this->start_time . ' ' . "+$account->normal_mode_duration_hours hour");
+                                $account->next_reset_mode_time = date('Y-m-d H:i:s', $time);
+                                $account->normal_mode = true;
+                            } else {
+                                $time = strtotime($this->start_time . ' ' . "+20 minute");
+                                $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
+                            }
+                        }
+                    }
+
+                    $account->turbo_mode_requests_per_hours_done++;
+                    $account->save();
+                } catch (\Exception $e) {
+                    var_dump($e);
+                    $this->unpredictableError($e, $this->start_time, "Turbo");
+                } finally {
+                    var_dump("this");
+                    $this->mainProxyDeactivate();
+                    DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
                 }
                 break;
             default:

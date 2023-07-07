@@ -58,6 +58,18 @@ class UpdatePaidCookiesJob implements ShouldQueue
 
             $this->setActiveAccount($account);
 
+            if (($account->turbo_mode_requests_done + 1) >= ($account->turbo_mode_duration_hours * 3 + 1)) {
+                $time = strtotime($this->start_time . ' ' . "+$account->normal_mode_duration_hours hour");
+                $account->normal_mode = true;
+            } else {
+                $time = strtotime($this->start_time . ' ' . "+20 minute");
+            }
+
+            $account->turbo_mode_requests_done++;
+            $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
+            $account->turbo_mode_requests_per_hours_done++;
+            $account->save();
+
             if (!$account->saved_login_details) {
                 $this->base();
             } else {
@@ -66,7 +78,6 @@ class UpdatePaidCookiesJob implements ShouldQueue
                 $this->sendMessageByRes($res);
 
                 if (count(array_keys($res)) < 1) throw new \Exception("Unknown error");
-
                 if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
                     $account->count_blocked++;
                     if ($account->count_blocked >= 2) {
@@ -79,25 +90,13 @@ class UpdatePaidCookiesJob implements ShouldQueue
                         $account->turbo_mode_requests_done = 0;
                         $this->sendMessageDevBot("UpdatePaidCookies. $account->email was banned");
                     }
-                } else {
-                    $account->turbo_mode_requests_done++;
-                    if ($account->turbo_mode_requests_done >= ($account->turbo_mode_duration_hours * 3 + 1)) {
-                        $time = strtotime($this->start_time . ' ' . "+$account->normal_mode_duration_hours hour");
-                        $account->next_reset_mode_time = date('Y-m-d H:i:s', $time);
-                        $account->normal_mode = true;
-                    } else {
-                        $time = strtotime($this->start_time . ' ' . "+20 minute");
-                        $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
-                    }
                 }
             }
-
-            $account->turbo_mode_requests_per_hours_done++;
-            $account->save();
         } catch (\Exception $e) {
             var_dump($e);
             $this->unpredictableError($e, $this->start_time, "Turbo");
         } finally {
+            var_dump("this");
             $this->mainProxyDeactivate();
             DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);
         }

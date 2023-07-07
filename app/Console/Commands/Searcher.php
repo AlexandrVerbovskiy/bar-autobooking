@@ -56,15 +56,14 @@ class Searcher extends Command
                 $this->sendMessageDevBot("Server blocked, selected account $account->email");
                 $this->generateControllerTask(["account_id" => $account->id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
             } else {
-                for ($i = 0; $i <= 999; $i++) {
-                    //for ($i = 0; $i <= $count; $i++) {
+                for ($i = 0; $i <= $count; $i++) {
                     if ($i > 0) {
                         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
                         if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= $count_accounts) return Command::SUCCESS;
                     }
 
                     $this->generateControllerTask(["account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
-                    //if ($i != $count) sleep($seconds);
+                    if ($i != $count) sleep($seconds);
                 }
             }
         } catch (\Exception $e) {
