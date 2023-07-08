@@ -27,4 +27,9 @@ class Account extends Model
         'cookie',
         'prev_triggered_date'
     ];
+
+    public function scopeCheckResetRequestCount($query)
+    {
+        return $query->whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 1 HOUR) < NOW()");
+    }
 }

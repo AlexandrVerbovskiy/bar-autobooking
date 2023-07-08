@@ -104,6 +104,23 @@
 <button id="moveAccountTrigger" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#moveAccount"
         style="display: none;"></button>
 
+<div class="modal fade" id="accountAppointments" tabindex="-1" style="display: none;" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Appointments info</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal" aria-label="Close">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+<button id="accountAppointmentsTrigger" class="btn btn-danger" data-bs-toggle="modal"
+        data-bs-target="#accountAppointments"
+        style="display: none;"></button>
 
 <script>
     const resetWrapper = document.querySelector(".type-reset-popup-wrapper");
@@ -113,7 +130,7 @@
         document.querySelectorAll(".type-reset-popup").forEach(elem => elem.classList.remove("active"))
     });
 
-    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity, handleChangeDuration)
+    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity, handleChangeDuration, handleCheckAppointments)
     const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking");
     const closeFormBtnInit = () =>
         document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
@@ -125,6 +142,27 @@
     function handleChangeCity(id, city) {
         city = city ?? null;
         post(<?= json_encode(url('change-city')) ?>, {id, city});
+    }
+
+    function handleCheckAppointments(id, email) {
+        post("{{url("/get-appointment-dates")}}", {
+            id: id,
+        }, (res) => {
+            if (res["error"]) return;
+
+            let message = "Hasn't any following appointment dates";
+            if (res["dates"].length > 0) {
+                message = "Has the following appointment dates:<br/>";
+                res["dates"].forEach(date => {
+                    message += `<b>-</b>${date}<br/>`;
+                });
+            }
+
+            document.querySelector("#accountAppointments .modal-title").innerHTML = email + " appointments info";
+            document.querySelector("#accountAppointments .modal-body").innerHTML = message;
+            document.querySelector("#accountAppointmentsTrigger").click();
+            console.log(message);
+        })
     }
 
     function handleChangeDuration(elem, id, type) {
@@ -203,12 +241,6 @@
     let prevPriorities = getTrsIdsPriorities();
 
     new Sortable(tbody, {
-        onStart: function (event) {
-            event.item.classList.add('custom-cursor');
-        },
-        onChoose: function (event) {
-            console.log("this");
-        },
         onEnd: function (event) {
             const accounts = getTrsIdsPriorities();
             movedId = event.item.dataset.id;

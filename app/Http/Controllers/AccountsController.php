@@ -143,9 +143,6 @@ class AccountsController
             $duplicated_accounts = Account::whereIn("email", $new_accounts_emails)->get();
             if ($duplicated_accounts->count() > 0) return json_encode(["error" => true, "message" => "Account " . $duplicated_accounts->first()->email . " was added before"]);
 
-            var_dump($accounts);
-            die;
-
             Account::insert($accounts);
             $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
@@ -248,14 +245,14 @@ class AccountsController
         $new_priority = $data['priority'];
         $highest_priority = $this->highestPriority();
 
-        if($new_priority<$highest_priority) {
+        if ($new_priority < $highest_priority) {
             $account->priority = $new_priority;
             if ($new_priority < $prev_priority) {
                 Account::where("priority", "<", $prev_priority)->where("priority", ">=", $new_priority)->update(['priority' => DB::raw('priority + 1')]);
             } else {
                 Account::where("priority", ">", $prev_priority)->where("priority", "<=", $new_priority)->update(['priority' => DB::raw('priority - 1')]);
             }
-        }else{
+        } else {
             $account->priority = $highest_priority;
             Account::where("priority", ">", $prev_priority)->where("priority", "<=", $highest_priority)->update(['priority' => DB::raw('priority - 1')]);
         }
@@ -350,6 +347,37 @@ class AccountsController
             return json_encode(["error" => false, "message" => "Schedule type reset successfully"]);
         } catch (\Exception $e) {
             return json_encode(["error" => true, $e->getMessage()]);
+        }
+    }
+
+    public $account = null;
+
+    public function getAccountAppointments(Request $request)
+    {
+        if (!auth()->check()) return json_encode(["error" => true, "message" => "Something went wrong"]);
+        $data = json_decode($request->getContent(), true);
+        $account_id = $data["id"];
+
+        try {
+            $account = Account::where("id", $account_id)->first();
+            if (!$account) return json_encode(["error" => false, "message" => "Account was not found"]);
+
+            $this->account = $account;
+            $sign_in_form_res = $this->signInFormInfo();
+            $sign_in_res = $this->signIn($sign_in_form_res["cookie"], $sign_in_form_res["token"], $account->email, $account->password);
+            $account_info = $this->accountPageInfo($sign_in_res["cookie"]);
+
+            $appointments_info = $account_info["appointments"];
+            $reschedule_appointment_dates = [];
+
+            foreach ($appointments_info as $appointment) {
+                if ($appointment["schedule_type"] == "reschedule") $reschedule_appointment_dates[] = $appointment["appointment_time"];
+            }
+
+            return json_encode(["error" => false, "dates" => $reschedule_appointment_dates]);
+        } catch (\Exception $e) {
+            var_dump($e);
+            return json_encode(["error" => true, "message" => $e->getMessage()]);
         }
     }
 }

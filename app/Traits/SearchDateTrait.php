@@ -301,10 +301,10 @@ trait SearchDateTrait
 
             try {
                 $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                if(!$success_booked) {
+                if (!$success_booked) {
                     $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                    $this->saveErrorLog($this->account." was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $operation_res['date'], $this->getAccountMode($this->account));
-                    if(!$success_booked)
+                    $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $operation_res['date'], $this->getAccountMode($this->account));
+                    if (!$success_booked)
                         throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
                 }
             } catch (\Exception $e) {
@@ -370,7 +370,7 @@ trait SearchDateTrait
             $res = $this->findBestDate($cookie, $actual_cities, $token);
         } catch (\Exception $e) {
             if (!str_contains(strtolower($e->getMessage()), "401 unauthorized"))
-                return ["error" => true, 'type' => "unpredictable", "message" => "12".$e->getMessage()];
+                return ["error" => true, 'type' => "unpredictable", "message" => "12" . $e->getMessage()];
 
             $this->sendMessageDevBot("Cookies error: $account->email");
             $res_getting_form = $this->signInFormInfo();
@@ -590,13 +590,20 @@ trait SearchDateTrait
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
-            $block_time = 1;
-            $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
-            $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
-            $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
-            $account->fetching_now = false;
-            $account->save();
-            return true;
+            if ($account->checkResetRequestCount()) {
+                $account->count_requests = 0;
+                $account->turbo_mode_requests_per_hours_done = 0;
+                $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
+                $account->save();
+            } else {
+                $block_time = 1;
+                $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
+                $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
+                $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
+                $account->fetching_now = false;
+                $account->save();
+                return true;
+            }
         }
 
         var_dump("Base: " . $account->id);
