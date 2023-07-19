@@ -360,12 +360,12 @@ trait SiteOperationsTrait
         $body = $response->getBody()->getContents();
 
         $crawler = new Crawler($body);
-        $appointment_form = $crawler->filter('#appointment-form');
+        $has_instruction = $crawler->filter('.instructions_body_applicant');
 
         $fileName = "public/bookings/" . $email . ".json";
         Storage::put($fileName, $body);
 
-        return $appointment_form->count() > 0;
+        return $has_instruction->count() > 0;
     }
 
     public

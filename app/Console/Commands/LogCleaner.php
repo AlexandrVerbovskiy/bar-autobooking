@@ -21,7 +21,7 @@ class LogCleaner extends Command
 
     public function handle()
     {
-        $this->removeFile('laravel');
+        //$this->removeFile('laravel');
         $this->removeFile('checker');
         $this->removeFile('searcher');
         $this->removeFile('controller');
