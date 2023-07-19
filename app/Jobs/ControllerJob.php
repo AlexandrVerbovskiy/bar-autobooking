@@ -9,6 +9,7 @@ use App\Models\GlobalValue;
 use App\Models\Proxy;
 use App\Traits\HelperTrait;
 use App\Traits\TelegramTrait;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -44,7 +45,6 @@ class ControllerJob implements ShouldQueue
             return false;
         }
 
-        var_dump("count_blocked " . $account->count_blocked);
         $data["account_id"] = $account->id;
         SearcherJob::dispatch($data)->onQueue("searcher");
         return true;
@@ -53,6 +53,9 @@ class ControllerJob implements ShouldQueue
     private function onCheckerControlling($data)
     {
         $accounts = $data["accounts"];
+        $triggered_date = $data["triggered_date"];
+        $time_available_date_changed = $data["time_available_date_changed"];
+        $sended_account_to_checking = true;
 
         if (count($accounts) < 1) return false;
         $most_priority_account_short = $accounts[0];
@@ -67,16 +70,46 @@ class ControllerJob implements ShouldQueue
         $most_priority_account = Account::where("id", $most_priority_account_short["id"])->first();
 
         if ($most_priority_account->fetching_now) {
-            $this->generateControllerTask(["accounts" => $accounts, "triggered_date" => $data["triggered_date"], "usleep" => 100000], "checker");
+            $this->generateControllerTask([
+                "accounts" => $accounts,
+                "time_available_date_changed" => $time_available_date_changed,
+                "triggered_date" => $triggered_date,
+                "usleep" => 100000
+            ], "checker");
+
             $error_message = "Account $most_priority_account->email wasn't started checking because the account is being processed at time. So he was sent for re-entry with accounts $accounts_ids";
             $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);
             return false;
         }
 
+        /*$can_check_by_available_date = false;
+        if(is_null($most_priority_account->time_available_date_changed_checking)){
+            $can_check_by_available_date = true;
+        } else {
+            $carb_account_time_available_date_changed_checking = Carbon::parse($most_priority_account->time_available_date_changed_checking);
+            $carb_account_time_available_date_changed_checking->addMinute();
+            $carb_time_available_date_changed = Carbon::parse($time_available_date_changed);
+            $can_check_by_available_date = $carb_account_time_available_date_changed_checking <= $carb_time_available_date_changed;
+        }*/
+        $can_check_by_available_date = true;
+
         if (!$most_priority_account->booked) {
-            $this->setActiveAccount($most_priority_account);
-            CheckerBookedDateJob::dispatch(["account_id" => $most_priority_account_short["id"], "triggered_date" => $data["triggered_date"], "proxy" => $data['proxy']])->onQueue("checker");
-            var_dump("Checker: Account: " . $most_priority_account_short["id"] . " Priority: " . $most_priority_account_short['priority']);
+            if (!$can_check_by_available_date) {
+                $sended_account_to_checking = false;
+                $error_message = "Account $most_priority_account->email wasn't started checking because the target date ($triggered_date) was finded repeatedly at previous time at $most_priority_account->time_available_date_changed_checking and triggered on it as $time_available_date_changed";
+                $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);
+            } else {
+                $this->setActiveAccount($most_priority_account);
+
+                CheckerBookedDateJob::dispatch([
+                    "account_id" => $most_priority_account_short["id"],
+                    "time_available_date_changed" => $time_available_date_changed,
+                    "triggered_date" => $triggered_date,
+                    "proxy" => $data['proxy']
+                ])->onQueue("checker");
+
+                var_dump("Checker: Account: " . $most_priority_account_short["id"] . " Priority: " . $most_priority_account_short['priority']);
+            }
         }
 
         $accounts_to_send = [];
@@ -84,8 +117,14 @@ class ControllerJob implements ShouldQueue
             if ($account["id"] != $most_priority_account_short["id"]) $accounts_to_send[] = $account;
         }
 
-        if (count($accounts_to_send) > 0) $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $data["triggered_date"], "usleep" => 100000], "checker");
-        return true;
+        if (count($accounts_to_send) > 0) $this->generateControllerTask([
+            "accounts" => $accounts_to_send,
+            "time_available_date_changed" => $time_available_date_changed,
+            "triggered_date" => $triggered_date,
+            "usleep" => 100000
+        ], "checker");
+
+        return $sended_account_to_checking;
     }
 
     private function onUpdatePaidCookiesControlling($data)
@@ -168,7 +207,7 @@ class ControllerJob implements ShouldQueue
                     } else if ($type === "test4") {
                         $res = $this->onTestControlling($data, "test4");
                     }
-                }catch (\Exception $e){
+                } catch (\Exception $e) {
                     var_dump($e->getMessage());
                 }
 

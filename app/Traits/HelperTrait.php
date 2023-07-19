@@ -492,10 +492,12 @@ trait HelperTrait
             return false;
         }
 
+        /*
+        //relevant logic part
         if ($account->prev_triggered_date == $date) {
             $this->saveNowStartedError("Account $account->email has previous verified date and it is equal to the current one('$date'), so the booking attempt was skipped", $this->getAccountMode($account), $account, $date);
             return false;
-        }
+        }*/
 
         if (intval($account->count_requests) - intval($account->turbo_mode_requests_per_hours_done) >= $this->max_count_requests) {
             $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account, $date);

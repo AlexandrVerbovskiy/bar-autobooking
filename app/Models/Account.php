@@ -25,7 +25,8 @@ class Account extends Model
         'schedule_type',
         'link',
         'cookie',
-        'prev_triggered_date'
+        'prev_triggered_date',
+        'time_available_date_changed_checking'
     ];
 
     public function scopeCheckResetRequestCount($query)

@@ -142,6 +142,9 @@ class Test extends Command
                     DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
                 }
                 break;
+            case 7:
+                var_dump(DB::raw('NOW()'));
+                break;
             default:
                 var_dump("what do you want");
                 break;

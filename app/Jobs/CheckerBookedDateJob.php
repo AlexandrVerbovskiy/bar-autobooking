@@ -23,6 +23,8 @@ class CheckerBookedDateJob implements ShouldQueue
     private $account_id = null;
     private $start_time = null;
     private $triggered_date = null;
+    private $time_available_date_changed = null;
+
     /**
      * Create a new job instance.
      *
@@ -32,6 +34,7 @@ class CheckerBookedDateJob implements ShouldQueue
     {
         $this->account_id = $data['account_id'];
         $this->triggered_date = $data['triggered_date'];
+        $this->time_available_date_changed = $data['time_available_date_changed'];
         $this->setProxy($data["proxy"] ?? null);
         $this->bindConstants();
     }
@@ -55,9 +58,10 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         $res = $this->checkAccountToBookingBeforeTrying($account, $this->triggered_date);
-        if(!$res) return false;
+        if (!$res) return false;
 
         $account->prev_triggered_date = $this->triggered_date;
+        $account->time_available_date_changed_checking = $this->time_available_date_changed;
         $account->save();
 
         return $account;
@@ -80,6 +84,8 @@ class CheckerBookedDateJob implements ShouldQueue
         if (isset($server_checked) && $server_checked) {
             $this->account = $this->validate_account($account_id);
         }
+
+        var_dump("Started");
 
         try {
             $this->base();

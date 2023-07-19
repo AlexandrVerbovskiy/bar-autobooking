@@ -13,6 +13,8 @@ class Statistic extends Model
     protected $fillable = [
         'count_blocked',
         'unblocked_time',
-        'max_count_requests'
+        'max_count_requests',
+        'prev_available_date_changed',
+        'time_available_date_changed'
     ];
 }

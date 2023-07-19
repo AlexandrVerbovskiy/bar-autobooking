@@ -172,7 +172,6 @@ trait SearchDateTrait
             }
         }
 
-        var_dump("1");
         if ($account->paid_type != "paid") {
             $account->paid_type = "paid";
             $account->avoid = true;
@@ -494,16 +493,38 @@ trait SearchDateTrait
     public
     function bookFirstPayedUserWithDateBefore($date)
     {
+        //available date logic part
+        $statistic = Statistic::where("id", ">", 0)->first();
+        if ($statistic->prev_available_date_changed == $date) return;
+
+        $time_available_date_changed = date('Y-m-d H:i:s');
+        $statistic->prev_available_date_changed = $date;
+        $statistic->time_available_date_changed = $time_available_date_changed;
+        $statistic->save();
+
+        $relevant_date_accounts = DB::table('accounts')
+            ->where("paid_type", "paid")
+            ->orderByRaw('ISNULL(priority), priority ASC')
+            ->limit(1)
+            ->get();
+        //available date logic part
+
+        /*
+        //relevant logic part
         $relevant_date_accounts = DB::table('accounts')
             ->where("date", ">", $date)
             ->where("paid_type", "paid")
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
+        */
 
         $accounts = [];
         foreach ($relevant_date_accounts as $account) {
             $res_checking = $this->checkAccountToBookingBeforeTrying($account, $date);
-            if (!$res_checking) continue;
+            if (!$res_checking) {
+                var_dump($account->id, $res_checking);
+                continue;
+            }
 
             if ($account->next_start_time > date('Y-m-d H:i:s')) {
                 $this->saveNowStartedError("'Next start time' higher than now. Account: $account->email", $this->getAccountMode($account), $account);
@@ -520,8 +541,7 @@ trait SearchDateTrait
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
         }
 
-        var_dump($accounts_to_send);
-        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $date], "checker");
+        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $date, "time_available_date_changed" => $time_available_date_changed], "checker");
     }
 
     private function changeUserStatusByRes($res)
