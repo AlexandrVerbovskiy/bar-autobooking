@@ -9,46 +9,33 @@ class Cleaner extends Command
 {
     protected $signature = 'command:cleaner';
 
+    private function clearTable($table_name){
+        $log_life_time = DB::raw('DATE_SUB(NOW(), INTERVAL 3 DAY)');
+        $limit = 3000;
+        $deleted = 0;
+
+        do {
+            DB::table($table_name)
+                ->where('created_at', '<', $log_life_time)
+                ->limit($limit)
+                ->delete();
+
+            $deletedCount = DB::table($table_name)
+                ->where('created_at', '<', $log_life_time)
+                ->first();
+            $deleted++;
+            $sleepDuration = mt_rand(1000000, 3000000);
+            usleep($sleepDuration);
+        } while ($deletedCount);
+    }
+
     public function handle()
     {
         //clearing logs
-        $oneWeekAgo = DB::raw('DATE_SUB(NOW(), INTERVAL 1 WEEK)');
-        $limit = 5000;
-        $deleted = 0;
+        $this->clearTable('logs');
+        $this->clearTable('requests_log');
+        $this->clearTable('failed_jobs');
 
-        do {
-            DB::table('logs')
-                ->where('created_at', '<', $oneWeekAgo)
-                ->limit($limit)
-                ->delete();
-
-            $deletedCount = DB::table('logs')
-                ->where('created_at', '<', $oneWeekAgo)
-                ->first();
-            $deleted++;
-            var_dump($deleted);
-            $sleepDuration = mt_rand(1000000, 3000000);
-            usleep($sleepDuration);
-        } while ($deletedCount);
-
-        $oneWeekAgo = DB::raw('DATE_SUB(NOW(), INTERVAL 1 WEEK)');
-        $limit = 5000;
-        $deleted = 0;
-
-        do {
-            DB::table('requests_log')
-                ->where('created_at', '<', $oneWeekAgo)
-                ->limit($limit)
-                ->delete();
-
-            $deletedCount = DB::table('logs')
-                ->where('created_at', '<', $oneWeekAgo)
-                ->first();
-            $deleted++;
-            var_dump($deleted);
-            $sleepDuration = mt_rand(1000000, 3000000);
-            usleep($sleepDuration);
-        } while ($deletedCount);
 
         //clearing last logs
         /*DB::table('last_logs')
