@@ -26,7 +26,7 @@ class SearchPaidForUpdateCookies extends Command
 
         $test = [];
         foreach ($accounts as $account) {
-            if ((is_null($account->next_reset_mode_time) && $account->normal_mode = true) || (!is_null($account->next_reset_mode_time) && Carbon::parse($account->next_reset_mode_time)->isPast())) {
+            if (!is_null($account->next_reset_mode_time) && Carbon::parse($account->next_reset_mode_time)->isPast()) {
                 $account->next_reset_mode_time = null;
                 $account->normal_mode = false;
                 $account->turbo_mode_requests_done = 0;

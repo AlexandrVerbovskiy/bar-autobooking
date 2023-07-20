@@ -60,6 +60,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
 
             if (($account->turbo_mode_requests_done + 1) >= ($account->turbo_mode_duration_hours * 3 + 1)) {
                 $time = strtotime($this->start_time . ' ' . "+$account->normal_mode_duration_hours hour");
+                $account->next_reset_mode_time = $time;
                 $account->normal_mode = true;
             } else {
                 $time = strtotime($this->start_time . ' ' . "+20 minute");
@@ -80,16 +81,19 @@ class UpdatePaidCookiesJob implements ShouldQueue
                 if (count(array_keys($res)) < 1) throw new \Exception("Unknown error");
                 if (array_key_exists("action_type", $res) && $res["action_type"] == "blocked") {
                     $account->count_blocked++;
+
                     if ($account->count_blocked >= 2) {
                         $time = strtotime($this->start_time . ' ' . "+$this->block_time hour");
                         //$account->next_start_time = date('Y-m-d H:i:s', $time);
                         $account->finish_activity = date('Y-m-d H:i:s');
                         $account->next_update_cookies_start = date('Y-m-d H:i:s', $time);
-                        $account->next_reset_mode_time = null;
-                        $account->normal_mode = false;
+                        //$account->next_reset_mode_time = null;
+                        //$account->normal_mode = false;
                         $account->turbo_mode_requests_done = 0;
                         $this->sendMessageDevBot("UpdatePaidCookies. $account->email was banned");
                     }
+
+                    $account->save();
                 }
             }
         } catch (\Exception $e) {
