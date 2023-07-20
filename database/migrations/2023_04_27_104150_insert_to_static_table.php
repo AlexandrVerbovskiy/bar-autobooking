@@ -16,7 +16,7 @@ return new class extends Migration
     {
         DB::table('static')->insert(
             [
-                ['key' => 'Execution frequency', 'value' => '20']
+                ['key' => 'Execution frequency', 'value' => '500000']
             ]
         );
     }

@@ -10,6 +10,7 @@ use App\Models\Proxy;
 use App\Traits\HelperTrait;
 use App\Traits\TelegramTrait;
 use Carbon\Carbon;
+use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -82,7 +83,7 @@ class ControllerJob implements ShouldQueue
             return false;
         }
 
-        /*$can_check_by_available_date = false;
+        $can_check_by_available_date = false;
         if(is_null($most_priority_account->time_available_date_changed_checking)){
             $can_check_by_available_date = true;
         } else {
@@ -90,8 +91,7 @@ class ControllerJob implements ShouldQueue
             $carb_account_time_available_date_changed_checking->addMinute();
             $carb_time_available_date_changed = Carbon::parse($time_available_date_changed);
             $can_check_by_available_date = $carb_account_time_available_date_changed_checking <= $carb_time_available_date_changed;
-        }*/
-        $can_check_by_available_date = true;
+        }
 
         if (!$most_priority_account->booked) {
             if (!$can_check_by_available_date) {
@@ -193,19 +193,21 @@ class ControllerJob implements ShouldQueue
 
                     $res = false;
                     if ($type == "searcher") {
+                        $microseconds = microtime(true);
+                        $datetime = DateTime::createFromFormat('U.u', $microseconds);
+                        $current_time_with_microseconds = $datetime->format('Y-m-d H:i:s.u');
+                        var_dump($current_time_with_microseconds);
+
                         $res = $this->onSearcherControlling($data);
                     } else if ($type == "checker") {
                         $res = $this->onCheckerControlling($data);
                     } else if ($type == "update-paid-cookies") {
                         $res = $this->onUpdatePaidCookiesControlling($data);
                     } else if ($type === "test1") {
-                        $res = $this->onTestControlling($data, "test1");
-                    } else if ($type === "test2") {
-                        $res = $this->onTestControlling($data, "test2");
-                    } else if ($type === "test3") {
-                        $res = $this->onTestControlling($data, "test3");
-                    } else if ($type === "test4") {
-                        $res = $this->onTestControlling($data, "test4");
+                        $microseconds = microtime(true);
+                        $datetime = DateTime::createFromFormat('U.u', $microseconds);
+                        $current_time_with_microseconds = $datetime->format('Y-m-d H:i:s.u');
+                        var_dump($current_time_with_microseconds);
                     }
                 } catch (\Exception $e) {
                     var_dump($e->getMessage());

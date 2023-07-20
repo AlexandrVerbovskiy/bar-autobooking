@@ -65,25 +65,6 @@ class Test extends Command
                 $this->bookFirstPayedUserWithDateBefore("2022-12-10");
                 break;
             case 5:
-                for($i=0; $i < 1200;$i++){
-                    for($j=0; $j < 15;$j++){
-                        $this->generateControllerTask([], "test1");
-                    }
-
-                    for ($j = 0; $j < 15; $j++) {
-                        $this->generateControllerTask([], "test2");
-                    }
-
-                    for ($j = 0; $j < 1; $j++) {
-                        $this->generateControllerTask([], "test3");
-                    }
-
-                    for ($j = 0; $j < 3; $j++) {
-                        $this->generateControllerTask([], "test4");
-                    }
-                }
-                break;
-            case 6:
                 $account_id = $this->argument('id');
                 $this->start_time = date("Y-m-d H:i:s", time());
                 $account = Account::where("id", $account_id)->first();
@@ -142,8 +123,9 @@ class Test extends Command
                     DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
                 }
                 break;
-            case 7:
-                var_dump(DB::raw('NOW()'));
+            case 6:
+                //for ($j = 0; $j < 15; $j++) $this->generateControllerTask([], "test1");
+                //for ($j = 0; $j < 100; $j++) $this->generateControllerTask(["account_id" => $account_id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
                 break;
             default:
                 var_dump("what do you want");

@@ -493,7 +493,6 @@ trait SearchDateTrait
     public
     function bookFirstPayedUserWithDateBefore($date)
     {
-        //available date logic part
         $statistic = Statistic::where("id", ">", 0)->first();
         if ($statistic->prev_available_date_changed == $date) return;
 
@@ -503,20 +502,10 @@ trait SearchDateTrait
         $statistic->save();
 
         $relevant_date_accounts = DB::table('accounts')
-            ->where("paid_type", "paid")
-            ->orderByRaw('ISNULL(priority), priority ASC')
-            ->limit(1)
-            ->get();
-        //available date logic part
-
-        /*
-        //relevant logic part
-        $relevant_date_accounts = DB::table('accounts')
             ->where("date", ">", $date)
             ->where("paid_type", "paid")
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
-        */
 
         $accounts = [];
         foreach ($relevant_date_accounts as $account) {

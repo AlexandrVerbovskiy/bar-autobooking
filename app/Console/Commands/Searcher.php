@@ -40,11 +40,12 @@ class Searcher extends Command
     public function handle()
     {
         try {
-            $seconds = StaticModel::where("key", "Execution frequency")->first()->value;
-            $seconds = intval($seconds);
-            if ($seconds < 0 || $seconds > 60) return Command::SUCCESS;
+            $microseconds_in_minute = 60000000;
+            $microseconds = StaticModel::where("key", "Execution frequency")->first()->value;
+            $microseconds = intval($microseconds);
+            if ($microseconds < 0 || $microseconds > $microseconds_in_minute) return Command::SUCCESS;
 
-            $count = intval(60 / $seconds) - 1;
+            $count = intval($microseconds_in_minute / $microseconds) - 1;
             $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
 
             if ($statistic->unblocked_time > date('Y-m-d H:i:s')) return Command::SUCCESS;
@@ -57,13 +58,14 @@ class Searcher extends Command
                 $this->generateControllerTask(["account_id" => $account->id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
             } else {
                 for ($i = 0; $i <= $count; $i++) {
+                    var_dump($i);
                     if ($i > 0) {
                         $statistic = Statistic::where("id", ">", "-1")->firstOrNew();
                         if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= $count_accounts) return Command::SUCCESS;
                     }
 
                     $this->generateControllerTask(["account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
-                    if ($i != $count) sleep($seconds);
+                    if ($i != $count) usleep($microseconds);
                 }
             }
         } catch (\Exception $e) {

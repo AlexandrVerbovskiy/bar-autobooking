@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Account;
 use App\Models\Statistic;
 use App\Traits\SearchDateTrait;
+use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,7 +33,6 @@ class SearcherJob implements ShouldQueue
         $this->suspicion_ban = $data["suspicion_ban"] ?? false;
         $this->getted_proxy = $data["proxy"] ?? null;
         $this->bindConstants();
-        var_dump("Data: ", $data);
     }
 
     /**
@@ -48,7 +48,13 @@ class SearcherJob implements ShouldQueue
         try {
             $proxy = $this->getted_proxy;
             $this->setProxy($proxy);
-            $this->base();
+            //$this->base();
+
+            $microseconds = microtime(true);
+            $datetime = DateTime::createFromFormat('U.u', $microseconds);
+            $current_time_with_microseconds = $datetime->format('Y-m-d H:i:s.u');
+            var_dump($current_time_with_microseconds);
+
         }catch (\Exception $e){
             var_dump($e);
             $this->unpredictableError($e, $this->start_time, "Searcher");

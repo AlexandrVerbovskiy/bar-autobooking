@@ -108,12 +108,8 @@ trait HelperTrait
 
     private function defaultBlockedSessionTime()
     {
-        //$accounts_count = Account::where("id", ">", "-1")->where("avoid", "0")->count();
-        $frequency = StaticModel::where("key", "Execution frequency")->first()->value;
-        $frequency = intval($frequency);
-        //$blocked_account_duration = ($accounts_count - 1) * $frequency;
-        $blocked_account_duration = 60 * 20 * $frequency;
-        return "+$blocked_account_duration seconds";
+        $pause_durstion_in_seconds = 60 * 20;
+        return "+$pause_durstion_in_seconds seconds";
     }
 
     private function dateFromDateObj($date)
@@ -184,11 +180,11 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal", $account = null, $triggered_date=null)
+    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal", $account = null, $triggered_date = null)
     {
         if (!isset($account)) $account = $this->account;
-        if(!isset($triggered_date)){
-            if(isset($this->triggered_date))$triggered_date = $this->triggered_date;
+        if (!isset($triggered_date)) {
+            if (isset($this->triggered_date)) $triggered_date = $this->triggered_date;
         }
 
         $data = [
@@ -201,18 +197,18 @@ trait HelperTrait
             "start_operation_time" => $operation_time,
             "mode_type" => $mode_type,
             "paid_type" => $account->paid_type,
-            "triggered_date" =>$triggered_date
+            "triggered_date" => $triggered_date
         ];
 
         $this->saveLastLog($account->id, $data);
         Log::create($data);
     }
 
-    private function saveErrorLog($message, $operation_time, $mode_type = "normal", $account = null, $triggered_date=null)
+    private function saveErrorLog($message, $operation_time, $mode_type = "normal", $account = null, $triggered_date = null)
     {
         if (!isset($account)) $account = $this->account;
-        if(!isset($triggered_date)){
-            if(isset($this->triggered_date))$triggered_date = $this->triggered_date;
+        if (!isset($triggered_date)) {
+            if (isset($this->triggered_date)) $triggered_date = $this->triggered_date;
         }
 
         $data = [
@@ -224,7 +220,7 @@ trait HelperTrait
             "start_operation_time" => $operation_time,
             "mode_type" => $mode_type,
             "paid_type" => $account->paid_type,
-            "triggered_date" =>$triggered_date
+            "triggered_date" => $triggered_date
         ];
 
         $this->saveLastLog($account->id, $data);
