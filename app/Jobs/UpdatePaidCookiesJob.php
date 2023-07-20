@@ -90,7 +90,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
                         //$account->next_reset_mode_time = null;
                         //$account->normal_mode = false;
                         $account->turbo_mode_requests_done = 0;
-                        $this->sendMessageDevBot("UpdatePaidCookies. $account->email was banned");
+                        $this->sendMessageDevBot("UpdatePaidCookies. $account->email was banned. Next start time: ". date('Y-m-d H:i:s', $time));
                     }
 
                     $account->save();
