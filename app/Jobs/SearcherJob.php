@@ -48,13 +48,7 @@ class SearcherJob implements ShouldQueue
         try {
             $proxy = $this->getted_proxy;
             $this->setProxy($proxy);
-            //$this->base();
-
-            $microseconds = microtime(true);
-            $datetime = DateTime::createFromFormat('U.u', $microseconds);
-            $current_time_with_microseconds = $datetime->format('Y-m-d H:i:s.u');
-            var_dump($current_time_with_microseconds);
-
+            $this->base();
         }catch (\Exception $e){
             var_dump($e);
             $this->unpredictableError($e, $this->start_time, "Searcher");

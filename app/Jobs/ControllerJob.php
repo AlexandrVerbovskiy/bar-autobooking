@@ -193,11 +193,6 @@ class ControllerJob implements ShouldQueue
 
                     $res = false;
                     if ($type == "searcher") {
-                        $microseconds = microtime(true);
-                        $datetime = DateTime::createFromFormat('U.u', $microseconds);
-                        $current_time_with_microseconds = $datetime->format('Y-m-d H:i:s.u');
-                        var_dump($current_time_with_microseconds);
-
                         $res = $this->onSearcherControlling($data);
                     } else if ($type == "checker") {
                         $res = $this->onCheckerControlling($data);
