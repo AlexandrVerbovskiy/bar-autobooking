@@ -300,7 +300,7 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChan
     const turboMode = data["turbo_mode_duration_hours"] != 0 && data["normal_mode"] == 0 && data['paid_type'] == "paid";
 
     const emailTd = document.createElement("td");
-    emailTd.addEventListener("click", () => activatePriorityPopup(data['id'], data['priority'], data['email']));
+    emailTd.addEventListener("dblclick", () => activatePriorityPopup(data['id'], data['priority'], data['email']));
     emailTd.innerHTML = data['email']
     emailTd.style.cursor = "pointer";
     if (turboMode) emailTd.innerHTML += `<i title="the paid account is in turbo mode" class="fas fa-fire" style="cursor:pointer; color: #fd9d35!important;"></i>`;
