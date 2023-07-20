@@ -159,6 +159,7 @@ function changeTypeBtn(id, avoid = false, onClick) {
         }
     }
 
+    btn.title = "Hide or show account from queue which check accounts every time";
     btn.addEventListener("click", () => onClick(id, callback))
     return btn;
 }
@@ -168,6 +169,7 @@ function editBtn(id) {
     btn.className = "btn btn-primary edit-account action-btn";
     btn.innerHTML = editSvg;
     btn.href = window.location.origin + "/account-edit/" + id;
+    btn.title = "Change account info in bot";
     return btn;
 }
 
@@ -178,6 +180,7 @@ function logBtn(id) {
     btn.style.paddingRight = "0";
     btn.innerHTML = logSvg;
     btn.href = window.location.origin + "/account/" + id;
+    btn.title = "Check account logs";
     return btn;
 }
 
@@ -188,6 +191,7 @@ function checkBookingBtn(id, email, handleCheckAppointments) {
     btn.style.paddingRight = "0";
     btn.innerHTML = checkBookingDvg;
     btn.addEventListener("click", e => handleCheckAppointments(id, email));
+    btn.title = "Show actual appointment time on site for this account";
     return btn;
 }
 
@@ -198,6 +202,7 @@ function deleteBtn(id) {
     btn.dataset.id = id;
     btn.dataset.bsToggle = "modal";
     btn.dataset.bsTarget = "#deleteModal_" + id;
+    btn.title = "Delete account from bot";
     return btn;
 }
 
@@ -207,6 +212,7 @@ function resetBtn(id, onSelectType) {
     btn.className = "btn btn-success reset-appointment action-btn";
     btn.innerHTML = resetSvg;
     btn.dataset.id = id;
+    btn.title = "Reset account status from reschedule to schedule";
     btn.onclick = () => {
         const popper = document.querySelector(`.type-reset-popup[data-id='${id}']`);
         if (!popper || popper.classList.contains("active")) return;
@@ -243,6 +249,7 @@ function unactiveResetBtn() {
     btn.className = "btn btn-secondary action-btn";
     btn.innerHTML = resetSvg;
     btn.disabled = true;
+    btn.title = "";
     return btn;
 }
 
@@ -278,7 +285,7 @@ function citySelect(id, city, onChange) {
     return select;
 }
 
-function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChangeDuration, checkAppointments, data) {
+function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChangeDuration, checkAppointments, activatePriorityPopup, data) {
     const tr = document.createElement("TR");
     tr.dataset.id = data['id'];
     tr.dataset.email = data['email'];
@@ -292,20 +299,24 @@ function trElement(changeAvoidAccount, resetScheduleType, changeCity, handleChan
     const scheduleType = data['paid_type'] == "paid" ? (data['schedule_type'] ? data['schedule_type'] : "unknown") : "-";
     const turboMode = data["turbo_mode_duration_hours"] != 0 && data["normal_mode"] == 0 && data['paid_type'] == "paid";
 
-    //<td class="city">${data['city']}</td>
-    tr.innerHTML =
-        `<td>${data['priority']}</td>
-         <td>${data['email']}
-                  ${turboMode ? `<i title="the paid account is in turbo mode" class="fas fa-fire" style="cursor:pointer; color: #fd9d35!important;"></i>` : ""}
-         </td>
-         <td>${data['paid_type'] || "-"}</td>
+    const emailTd = document.createElement("td");
+    emailTd.addEventListener("click", () => activatePriorityPopup(data['id'], data['priority'], data['email']));
+    emailTd.innerHTML = data['email']
+    emailTd.style.cursor = "pointer";
+    if (turboMode) emailTd.innerHTML += `<i title="the paid account is in turbo mode" class="fas fa-fire" style="cursor:pointer; color: #fd9d35!important;"></i>`;
+
+
+    tr.insertAdjacentHTML("afterbegin", `<td>${data['priority']}</td>`);
+    tr.appendChild(emailTd);
+    tr.insertAdjacentHTML("beforeend", `
+        <td>${data['paid_type'] || "-"}</td>
          <td class="date">${formatDate(data['date'])}</td>
          <td>${formatDate(data['finded_date']) || "-"}</td>
          <td>${data['finded_city'] || "-"}</td>
          <td>${data['success'] === null ? "unknown" : (data['success'] ? "success" : "error")}</td>
          <td class="schedule-type">${scheduleType}</td>
          <td ${paidTypeAttributes}>${paidTypeHTML}</td>
-`;
+    `);
 
     const cityTd = document.createElement("TD");
     cityTd.appendChild(citySelect(data['id'], data['city'], changeCity));

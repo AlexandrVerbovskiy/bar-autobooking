@@ -122,6 +122,32 @@
         data-bs-target="#accountAppointments"
         style="display: none;"></button>
 
+<div class="modal fade" id="changePriority" tabindex="-1" style="display: none;" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Change account priority</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form class="modal-body" method="post" action="{{url("/change-priority")}}">
+                <div class="form-group">
+                    <label for="exampleInputEmail1">New priority</label>
+                    <input type="number" class="form-control" name="priority" id="priority" aria-describedby="emailHelp"
+                           placeholder="Enter new account priority">
+                    <input type="hidden" class="form-control" name="id">
+                </div>
+            </form>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="onPriorityPopupSubmit()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+<button id="changePriorityTrigger" class="btn btn-danger" data-bs-toggle="modal"
+        data-bs-target="#changePriority" style="display: none"></button>
+
 <script>
     const resetWrapper = document.querySelector(".type-reset-popup-wrapper");
     resetWrapper.addEventListener("click", () => {
@@ -130,7 +156,10 @@
         document.querySelectorAll(".type-reset-popup").forEach(elem => elem.classList.remove("active"))
     });
 
-    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity, handleChangeDuration, handleCheckAppointments)
+    const localTrElement = trElement.bind(undefined, changeAvoidFetch, handleResetScheduleType, handleChangeCity, handleChangeDuration, handleCheckAppointments, activatePriorityPopup)
+
+
+
     const changeAlgoType = (event, id) => post(<?= json_encode(url('change-algo')) ?>, {id}, data => event.innerHTML = data.status ? "Notifications" : "Booking");
     const closeFormBtnInit = () =>
         document.querySelector("#close_form").addEventListener("click", e => document.querySelector("#account_form").remove())
@@ -161,7 +190,6 @@
             document.querySelector("#accountAppointments .modal-title").innerHTML = email + " appointments info";
             document.querySelector("#accountAppointments .modal-body").innerHTML = message;
             document.querySelector("#accountAppointmentsTrigger").click();
-            console.log(message);
         })
     }
 
@@ -189,6 +217,19 @@
             elem.parentElement.querySelector("[data-bs-dismiss='modal']").click();
             elem.closest("tr").remove();
         });
+    }
+
+    function activatePriorityPopup(id, priority, email){
+        document.querySelector("#changePriority .modal-title").innerHTML = "Change "+email+" priority";
+        document.querySelector("#changePriority [name=id]").value = id;
+        document.querySelector("#changePriority [name=priority]").value = priority;
+        document.querySelector("#changePriorityTrigger").click();
+    }
+
+    function onPriorityPopupSubmit(){
+        const id = document.querySelector("#changePriority [name=id]").value;
+        const priority = document.querySelector("#changePriority [name=priority]").value;
+        post("{{url("/change-priority")}}", {id, priority}, (res) => location.href = `{{url("/accounts")}}?page=${res["page"]}`);
     }
 
     const data = @json($accounts)["data"];
@@ -256,7 +297,6 @@
                 if (!link) return;
 
                 moveLink = link;
-                console.log(moveLink);
                 link = link.split("?")[1];
                 if (!link) return;
 
@@ -293,8 +333,7 @@
         sendToChangePriority(() => location.href = moveLink);
     }
 
-    function sendToChangePriority(callback = () => {
-    }) {
+    function sendToChangePriority(callback = () => {}) {
         post("{{url("/change-priority")}}", {
             id: movedId,
             priority: movedPosition

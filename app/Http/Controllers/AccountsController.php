@@ -257,8 +257,9 @@ class AccountsController
             Account::where("priority", ">", $prev_priority)->where("priority", "<=", $highest_priority)->update(['priority' => DB::raw('priority - 1')]);
         }
 
+        $page = intval($new_priority / 50) + 1;
         $account->save();
-        return json_encode(["error" => false, "message" => "Priority changed success"]);
+        return json_encode(["error" => false, "page" => $page, "message" => "Priority changed success"]);
     }
 
     public function changeCity(Request $request)
