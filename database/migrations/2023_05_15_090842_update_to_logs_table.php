@@ -14,7 +14,8 @@ return new class extends Migration
     public function up()
     {
         Schema::table('logs', function (Blueprint $table) {
-            $table->dateTime('start_operation_time')->nullable()->default(null);
+            $table->dateTime('start_operation_time', 6)->nullable()->default(null);
+            $table->dateTime('created_at_micro', 6)->nullable()->default(DB::raw('CURRENT_TIMESTAMP(6)'));
         });
     }
 
@@ -27,6 +28,7 @@ return new class extends Migration
     {
         Schema::table('logs', function (Blueprint $table) {
             $table->dropColumn('start_operation_time');
+            $table->dropColumn('created_at_micro');
         });
     }
 };
