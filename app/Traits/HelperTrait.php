@@ -172,6 +172,7 @@ trait HelperTrait
         }
     }
 
+    private $start_time_micro = null;
 
     private function saveLastLog($account_id, $data_to_save)
     {
@@ -180,13 +181,14 @@ trait HelperTrait
         $log->save();
     }
 
-    private function saveSuccessLog($new_date, $city, $operation_time, $mode_type = "normal", $account = null, $triggered_date = null)
+    private function saveSuccessLog($new_date, $city, $mode_type = "normal", $account = null, $triggered_date = null)
     {
         if (!isset($account)) $account = $this->account;
         if (!isset($triggered_date)) {
             if (isset($this->triggered_date)) $triggered_date = $this->triggered_date;
         }
 
+        $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
@@ -194,7 +196,7 @@ trait HelperTrait
             "success" => true,
             "available_date" => $new_date,
             "available_city" => $city,
-            "start_operation_time" => $operation_time,
+            "start_operation_time" => $start_operation_time,
             "mode_type" => $mode_type,
             "paid_type" => $account->paid_type,
             "triggered_date" => $triggered_date
@@ -204,20 +206,21 @@ trait HelperTrait
         Log::create($data);
     }
 
-    private function saveErrorLog($message, $operation_time, $mode_type = "normal", $account = null, $triggered_date = null)
+    private function saveErrorLog($message, $mode_type = "normal", $account = null, $triggered_date = null)
     {
         if (!isset($account)) $account = $this->account;
         if (!isset($triggered_date)) {
             if (isset($this->triggered_date)) $triggered_date = $this->triggered_date;
         }
 
+        $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
         $data = [
             "account_id" => $account->id,
             "account_email" => $account->email,
             "priority" => $account->priority,
             "success" => false,
             "error_message" => $message,
-            "start_operation_time" => $operation_time,
+            "start_operation_time" => $start_operation_time,
             "mode_type" => $mode_type,
             "paid_type" => $account->paid_type,
             "triggered_date" => $triggered_date
@@ -227,32 +230,33 @@ trait HelperTrait
         Log::create($data);
     }
 
-    private function withoutAccounts($success, $account_email, $time_started, $message)
+    private function withoutAccounts($success, $account_email, $message)
     {
+        $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
         Log::create([
             "account_id" => 0,
             "account_email" => $account_email,
             "priority" => 0,
             "success" => $success,
             "error_message" => $message,
-            "start_operation_time" => $time_started,
+            "start_operation_time" => $start_operation_time,
             "mode_type" => "-"
         ]);
     }
 
     private function withoutAccountsError($message)
     {
-        $this->withoutAccounts(false, null, date("Y-m-d H:i:s", time()), $message);
+        $this->withoutAccounts(false, null, $message);
     }
 
-    private function withoutAccountsSuccess($message, $started_time)
+    private function withoutAccountsSuccess($message)
     {
-        $this->withoutAccounts(true, $message, $started_time, null);
+        $this->withoutAccounts(true, $message, null);
     }
 
     public function saveNowStartedError($message, $mode_type = "normal", $account = null, $triggered_date = null)
     {
-        $this->saveErrorLog($message, date("Y-m-d H:i:s", time()), $mode_type, $account, $triggered_date);
+        $this->saveErrorLog($message, $mode_type, $account, $triggered_date);
     }
 
     private function differenceTime()
@@ -335,7 +339,7 @@ trait HelperTrait
                 $account->finish_activity = date("Y-m-d H:i:s");
                 $account->save();
 
-                $this->saveErrorLog($message, $start_time, $this->getAccountMode($account));
+                $this->saveErrorLog($message, $this->getAccountMode($account));
                 $this->sendMessageDevBot($message);
             } else {
                 $this->sendMessageDevBot("Unknown:" . $message);
@@ -510,5 +514,13 @@ trait HelperTrait
             return false;
         }
         return true;
+    }
+
+    private function getCurrentMicroTime()
+    {
+        $microtime = microtime(true);
+        $date_info = \DateTime::createFromFormat('U.u', sprintf('%.6F', $microtime));
+        $date_info = (array)$date_info;
+        return $date_info["date"];
     }
 }

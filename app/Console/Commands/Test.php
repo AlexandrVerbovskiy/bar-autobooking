@@ -39,6 +39,7 @@ class Test extends Command
     {
         $this->bindConstants();
         $this->start_time = date("Y-m-d H:i:s", time());
+        $this->start_time_micro = $this->getCurrentMicroTime();
         $account_id = $this->argument('id');
         $number = $this->argument('number');
         switch ($number) {
@@ -124,8 +125,9 @@ class Test extends Command
                 }
                 break;
             case 6:
-                //for ($j = 0; $j < 15; $j++) $this->generateControllerTask([], "test1");
-                //for ($j = 0; $j < 100; $j++) $this->generateControllerTask(["account_id" => $account_id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
+                $this->account = Account::where("id", ">", 0)->first();
+                sleep(1);
+                $this->saveSuccessLog("2023-11-13", "Tel Aviv");
                 break;
             default:
                 var_dump("what do you want");

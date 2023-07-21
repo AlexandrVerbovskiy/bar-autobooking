@@ -302,7 +302,7 @@ trait SearchDateTrait
                 $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
                 if (!$success_booked) {
                     $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                    $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $operation_res['date'], $this->getAccountMode($this->account));
+                    $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $this->getAccountMode($this->account));
                     if (!$success_booked)
                         throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
                 }
@@ -572,10 +572,10 @@ trait SearchDateTrait
         $error = $this->generateErrorMessage($res, $account->email);
         $mode_type = ($account->paid_type == "paid" && $account->turbo_mode_duration_hours > 0 && $account->normal_mode == 0) ? "turbo" : "normal";
         if ($error) {
-            $this->saveErrorLog($error, $this->start_time, $mode_type);
+            $this->saveErrorLog($error, $mode_type);
             $res["message"] = $error;
         } else {
-            $this->saveSuccessLog($res["new_date"], $res["city"], $this->start_time, $mode_type);
+            $this->saveSuccessLog($res["new_date"], $res["city"], $mode_type);
         }
     }
 

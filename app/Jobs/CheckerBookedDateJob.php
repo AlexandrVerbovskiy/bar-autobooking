@@ -75,6 +75,7 @@ class CheckerBookedDateJob implements ShouldQueue
     public function handle()
     {
         $this->start_time = date("Y-m-d H:i:s", time());
+        $this->start_time_micro = $this->getCurrentMicroTime();
         $account_id = $this->account_id;
 
         if ($account_id) {

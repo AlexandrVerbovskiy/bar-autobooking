@@ -42,7 +42,7 @@ class ControllerJob implements ShouldQueue
 
         if (!$account) {
             $count_blocked = Account::whereNot("paid_type", "paid")->where("count_blocked", ">=", "2")->count();
-            $this->withoutAccountsSuccess("The task did not start because no account was found for this operation. Number of blocked unpaid accounts $count_blocked", $account_start_time);
+            $this->withoutAccountsSuccess("The task did not start because no account was found for this operation. Number of blocked unpaid accounts $count_blocked");
             return false;
         }
 

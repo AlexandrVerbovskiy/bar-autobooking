@@ -154,8 +154,8 @@
     let timezoneOffset = null;
     const customSuccessKeys = @json(array_map(fn($elem) => $elem["key"], $success_keys));
     const customErrorsKeys = @json(array_map(fn($elem) => $elem["key"], $errors_keys));
-    const successKeys = ["id", ...customSuccessKeys, "mode_type", "available_date", "available_city", "triggered_date", "start_operation_time", "created_at"];
-    const errorsKeys = ["id", ...customErrorsKeys, "mode_type", "error_message", "triggered_date", "start_operation_time", "created_at"];
+    const successKeys = ["id", ...customSuccessKeys, "mode_type", "available_date", "available_city", "triggered_date", "start_operation_time", "created_at_micro"];
+    const errorsKeys = ["id", ...customErrorsKeys, "mode_type", "error_message", "triggered_date", "start_operation_time", "created_at_micro"];
 
     const logs = {
         "success": {
@@ -193,7 +193,9 @@
             dateString = dateString + ".000000Z";
         }
 
-        const dateObj = new Date(dateString);
+        const [dateTimePart, microsecondsPart] = dateString.split(".");
+        const formattedMicroseconds = microsecondsPart.padEnd(6, "0").slice(0, 1);
+        const dateObj = new Date(dateTimePart);
 
         const dateOptions = {year: 'numeric', month: '2-digit', day: '2-digit'};
         const timeOptions = {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false};
@@ -202,14 +204,14 @@
         const time = dateObj.toLocaleTimeString(undefined, timeOptions);
         timezoneOffset = dateObj.getTimezoneOffset();
 
-        return `${date} ${time}`;
+        return `${date} ${time}.${formattedMicroseconds}`;
     }
 
     function buildRows(type, rows) {
         const table = document.querySelector("#" + type + " tbody");
         rows.forEach(row => {
             table.innerHTML += `<tr>
-                    ${logs[type]['keys'].map(key => `<td>${(key == "created_at" || key == "start_operation_time") ? convertDate(row[key]) : row[key] ?? "-"}</td>`).join("")}
+                    ${logs[type]['keys'].map(key => `<td>${(key == "created_at_micro" || key == "start_operation_time") ? convertDate(row[key]) : row[key] ?? "-"}</td>`).join("")}
                 </tr>`;
         })
     }

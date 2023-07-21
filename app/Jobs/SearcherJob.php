@@ -44,6 +44,7 @@ class SearcherJob implements ShouldQueue
     {
         $this->account = Account::where("id", $this->account_id)->first();
         $this->start_time = date("Y-m-d H:i:s", time());
+        $this->start_time_micro = $this->getCurrentMicroTime();
 
         try {
             $proxy = $this->getted_proxy;

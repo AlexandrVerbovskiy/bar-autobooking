@@ -47,6 +47,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
     public function handle()
     {
         $this->start_time = date("Y-m-d H:i:s", time());
+        $this->start_time_micro = $this->getCurrentMicroTime();
         $account = Account::where("id", $this->account_id)->first();
         $this->account = $account;
 
