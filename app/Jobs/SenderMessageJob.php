@@ -41,6 +41,10 @@ class SenderMessageJob implements ShouldQueue
      */
     public function handle()
     {
-        if(!is_null($this->message) && !is_null($this->chat_id)) $this->sendMessageBotBase($this->message, $this->chat_id);
+        $sleep_microseconds = 1000000;
+        if(!is_null($this->message) && !is_null($this->chat_id)) {
+            $this->sendMessageBotBase($this->message, $this->chat_id);
+            usleep($sleep_microseconds);
+        }
     }
 }
