@@ -9,19 +9,19 @@ class Cleaner extends Command
 {
     protected $signature = 'command:cleaner';
 
-    private function clearTable($table_name){
+    private function clearTable($table_name, $time_field){
         $log_life_time = DB::raw('DATE_SUB(NOW(), INTERVAL 3 DAY)');
         $limit = 3000;
         $deleted = 0;
 
         do {
             DB::table($table_name)
-                ->where('created_at', '<', $log_life_time)
+                ->where($time_field, '<', $log_life_time)
                 ->limit($limit)
                 ->delete();
 
             $deletedCount = DB::table($table_name)
-                ->where('created_at', '<', $log_life_time)
+                ->where($time_field, '<', $log_life_time)
                 ->first();
             $deleted++;
             $sleepDuration = mt_rand(1000000, 3000000);
@@ -32,9 +32,9 @@ class Cleaner extends Command
     public function handle()
     {
         //clearing logs
-        $this->clearTable('logs');
-        $this->clearTable('requests_log');
-        $this->clearTable('failed_jobs');
+        $this->clearTable('logs', 'created_at');
+        $this->clearTable('requests_log', 'created_at');
+        $this->clearTable('failed_jobs', 'failed_at');
 
 
         //clearing last logs

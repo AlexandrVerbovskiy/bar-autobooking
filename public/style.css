@@ -50,6 +50,9 @@ table td .actions {
 
 .message:has(div) {
     margin-bottom: -60px;
+}
+
+body:has(.navbar) .message:has(div){
     margin-top: 60px;
 }
 
