@@ -40,6 +40,11 @@ class ControllerJob implements ShouldQueue
         $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
         $account = $this->onSelectAccount($data["account_id"], $account_start_time);
 
+        $message = "Wasn't find any at ".$this->getCurrentMicroTime();
+        if($account) $message = "Was find $account->id any at ".$this->getCurrentMicroTime();
+
+        var_dump("Controller searcher: ".$message);
+
         if (!$account) {
             $count_blocked = Account::whereNot("paid_type", "paid")->where("count_blocked", ">=", "2")->count();
             $this->withoutAccountsSuccess("The task did not start because no account was found for this operation. Number of blocked unpaid accounts $count_blocked");
@@ -165,10 +170,11 @@ class ControllerJob implements ShouldQueue
     public function handle()
     {
         try {
-            $task = ControllerTask::orderByRaw("CASE WHEN type = 'update-paid-cookies' THEN 0 WHEN type = 'checker' THEN 1 ELSE 2 END")->orderBy("id")->first();
+            $task_priority1 = ControllerTask::where("type", "update-paid-cookies");
+            $task = ControllerTask::where("type", "checker")->union($task_priority1)->first();
+            if(!$task) $task = ControllerTask::first();
 
             if (!$task) return;
-
             $data = json_decode($task->data, true);
             $type = $task->type;
 

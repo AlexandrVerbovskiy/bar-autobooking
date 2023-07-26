@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\Test1Job;
 use App\Models\Account;
+use App\Models\ControllerTask;
 use App\Models\Proxy;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
@@ -129,6 +130,10 @@ class Test extends Command
                 sleep(1);
                 $this->saveSuccessLog("2023-11-13", "Tel Aviv");
                 break;
+            case 7:
+                $res = ControllerTask::orderByRaw("CASE WHEN type = 'update-paid-cookies' THEN 0 WHEN type = 'checker' THEN 1 ELSE 2 END")->orderBy("id")->toSql();
+                var_dump($res);
+                die;
             default:
                 var_dump("what do you want");
                 break;

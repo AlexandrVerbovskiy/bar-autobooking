@@ -11,7 +11,7 @@ class Cleaner extends Command
 
     private function clearTable($table_name, $time_field){
         $log_life_time = DB::raw('DATE_SUB(NOW(), INTERVAL 3 DAY)');
-        $limit = 3000;
+        $limit = 500;
         $deleted = 0;
 
         do {
