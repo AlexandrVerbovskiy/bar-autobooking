@@ -530,7 +530,7 @@ trait SearchDateTrait
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
         }
 
-        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $date, "time_available_date_changed" => $time_available_date_changed], "checker");
+        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $date, "start_date" => date('Y-m-d H:i:s'), "time_available_date_changed" => $time_available_date_changed], "checker");
     }
 
     private function changeUserStatusByRes($res)

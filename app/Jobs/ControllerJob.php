@@ -40,10 +40,10 @@ class ControllerJob implements ShouldQueue
         $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
         $account = $this->onSelectAccount($data["account_id"], $account_start_time);
 
-        $message = "Wasn't find any at ".$this->getCurrentMicroTime();
-        if($account) $message = "Was find $account->id any at ".$this->getCurrentMicroTime();
+        $message = "Wasn't find any at " . $this->getCurrentMicroTime();
+        if ($account) $message = "Was find $account->id any at " . $this->getCurrentMicroTime();
 
-        var_dump("Controller searcher: ".$message);
+        var_dump("Controller searcher: " . $message);
 
         if (!$account) {
             $count_blocked = Account::whereNot("paid_type", "paid")->where("count_blocked", ">=", "2")->count();
@@ -60,6 +60,7 @@ class ControllerJob implements ShouldQueue
     {
         $accounts = $data["accounts"];
         $triggered_date = $data["triggered_date"];
+        $start_date = $data["start_date"];
         $time_available_date_changed = $data["time_available_date_changed"];
         $sended_account_to_checking = true;
 
@@ -80,6 +81,7 @@ class ControllerJob implements ShouldQueue
                 "accounts" => $accounts,
                 "time_available_date_changed" => $time_available_date_changed,
                 "triggered_date" => $triggered_date,
+                "start_date" => $start_date,
                 "usleep" => 100000
             ], "checker");
 
@@ -89,7 +91,7 @@ class ControllerJob implements ShouldQueue
         }
 
         $can_check_by_available_date = false;
-        if(is_null($most_priority_account->time_available_date_changed_checking)){
+        if (is_null($most_priority_account->time_available_date_changed_checking)) {
             $can_check_by_available_date = true;
         } else {
             $carb_account_time_available_date_changed_checking = Carbon::parse($most_priority_account->time_available_date_changed_checking);
@@ -110,6 +112,7 @@ class ControllerJob implements ShouldQueue
                     "account_id" => $most_priority_account_short["id"],
                     "time_available_date_changed" => $time_available_date_changed,
                     "triggered_date" => $triggered_date,
+                    "start_date" => $start_date,
                     "proxy" => $data['proxy']
                 ])->onQueue("checker");
 
@@ -172,7 +175,7 @@ class ControllerJob implements ShouldQueue
         try {
             $task_priority1 = ControllerTask::where("type", "update-paid-cookies");
             $task = ControllerTask::where("type", "checker")->union($task_priority1)->first();
-            if(!$task) $task = ControllerTask::first();
+            if (!$task) $task = ControllerTask::first();
 
             if (!$task) return;
             $data = json_decode($task->data, true);

@@ -21,6 +21,7 @@ class Log extends Model
         'mode_type',
         'priority',
         'paid_type',
-        'triggered_date'
+        'triggered_date',
+        'call_time'
     ];
 }

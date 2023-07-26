@@ -173,6 +173,7 @@ trait HelperTrait
     }
 
     private $start_time_micro = null;
+    private $musted_start_date = null;
 
     private function saveLastLog($account_id, $data_to_save)
     {
@@ -199,7 +200,8 @@ trait HelperTrait
             "start_operation_time" => $start_operation_time,
             "mode_type" => $mode_type,
             "paid_type" => $account->paid_type,
-            "triggered_date" => $triggered_date
+            "triggered_date" => $triggered_date,
+            "call_time"=>$this->musted_start_date
         ];
 
         $this->saveLastLog($account->id, $data);
@@ -223,7 +225,8 @@ trait HelperTrait
             "start_operation_time" => $start_operation_time,
             "mode_type" => $mode_type,
             "paid_type" => $account->paid_type,
-            "triggered_date" => $triggered_date
+            "triggered_date" => $triggered_date,
+            "call_time"=>$this->musted_start_date
         ];
 
         $this->saveLastLog($account->id, $data);
@@ -240,7 +243,8 @@ trait HelperTrait
             "success" => $success,
             "error_message" => $message,
             "start_operation_time" => $start_operation_time,
-            "mode_type" => "-"
+            "mode_type" => "-",
+            "call_time"=>$this->musted_start_date
         ]);
     }
 
