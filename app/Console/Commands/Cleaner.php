@@ -11,8 +11,7 @@ class Cleaner extends Command
 
     private function clearTable($table_name, $time_field){
         $log_life_time = DB::raw('DATE_SUB(NOW(), INTERVAL 3 DAY)');
-        $limit = 500;
-        $deleted = 0;
+        $limit = 100;
 
         do {
             DB::table($table_name)
@@ -23,7 +22,6 @@ class Cleaner extends Command
             $deletedCount = DB::table($table_name)
                 ->where($time_field, '<', $log_life_time)
                 ->first();
-            $deleted++;
             $sleepDuration = mt_rand(1000000, 3000000);
             usleep($sleepDuration);
         } while ($deletedCount);
@@ -33,7 +31,7 @@ class Cleaner extends Command
     {
         //clearing logs
         $this->clearTable('logs', 'created_at');
-        $this->clearTable('requests_log', 'created_at');
+        //$this->clearTable('requests_log', 'created_at');
         $this->clearTable('failed_jobs', 'failed_at');
 
 

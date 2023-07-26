@@ -153,11 +153,11 @@ trait HelperTrait
         $start_time = microtime(true);
         try {
             $res = $client->request($type, $url, $send_data);
-            $this->saveRequestResult($start_time, "done", $url, true);
+            //$this->saveRequestResult($start_time, "done", $url, true);
             return $res;
         } catch (\Exception $e) {
             $message = $e->getMessage();
-            $this->saveRequestResult($start_time, $message, $url, false);
+            //$this->saveRequestResult($start_time, $message, $url, false);
 
             if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
