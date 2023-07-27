@@ -59,6 +59,7 @@ class CheckerBookedDateJob implements ShouldQueue
         }
 
         $res = $this->checkAccountToBookingBeforeTrying($account, $this->triggered_date);
+        var_dump("res checking: ", $res);
         if (!$res) return false;
 
         $account->prev_triggered_date = $this->triggered_date;

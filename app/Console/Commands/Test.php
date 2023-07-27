@@ -61,10 +61,10 @@ class Test extends Command
                 $this->generateControllerTask(["account_id" => $account_id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
                 break;
             case 3:
-                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]], "triggered_date" => "2022-12-11"], "checker");
+                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]], "triggered_date" => "2022-12-11", "start_date"=>date("Y-m-d H"), "time_available_date_changed" => date('Y-m-d H:i:s')], "checker");
                 break;
             case 4:
-                $this->bookFirstPayedUserWithDateBefore("2022-12-10");
+                $this->bookFirstPayedUserWithDateBefore("2023-07-27");
                 break;
             case 5:
                 $account_id = $this->argument('id');
@@ -125,15 +125,6 @@ class Test extends Command
                     DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
                 }
                 break;
-            case 6:
-                $this->account = Account::where("id", ">", 0)->first();
-                sleep(1);
-                $this->saveSuccessLog("2023-11-13", "Tel Aviv");
-                break;
-            case 7:
-                $res = ControllerTask::orderByRaw("CASE WHEN type = 'update-paid-cookies' THEN 0 WHEN type = 'checker' THEN 1 ELSE 2 END")->orderBy("id")->toSql();
-                var_dump($res);
-                die;
             default:
                 var_dump("what do you want");
                 break;

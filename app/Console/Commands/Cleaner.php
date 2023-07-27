@@ -10,7 +10,7 @@ class Cleaner extends Command
     protected $signature = 'command:cleaner';
 
     private function clearTable($table_name, $time_field){
-        $log_life_time = DB::raw('DATE_SUB(NOW(), INTERVAL 3 DAY)');
+        $log_life_time = DB::raw('now() - interval 3 day');
         $limit = 100;
 
         do {
