@@ -14,7 +14,7 @@ return new class extends Migration
     public function up()
     {
         Schema::table('logs', function (Blueprint $table) {
-            $table->text('account_email');
+            $table->text('account_email')->nullable()->default("-");
         });
     }
 

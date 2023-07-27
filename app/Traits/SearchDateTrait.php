@@ -5,6 +5,7 @@ namespace App\Traits;
 use App\Models\Account;
 use App\Models\StaticModel;
 use App\Models\Statistic;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Mockery\Exception;
 
@@ -493,8 +494,12 @@ trait SearchDateTrait
     public
     function bookFirstPayedUserWithDateBefore($date)
     {
+        var_dump("started");
         $statistic = Statistic::where("id", ">", 0)->first();
-        if ($statistic->prev_available_date_changed == $date) return;
+        if ($statistic->prev_available_date_changed == $date) {
+            //$this->withoutAccountsError("The check was not started because the previous date is the same as the new one $date");
+            return;
+        }
 
         $time_available_date_changed = date('Y-m-d H:i:s');
         $statistic->prev_available_date_changed = $date;
@@ -502,8 +507,8 @@ trait SearchDateTrait
         $statistic->save();
 
         $relevant_date_accounts = DB::table('accounts')
-            ->where("date", ">", $date)
             ->where("paid_type", "paid")
+            ->where("date", ">", $date)
             ->orderByRaw('ISNULL(priority), priority ASC')
             ->get();
 
@@ -519,6 +524,7 @@ trait SearchDateTrait
                 $this->saveNowStartedError("'Next start time' higher than now. Account: $account->email", $this->getAccountMode($account), $account);
                 continue;
             }
+
             $accounts[] = $account;
         }
 

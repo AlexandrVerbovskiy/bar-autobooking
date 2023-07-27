@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Log;
 use App\Models\RequestLog;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class LogsController
@@ -21,15 +22,14 @@ class LogsController
         $interval_type = $_GET['interval_type'] ?? "all";
         $start_from = $_GET['start_from'] ?? null;
         $start_to = $_GET['start_to'] ?? null;
-        $filter = $_GET['filter'] ?? "";
+        $filter = $_GET['filter'] ?? null;
 
         if ($logs_type == "success") $success = 1;
         else $success = 0;
 
         $log_query = Log::where("success", $success);
         if ($mode_type != "all") $log_query = $log_query->where("mode_type", $mode_type);
-
-        $log_query = $log_query->where("account_email", "like", "%$filter%");
+        if (!is_null($filter) && $filter !== "") $log_query = $log_query->where("account_email", "like", "%$filter%");
         if (!is_null($id)) $log_query = $log_query->where("account_id", $id);
 
         if ($start_from) {
@@ -52,7 +52,6 @@ class LogsController
         $log_query = $log_query->skip($start);
 
         $res = $log_query->take($limit)->get(["logs.*"]);
-
         return json_encode(["data" => $res, "can_show_more" => count($res) == $limit]);
     }
 

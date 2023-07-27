@@ -236,6 +236,7 @@ trait HelperTrait
     private function withoutAccounts($success, $account_email, $message)
     {
         $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
+
         Log::create([
             "account_id" => 0,
             "account_email" => $account_email,
@@ -255,7 +256,7 @@ trait HelperTrait
 
     private function withoutAccountsSuccess($message)
     {
-        $this->withoutAccounts(true, $message, null);
+        $this->withoutAccounts(true, null, $message);
     }
 
     public function saveNowStartedError($message, $mode_type = "normal", $account = null, $triggered_date = null)

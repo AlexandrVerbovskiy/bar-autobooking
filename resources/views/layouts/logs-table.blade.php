@@ -7,19 +7,20 @@
 
 <link href="{{asset("assets/plugins/datatable/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet"/>
 <style>
-    .date-inputs span{
+    .date-inputs span {
         display: none;
     }
 
-    .date-inputs span.line{
+    .date-inputs span.line {
         display: inline;
     }
 
-    @media (max-width: 992px){
-        .date-inputs span{
+    @media (max-width: 992px) {
+        .date-inputs span {
             display: inline;
         }
-        .date-inputs span.line{
+
+        .date-inputs span.line {
             display: none;
         }
     }
@@ -52,32 +53,24 @@
                         <span style="margin-right: 6px;">Search:</span>
                         @if($filter)
                             <input
-                                value=""
-                                type="search"
-                                name="search"
-                                class="form-control form-control-sm"
-                                placeholder="email"
-                                aria-controls="example" style="width: 200px; margin-right: 10px;">
+                                    value=""
+                                    type="search"
+                                    name="search"
+                                    class="form-control form-control-sm"
+                                    placeholder="email"
+                                    aria-controls="example" style="width: 200px; margin-right: 10px;">
                         @endif
                         <div class="date-inputs" style="display: flex; align-items: center; flex-wrap: wrap;">
                             <div style="display: flex; align-items: center; margin-right: 10px;"><span
-                                    style="margin-right: 6px;">From:</span>
-                                <input
-                                    value=""
-                                    type="text"
-                                    name="start_from"
-                                    class="form-control form-control-sm"
-                                    placeholder="from"
-                                    aria-controls="example" style="width: 200px;"></div>
+                                        style="margin-right: 6px;">From:</span>
+                                <input type="text" name="start_from" class="date-input form-control form-control-sm"
+                                       placeholder="from">
+                            </div>
                             <span class="line" style="margin-right: 10px;">-</span>
                             <div style="display: flex; align-items: center;"><span style="margin-right: 6px;">To:</span>
-                                <input
-                                    value=""
-                                    type="text"
-                                    name="start_to"
-                                    class="form-control form-control-sm"
-                                    placeholder="to"
-                                    aria-controls="example" style="width: 200px;"></div>
+                                <input type="text" name="start_to" class="date-input form-control form-control-sm"
+                                       placeholder="to">
+                            </div>
                         </div>
                     </label>
 
@@ -156,6 +149,7 @@
     const customErrorsKeys = @json(array_map(fn($elem) => $elem["key"], $errors_keys));
     const successKeys = ["id", ...customSuccessKeys, "mode_type", "available_date", "available_city", "triggered_date", "start_operation_time", "created_at_micro"];
     const errorsKeys = ["id", ...customErrorsKeys, "mode_type", "error_message", "triggered_date", "start_operation_time", "created_at_micro"];
+    let diffTime = null;
 
     const logs = {
         "success": {
@@ -196,12 +190,14 @@
         const [dateTimePart, microsecondsPart] = dateString.split(".");
         const formattedMicroseconds = microsecondsPart.padEnd(6, "0").slice(0, 1);
         const dateObj = new Date(dateTimePart);
+        dateObj.setHours(dateObj.getHours() + diffTime);
 
         const dateOptions = {year: 'numeric', month: '2-digit', day: '2-digit'};
         const timeOptions = {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false};
 
         const date = dateObj.toLocaleDateString(undefined, dateOptions);
         const time = dateObj.toLocaleTimeString(undefined, timeOptions);
+
         timezoneOffset = dateObj.getTimezoneOffset();
 
         return `${date} ${time}.${formattedMicroseconds}`;
@@ -214,6 +210,17 @@
                     ${logs[type]['keys'].map(key => `<td>${(key == "created_at_micro" || key == "start_operation_time") ? convertDate(row[key]) : row[key] ?? "-"}</td>`).join("")}
                 </tr>`;
         })
+    }
+
+    function nowDate() {
+        const date = new Date();
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
     }
 
     function getLogs(localType) {
@@ -268,12 +275,25 @@
         url += "&start_from=" + encodeURIComponent(startFrom);
         url += "&start_to=" + encodeURIComponent(startTo);
 
-        get(url, data => {
-            logs[localType]['canShowMore'] = data["can_show_more"];
-            logs[localType]['start'] += data["data"].length;
-            logs[localType]['data'] = {...logs[localType]['data'], ...data["data"]};
-            buildRows(localType, data["data"]);
-        })
+
+        const getLogs = () => {
+            get(url, data => {
+                logs[localType]['canShowMore'] = data["can_show_more"];
+                logs[localType]['start'] += data["data"].length;
+                logs[localType]['data'] = {...logs[localType]['data'], ...data["data"]};
+                buildRows(localType, data["data"]);
+            });
+        }
+
+        if (diffTime === null) {
+            get('/get-time-diff?client_time=' + encodeURIComponent(nowDate()), data => {
+                diffTime = data;
+                getLogs();
+            });
+        } else {
+            getLogs();
+        }
+
     }
 
     function onChangeLogsType(localType) {
@@ -372,5 +392,19 @@
             $('#' + unselectedTable).hide();
             $('#' + unselectedTable + '_label').removeClass('active');
         });
+    });
+</script>
+
+<script>
+    flatpickr("[name=start_to]", {
+        enableTime: true,
+        enableSeconds: true,
+        dateFormat: "Y-m-d H:i:S",
+    });
+
+    flatpickr("[name=start_from]", {
+        enableTime: true,
+        enableSeconds: true,
+        dateFormat: "Y-m-d H:i:S",
     });
 </script>

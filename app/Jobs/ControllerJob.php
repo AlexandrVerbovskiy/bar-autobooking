@@ -64,7 +64,10 @@ class ControllerJob implements ShouldQueue
         $time_available_date_changed = $data["time_available_date_changed"];
         $sended_account_to_checking = true;
 
-        if (count($accounts) < 1) return false;
+        if (count($accounts) < 1) {
+            $this->withoutAccountsError("Controller. Checker. No accounts so operation skipped");
+            return false;
+        }
         $most_priority_account_short = $accounts[0];
 
         $accounts_ids = [];
@@ -90,7 +93,7 @@ class ControllerJob implements ShouldQueue
             return false;
         }
 
-        $can_check_by_available_date = false;
+        /*$can_check_by_available_date = false;
         if (is_null($most_priority_account->time_available_date_changed_checking)) {
             $can_check_by_available_date = true;
         } else {
@@ -98,7 +101,8 @@ class ControllerJob implements ShouldQueue
             $carb_account_time_available_date_changed_checking->addMinute();
             $carb_time_available_date_changed = Carbon::parse($time_available_date_changed);
             $can_check_by_available_date = $carb_account_time_available_date_changed_checking <= $carb_time_available_date_changed;
-        }
+        }*/
+        $can_check_by_available_date = true;
 
         if (!$most_priority_account->booked) {
             if (!$can_check_by_available_date) {
@@ -128,6 +132,7 @@ class ControllerJob implements ShouldQueue
         if (count($accounts_to_send) > 0) $this->generateControllerTask([
             "accounts" => $accounts_to_send,
             "time_available_date_changed" => $time_available_date_changed,
+            "start_date"=>$start_date,
             "triggered_date" => $triggered_date,
             "usleep" => 100000
         ], "checker");

@@ -140,3 +140,7 @@ body:has(.navbar) .message:has(div){
 .duration{
     width: 50px;
 }
+
+.date-input.form-control{
+    background-color: white!important;
+}

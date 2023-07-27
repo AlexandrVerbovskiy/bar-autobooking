@@ -6,7 +6,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SessionsController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\LogsController;
-use App\Http\Controllers\TestController;
+use App\Http\Controllers\Controller;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -64,3 +64,4 @@ Route::post('/reset-schedule-type',  [AccountsController::class, 'resetScheduleT
 Route::post('/change-city',  [AccountsController::class, 'changeCity']);
 Route::post('/change-duration', [AccountsController::class, 'changeDuration']);
 Route::post('/get-appointment-dates', [AccountsController::class, 'getAccountAppointments']);
+Route::get('/get-time-diff', [Controller::class, 'getTimeDiff']);
