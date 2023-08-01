@@ -80,9 +80,8 @@ class ControllerJob implements ShouldQueue
                 "accounts" => $accounts,
                 "time_available_date_changed" => $time_available_date_changed,
                 "triggered_date" => $triggered_date,
-                "start_date" => $start_date,
-                "usleep" => 100000
-            ], "checker");
+                "start_date" => $start_date
+            ], "checker", 100000);
 
             $error_message = "Account $most_priority_account->email wasn't started checking because the account is being processed at time. So he was sent for re-entry with accounts $accounts_ids";
             $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);

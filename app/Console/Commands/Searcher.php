@@ -51,6 +51,7 @@ class Searcher extends Command
             if ($statistic->unblocked_time > date('Y-m-d H:i:s')) return Command::SUCCESS;
 
             $count_accounts = Account::where("id", ">", "-1")->count();
+
             if ($statistic->count_blocked >= 10 || $statistic->count_blocked >= $count_accounts) {
                 Account::where("id", ">", "-1")->update(['next_start_time' => null]);
                 $account = Account::inRandomOrder()->first();

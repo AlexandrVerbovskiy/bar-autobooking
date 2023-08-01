@@ -29,7 +29,7 @@ class Account extends Model
         'time_available_date_changed_checking'
     ];
 
-    public function scopeCheckResetRequestCount($query)
+    public function checkResetRequestCount($query)
     {
         return $query->whereRaw("DATE_ADD(time_prev_reset_request_count, INTERVAL 1 HOUR) < NOW()");
     }
