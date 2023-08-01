@@ -624,6 +624,7 @@ trait SearchDateTrait
         var_dump("Base: " . $account->id);
 
         $res = $this->main();
+        var_dump($res);
         $this->logByRes($res);
         $this->sendMessageByRes($res);
         $this->changeUserStatusByRes($res);
