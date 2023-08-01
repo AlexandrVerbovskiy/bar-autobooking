@@ -36,6 +36,7 @@ class CheckerBookedDateJob implements ShouldQueue
         $this->triggered_date = $data['triggered_date'];
         $this->musted_start_date = $data['start_date'];
         $this->time_available_date_changed = $data['time_available_date_changed'];
+        $this->trigger_account_id = $data['triggered_id'];
         $this->setProxy($data["proxy"] ?? null);
         $this->bindConstants();
     }
