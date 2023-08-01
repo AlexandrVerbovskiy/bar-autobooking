@@ -300,13 +300,13 @@ trait SearchDateTrait
             $account->schedule_type = "reschedule";
 
             try {
-                $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                if (!$success_booked) {
-                    $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                    $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $this->getAccountMode($this->account));
-                    if (!$success_booked)
-                        throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
-                }
+//                $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+//                if (!$success_booked) {
+//                    $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+//                    $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $this->getAccountMode($this->account));
+//                    if (!$success_booked)
+//                        throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
+//                }
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
@@ -495,6 +495,7 @@ trait SearchDateTrait
     function bookFirstPayedUserWithDateBefore($date)
     {
         var_dump("started");
+        $date = "2023-07-07";
         $statistic = Statistic::where("id", ">", 0)->first();
         if ($statistic->prev_available_date_changed == $date) {
             //$this->withoutAccountsError("The check was not started because the previous date is the same as the new one $date");
@@ -536,7 +537,8 @@ trait SearchDateTrait
             $accounts_to_send[] = ["id" => $obj_account->id, "priority" => $obj_account->priority];
         }
 
-        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_date" => $date, "start_date" => date('Y-m-d H:i:s'), "time_available_date_changed" => $time_available_date_changed], "checker");
+        $triggered_id = $this->account ? $this->account->id : null;
+        $this->generateControllerTask(["accounts" => $accounts_to_send, "triggered_id" => $triggered_id, "triggered_date" => $date, "start_date" => date('Y-m-d H:i:s'), "time_available_date_changed" => $time_available_date_changed], "checker");
     }
 
     private function changeUserStatusByRes($res)

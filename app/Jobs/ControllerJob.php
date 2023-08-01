@@ -39,7 +39,7 @@ class ControllerJob implements ShouldQueue
         $data["account_id"] = array_key_exists("account_id", $data) ? $data["account_id"] : null;
         $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
         $account = $this->onSelectAccount($data["account_id"], $account_start_time);
-        if($account===false) return false;
+        if ($account === false) return false;
 
         if (is_null($account)) {
             $count_blocked = Account::whereNot("paid_type", "paid")->where("count_blocked", ">=", "2")->count();
@@ -56,6 +56,7 @@ class ControllerJob implements ShouldQueue
     {
         $accounts = $data["accounts"];
         $triggered_date = $data["triggered_date"];
+        $triggered_account_id = $data["triggered_id"];
         $start_date = $data["start_date"];
         $time_available_date_changed = $data["time_available_date_changed"];
         $sended_account_to_checking = true;
@@ -80,9 +81,9 @@ class ControllerJob implements ShouldQueue
                 "accounts" => $accounts,
                 "time_available_date_changed" => $time_available_date_changed,
                 "triggered_date" => $triggered_date,
-                "start_date" => $start_date,
-                "usleep" => 100000
-            ], "checker");
+                "triggered_id" => $triggered_account_id,
+                "start_date" => $start_date
+            ], "checker", 100000);
 
             $error_message = "Account $most_priority_account->email wasn't started checking because the account is being processed at time. So he was sent for re-entry with accounts $accounts_ids";
             $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);
@@ -112,6 +113,7 @@ class ControllerJob implements ShouldQueue
                     "account_id" => $most_priority_account_short["id"],
                     "time_available_date_changed" => $time_available_date_changed,
                     "triggered_date" => $triggered_date,
+                    "triggered_id" => $triggered_account_id,
                     "start_date" => $start_date,
                     "proxy" => $data['proxy']
                 ])->onQueue("checker");
@@ -128,10 +130,10 @@ class ControllerJob implements ShouldQueue
         if (count($accounts_to_send) > 0) $this->generateControllerTask([
             "accounts" => $accounts_to_send,
             "time_available_date_changed" => $time_available_date_changed,
-            "start_date"=>$start_date,
-            "triggered_date" => $triggered_date,
-            "usleep" => 100000
-        ], "checker");
+            "start_date" => $start_date,
+            "triggered_id" => $triggered_account_id,
+            "triggered_date" => $triggered_date
+        ], "checker", 100000);
 
         return $sended_account_to_checking;
     }
@@ -148,7 +150,7 @@ class ControllerJob implements ShouldQueue
 
         if ($account->fetching_now) {
             $error_message = "Account $account->email wasn't started turbo because the account is being processed at time. So he was sent for re-entry";
-            $this->generateControllerTask(["account_id" => $data["account_id"], "usleep" => 100000], "update-paid-cookies");
+            $this->generateControllerTask(["account_id" => $data["account_id"]], "update-paid-cookies", 100000);
             $this->saveNowStartedError($error_message, "turbo", $account);
             return false;
         }
