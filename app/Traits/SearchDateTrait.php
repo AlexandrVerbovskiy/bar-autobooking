@@ -494,8 +494,6 @@ trait SearchDateTrait
     public
     function bookFirstPayedUserWithDateBefore($date)
     {
-        var_dump("started");
-        $date = "2023-07-27";
         $statistic = Statistic::where("id", ">", 0)->first();
         if ($statistic->prev_available_date_changed == $date) {
             //$this->withoutAccountsError("The check was not started because the previous date is the same as the new one $date");
