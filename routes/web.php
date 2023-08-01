@@ -44,7 +44,7 @@ Route::get('/account-logs/{id}',  [LogsController::class, 'getLogs']);
 Route::get('/get-logs',  [LogsController::class, 'getLogs']);
 Route::get('/get-curl-logs',  [LogsController::class, 'getRequestLogs']);
 Route::get('/curl-logs',  [LogsController::class, 'requestLogsAll']);
-Route::get('/logs',  [LogsController::class, 'all']);
+Route::get('/logs-mfier',  [LogsController::class, 'all']);
 
 Route::post('/save', [AccountsController::class, 'save']);
 Route::post('/delete', [AccountsController::class, 'delete']);
