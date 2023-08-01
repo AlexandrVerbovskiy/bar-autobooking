@@ -174,8 +174,8 @@ trait HelperTrait
 
     private $start_time_micro = null;
     private $musted_start_date = null;
-
     private $trigger_account_id = null;
+    private $log_id = null;
 
     private function saveLastLog($account_id, $data_to_save)
     {
@@ -192,23 +192,26 @@ trait HelperTrait
         }
 
         $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
-        $data = [
-            "account_id" => $account->id,
-            "account_email" => $account->email,
-            "priority" => $account->priority,
-            "success" => true,
-            "available_date" => $new_date,
-            "available_city" => $city,
-            "start_operation_time" => $start_operation_time,
-            "mode_type" => $mode_type,
-            "paid_type" => $account->paid_type,
-            "triggered_date" => $triggered_date,
-            "call_time" => $this->musted_start_date,
-            "triggered_id" => $this->trigger_account_id
-        ];
+        $data = ["success" => true, "account_id" => $account->id];
 
-        $this->saveLastLog($account->id, $data);
-        Log::create($data);
+        if (!isset($this->log_id)) {
+            $data["account_email"] = $account->email;
+            $data["priority"] = $account->priority;
+            $data["start_operation_time"] = $start_operation_time;
+            $data["triggered_date"] = $triggered_date;
+            $data["call_time"] = $this->musted_start_date;
+            $data["triggered_id"] = $this->trigger_account_id;
+            $this->saveLastLog($account->id, $data);
+            $log = Log::create($data);
+            $this->log_id = $log->id;
+        } else {
+            $data["mode_type"] = $mode_type;
+            $data["available_date"] = $new_date;
+            $data["available_city"] = $city;
+            $data["paid_type"] = $account->paid_type;
+            $this->saveLastLog($account->id, $data);
+            Log::where("id", $this->log_id)->update($data);
+        }
     }
 
     private function saveErrorLog($message, $mode_type = "normal", $account = null, $triggered_date = null)
@@ -219,29 +222,31 @@ trait HelperTrait
         }
 
         $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
-        $data = [
-            "account_id" => $account->id,
-            "account_email" => $account->email,
-            "priority" => $account->priority,
-            "success" => false,
-            "error_message" => $message,
-            "start_operation_time" => $start_operation_time,
-            "mode_type" => $mode_type,
-            "paid_type" => $account->paid_type,
-            "triggered_date" => $triggered_date,
-            "call_time" => $this->musted_start_date,
-            "triggered_id" => $this->trigger_account_id
-        ];
 
-        $this->saveLastLog($account->id, $data);
-        Log::create($data);
+        $data = ["success" => false, "account_id" => $account->id, "error_message" => $message];
+
+        if (!isset($this->log_id)) {
+            $data["account_email"] = $account->email;
+            $data["priority"] = $account->priority;
+            $data["start_operation_time"] = $start_operation_time;
+            $data["triggered_date"] = $triggered_date;
+            $data["call_time"] = $this->musted_start_date;
+            $data["triggered_id"] = $this->trigger_account_id;
+            $this->saveLastLog($account->id, $data);
+            $log = Log::create($data);
+            $this->log_id = $log->id;
+        } else {
+            $data["mode_type"] = $mode_type;
+            $data["paid_type"] = $account->paid_type;
+            $this->saveLastLog($account->id, $data);
+            Log::where("id", $this->log_id)->update($data);
+        }
     }
 
     private function withoutAccounts($success, $account_email, $message)
     {
         $start_operation_time = $this->start_time_micro ?? $this->getCurrentMicroTime();
-
-        Log::create([
+        $log = Log::create([
             "account_id" => 0,
             "account_email" => $account_email,
             "priority" => 0,
@@ -251,6 +256,7 @@ trait HelperTrait
             "mode_type" => "-",
             "call_time" => $this->musted_start_date
         ]);
+        $this->log_id = $log->id;
     }
 
     private function withoutAccountsError($message)
