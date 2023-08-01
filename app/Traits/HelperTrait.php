@@ -482,7 +482,7 @@ trait HelperTrait
             $type = $this->getAccountMode($account);
             $this->saveNowStartedError($error_message, $type, $account);
 
-            return null;
+            return false;
         }
 
         if (!$account->fetching_now) $this->setActiveAccount($account, $account_start_time);

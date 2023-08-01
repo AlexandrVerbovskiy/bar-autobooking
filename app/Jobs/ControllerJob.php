@@ -39,15 +39,11 @@ class ControllerJob implements ShouldQueue
         $data["account_id"] = array_key_exists("account_id", $data) ? $data["account_id"] : null;
         $account_start_time = array_key_exists("account_start_time", $data) ? $data["account_start_time"] : date("Y-m-d H:i:s", time());
         $account = $this->onSelectAccount($data["account_id"], $account_start_time);
+        if($account===false) return false;
 
-        $message = "Wasn't find any at " . $this->getCurrentMicroTime();
-        if ($account) $message = "Was find $account->id any at " . $this->getCurrentMicroTime();
-
-        var_dump("Controller searcher: " . $message);
-
-        if (!$account) {
+        if (is_null($account)) {
             $count_blocked = Account::whereNot("paid_type", "paid")->where("count_blocked", ">=", "2")->count();
-            $this->withoutAccountsSuccess("The task did not start because no account was found for this operation. Number of blocked unpaid accounts $count_blocked");
+            $this->withoutAccountsError("The task did not start because no account was found for this operation. Number of blocked unpaid accounts $count_blocked");
             return false;
         }
 
