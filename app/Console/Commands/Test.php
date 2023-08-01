@@ -61,7 +61,7 @@ class Test extends Command
                 $this->generateControllerTask(["account_id" => $account_id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
                 break;
             case 3:
-                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]], "triggered_date" => "2022-12-11", "start_date"=>date("Y-m-d H"), "time_available_date_changed" => date('Y-m-d H:i:s')], "checker");
+                $this->generateControllerTask(["accounts" => [["id" => $account_id, "priority" => null]], "triggered_id" => 11, "triggered_date" => "2022-12-11", "start_date" => date("Y-m-d H:i:s"), "time_available_date_changed" => date('Y-m-d H:i:s')], "checker");
                 break;
             case 4:
                 $this->bookFirstPayedUserWithDateBefore("2023-07-27");

@@ -49,6 +49,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
         $this->start_time = date("Y-m-d H:i:s", time());
         $this->start_time_micro = $this->getCurrentMicroTime();
         $account = Account::where("id", $this->account_id)->first();
+        $this->saveErrorLog("Update paid cookies process started", $this->getAccountMode($account));
         $this->account = $account;
 
         try {
