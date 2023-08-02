@@ -89,12 +89,10 @@ class CheckerBookedDateJob implements ShouldQueue
             $this->account = $this->validate_account($account_id);
         }
 
-        if (!$this->account) return;
-
-        $this->saveErrorLog("Checking process started", $this->getAccountMode($this->account));
-        var_dump("Checker. Started");
-
         try {
+            if (!$this->account) return;
+            $this->saveErrorLog("Checking process started", $this->getAccountMode($this->account));
+            var_dump("Checker. Started");
             $this->base();
         } catch (\Exception $e) {
             var_dump($e);
