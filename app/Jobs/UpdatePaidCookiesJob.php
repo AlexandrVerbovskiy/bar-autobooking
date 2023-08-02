@@ -49,8 +49,8 @@ class UpdatePaidCookiesJob implements ShouldQueue
         $this->start_time = date("Y-m-d H:i:s", time());
         $this->start_time_micro = $this->getCurrentMicroTime();
         $account = Account::where("id", $this->account_id)->first();
-        $this->saveErrorLog("Update paid cookies process started", $this->getAccountMode($account));
         $this->account = $account;
+        $this->saveErrorLog("Update paid cookies process started", $this->getAccountMode($account));
 
         try {
             $proxy = $this->getted_proxy;
@@ -62,7 +62,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
 
             if (($account->turbo_mode_requests_done + 1) >= ($account->turbo_mode_duration_hours * 3 + 1)) {
                 $time = strtotime($this->start_time . ' ' . "+$account->normal_mode_duration_hours hour");
-                $account->next_reset_mode_time = $time;
+                $account->next_reset_mode_time = date('Y-m-d H:i:s', $time);
                 $account->normal_mode = true;
             } else {
                 $time = strtotime($this->start_time . ' ' . "+20 minute");

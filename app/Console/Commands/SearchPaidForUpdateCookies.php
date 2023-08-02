@@ -17,12 +17,12 @@ class SearchPaidForUpdateCookies extends Command
     {
         $accounts = Account::where("paid_type", "paid")
             ->where("booked", "0")
-            ->where("turbo_mode_duration_hours", ">", "0")
-            ->where(function ($query) {
+            ->where("turbo_mode_duration_hours", ">", "0")->first();
+            /*->where(function ($query) {
                 $query->whereRaw('next_update_cookies_start is null or next_update_cookies_start <= NOW()');
-            })->get();
-
-        var_dump("Count: " . $accounts->count());
+            })->get();*/
+        $accounts = [$accounts];
+        var_dump("Count: " ,  $accounts);
 
         $test = [];
         foreach ($accounts as $account) {
