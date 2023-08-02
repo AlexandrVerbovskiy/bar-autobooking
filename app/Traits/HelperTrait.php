@@ -338,7 +338,7 @@ trait HelperTrait
     }
 
 
-    private function unpredictableError($e, $start_time, $type = "Unpredictable")
+    private function unpredictableError($e, $type = "Unpredictable")
     {
         $account = $this->account;
         try {

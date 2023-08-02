@@ -53,7 +53,7 @@ class SearcherJob implements ShouldQueue
             $this->base();
         }catch (\Exception $e){
             var_dump($e);
-            $this->unpredictableError($e, $this->start_time, "Searcher");
+            $this->unpredictableError($e,"Searcher");
         } finally {
             $this->mainProxyDeactivate();
             DB::table('accounts')->where("id", $this->account_id)->update(["fetching_now" => 0]);

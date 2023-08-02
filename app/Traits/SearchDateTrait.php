@@ -605,7 +605,7 @@ trait SearchDateTrait
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
-            if ($account->checkResetRequestCount()) {
+            if ($account->checkResetRequestCount()->get()) {
                 $account->count_requests = 0;
                 $account->turbo_mode_requests_per_hours_done = 0;
                 $account->time_prev_reset_request_count = date('Y-m-d H:i:s');

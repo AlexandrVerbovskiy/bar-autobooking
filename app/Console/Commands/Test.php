@@ -118,7 +118,7 @@ class Test extends Command
                     $account->save();
                 } catch (\Exception $e) {
                     var_dump($e);
-                    $this->unpredictableError($e, $this->start_time, "Turbo");
+                    $this->unpredictableError($e, "Turbo");
                 } finally {
                     var_dump("this");
                     $this->mainProxyDeactivate();

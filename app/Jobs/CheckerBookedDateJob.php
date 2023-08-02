@@ -89,6 +89,8 @@ class CheckerBookedDateJob implements ShouldQueue
             $this->account = $this->validate_account($account_id);
         }
 
+        if (!$this->account) return;
+
         $this->saveErrorLog("Checking process started", $this->getAccountMode($this->account));
         var_dump("Checker. Started");
 
@@ -96,7 +98,7 @@ class CheckerBookedDateJob implements ShouldQueue
             $this->base();
         } catch (\Exception $e) {
             var_dump($e);
-            $this->unpredictableError($e, $this->start_time, "Checker");
+            $this->unpredictableError($e, "Checker");
         } finally {
             var_dump("this");
             $this->mainProxyDeactivate();
