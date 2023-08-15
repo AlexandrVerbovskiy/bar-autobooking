@@ -26,7 +26,8 @@ class Account extends Model
         'link',
         'cookie',
         'prev_triggered_date',
-        'time_available_date_changed_checking'
+        'time_available_date_changed_checking',
+        'deactivated_on_site'
     ];
 
     public function checkResetRequestCount()

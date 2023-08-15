@@ -195,6 +195,8 @@ trait HelperTrait
         $data = ["success" => true, "account_id" => $account->id];
 
         if (!isset($this->log_id)) {
+            $data["mode_type"] = $mode_type;
+            $data["paid_type"] = $account->paid_type;
             $data["account_email"] = $account->email;
             $data["priority"] = $account->priority;
             $data["start_operation_time"] = $start_operation_time;
@@ -226,6 +228,8 @@ trait HelperTrait
         $data = ["success" => false, "account_id" => $account->id, "error_message" => $message];
 
         if (!isset($this->log_id)) {
+            $data["mode_type"] = $mode_type;
+            $data["paid_type"] = $account->paid_type;
             $data["account_email"] = $account->email;
             $data["priority"] = $account->priority;
             $data["start_operation_time"] = $start_operation_time;
@@ -419,12 +423,12 @@ trait HelperTrait
 
     public function getFirstAccount()
     {
-        return Account::whereRaw("!fetching_now AND count_blocked < 2 AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
+        return Account::whereRaw("!fetching_now AND !deactivated_on_site AND count_blocked < 2 AND (next_start_time is NULL or next_start_time < now()) AND (avoid = false or (avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
     public function getNextAccount($account_id)
     {
-        return Account::whereRaw("!fetching_now AND count_blocked < 2 AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
+        return Account::whereRaw("!fetching_now AND !deactivated_on_site AND count_blocked < 2 AND (next_start_time is NULL OR next_start_time < now() AND id >$account_id) AND (avoid = false or( avoid = true AND (paid_type is null or paid_type='unpredictable')))")->orderByRaw('IFNULL(priority, 999999999) ASC, id ASC')->first();
     }
 
     public function setActiveAccount($account, $account_start_time = null)

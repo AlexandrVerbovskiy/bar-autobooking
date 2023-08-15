@@ -125,6 +125,11 @@ class Test extends Command
                     DB::table('accounts')->where("id", $account_id)->update(["fetching_now" => 0]);
                 }
                 break;
+            case 6:
+                $proxy = Proxy::where("active", false)->where("hidden", false)->first();
+                $this->setProxy($proxy);
+                $res = $this->curlGet("https://ais.usvisa-info.com/en-il/niv");
+                //dd($res);
             default:
                 var_dump("what do you want");
                 break;

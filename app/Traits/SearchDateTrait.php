@@ -474,10 +474,13 @@ trait SearchDateTrait
             }
 
             $thirdResult = $this->accountPageInfo($secondResult['cookie']);
+
             if (is_array($thirdResult) && array_key_exists("error", $thirdResult)) {
-                if ($thirdResult["error_type"] == "inactive") {
-                    return ["error" => true, /*"show_client" => true,*/ 'type' => "unpredictable", "message" => "The site made the account $account->email inactive"];
-                }
+                if ($thirdResult["error_type"] == "inactive")
+                    return ["error" => true, /*"show_client" => true,*/ 'type' => "inactive", "message" => "The site made the account $account->email inactive"];
+
+                if ($thirdResult["error_type"] == "signin_page")
+                    return ["error" => true, /*"show_client" => true,*/ 'type' => "inactive", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
             }
 
             if (!$thirdResult || !array_key_exists("appointments", $thirdResult))
@@ -516,6 +519,11 @@ trait SearchDateTrait
             $res_checking = $this->checkAccountToBookingBeforeTrying($account, $date);
             if (!$res_checking) {
                 var_dump($account->id, $res_checking);
+                continue;
+            }
+
+            if($account->deactivated_on_site){
+                $this->saveNowStartedError("Account: $account->email was not start checking because the site made it inactive", $this->getAccountMode($account), $account);
                 continue;
             }
 
@@ -563,6 +571,8 @@ trait SearchDateTrait
                 $account->count_blocked++;
                 if ($account->count_blocked >= 2) $this->changeActiveAccount($account, $this->start_time, "+$this->block_time hour");
             }
+
+            if (array_key_exists('type', $res) && $res['type'] == "inactive") $account->deactivated_on_site = true;
         } else {
             $account->count_blocked = 0;
             $statistic->count_blocked = 0;
@@ -605,20 +615,20 @@ trait SearchDateTrait
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
-            if ($account->checkResetRequestCount()->get()) {
+            /*if ($account->checkResetRequestCount()->get()) {
                 $account->count_requests = 0;
                 $account->turbo_mode_requests_per_hours_done = 0;
                 $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
                 $account->save();
-            } else {
-                $block_time = 1;
-                $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
-                $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
-                $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
-                $account->fetching_now = false;
-                $account->save();
-                return true;
-            }
+            } else {*/
+            $block_time = 1;
+            $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
+            $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
+            $this->saveNowStartedError("Account $account->email has spent all hours on requests, so the booking attempt was skipped", $this->getAccountMode($account), $account);
+            $account->fetching_now = false;
+            $account->save();
+            return true;
+            //}
         }
 
         var_dump("Base: " . $account->id);

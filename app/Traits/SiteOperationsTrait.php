@@ -110,6 +110,9 @@ trait SiteOperationsTrait
         $crawler = new Crawler($response['body']);
         $appointments = [];
 
+        if($crawler->filter("body.sessions.new.niv")->count() > 0) return ["error" => true, "error_type" => "signin_page"];
+        if ($crawler->filter("body.account_no_mission_access")->count() > 0) return ["error" => true, "error_type" => "inactive"];
+
         $crawler->filter('.alert.application.card.needs_payment, .application.attend_appointment.card.success, .alert.application.card.ready_to_schedule')->each(function ($node) use (&$appointments) {
             $classes = $node->attr('class');
 

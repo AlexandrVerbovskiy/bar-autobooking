@@ -17,14 +17,12 @@ class SearchPaidForUpdateCookies extends Command
     {
         $accounts = Account::where("paid_type", "paid")
             ->where("booked", "0")
-            ->where("turbo_mode_duration_hours", ">", "0")->first();
-            /*->where(function ($query) {
+            ->where("turbo_mode_duration_hours", ">", "0")
+            ->where(function ($query) {
                 $query->whereRaw('next_update_cookies_start is null or next_update_cookies_start <= NOW()');
-            })->get();*/
-        $accounts = [$accounts];
-        var_dump("Count: " ,  $accounts);
+            })->get();
+        var_dump("Count: " ,  $accounts->count());
 
-        $test = [];
         foreach ($accounts as $account) {
             if (!is_null($account->next_reset_mode_time) && Carbon::parse($account->next_reset_mode_time)->isPast()) {
                 $account->next_reset_mode_time = null;
@@ -33,13 +31,17 @@ class SearchPaidForUpdateCookies extends Command
                 $account->save();
             }
 
+            if($account->deactivated_on_site){
+                $this->saveNowStartedError("Account: $account->email was not start updating cookie because the site made it inactive", $this->getAccountMode($account), $account);
+                continue;
+            }
+
             if ($account->normal_mode) continue;
 
-            $test[] = $account;
-            var_dump($account->id);
             $this->generateControllerTask(["account_id" => $account->id], "update-paid-cookies");
+
+            var_dump($account->id);
         }
-        var_dump("Count to send: " . count($test));
 
         return Command::SUCCESS;
     }

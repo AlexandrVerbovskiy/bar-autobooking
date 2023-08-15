@@ -137,6 +137,8 @@ class AccountsController
 
             foreach ($accounts as $key => $account) {
                 $accounts[$key]["priority"] = $highest_priority + $key + 1;
+                $accounts[$key]['created_at'] = now();
+                $accounts[$key]['updated_at'] = now();
                 $new_accounts_emails[] = $account["email"];
             }
 
@@ -159,7 +161,13 @@ class AccountsController
         try {
             Account::truncate();
             LastLog::truncate();
-            foreach ($accounts as $key => $account) $accounts[$key]["priority"] = $key + 1;
+            
+            foreach ($accounts as $key => $account) {
+                $accounts[$key]["priority"] = $key + 1;
+                $accounts[$key]['created_at'] = now();
+                $accounts[$key]['updated_at'] = now();
+            }
+
             Account::insert($accounts);
             $new_accounts = DB::table('accounts')->orderByRaw('ISNULL(priority), priority ASC')->get();
             return json_encode(["error" => false, "message" => "Account successfully saved", 'data' => $new_accounts]);
