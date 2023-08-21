@@ -487,7 +487,7 @@ trait SearchDateTrait
                 return ["error" => true, 'type' => "unpredictable", "server_blocked" => true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             if (count($thirdResult["appointments"]) < 1)
-                return ["error" => true, 'type' => "unpredictable", /*"show_client" => true,*/ "message" => "No appointments were found for the account $account->email"];
+                return ["error" => true, 'type' => "unpredictable", /*"show_client" => true,*/ "message" => "No appointments were found for the account $account->email", "no_appointments"=>true];
 
             $res = $this->findDateMainAlgorythm($thirdResult);
         }
@@ -502,6 +502,10 @@ trait SearchDateTrait
             //$this->withoutAccountsError("The check was not started because the previous date is the same as the new one $date");
             return;
         }
+
+        $current_date = Carbon::now();
+        $compare_date = Carbon::createFromFormat('Y-m-d', $date);
+        if($current_date->gte($compare_date)) return;
 
         $time_available_date_changed = date('Y-m-d H:i:s');
         $statistic->prev_available_date_changed = $date;
@@ -573,6 +577,7 @@ trait SearchDateTrait
             }
 
             if (array_key_exists('type', $res) && $res['type'] == "inactive") $account->deactivated_on_site = true;
+            if(array_key_exists('no_appointments', $res) && $res["no_appointments"]) $this->changeActiveAccount($account, $this->start_time, "+12 hour");
         } else {
             $account->count_blocked = 0;
             $statistic->count_blocked = 0;
