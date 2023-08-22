@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use DateTime;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\DomCrawler\Crawler;
@@ -309,7 +310,11 @@ trait SiteOperationsTrait
         $dates_table->filter("tr")->each(function (Crawler $node, $i) use (&$parsed_dates) {
             $td_key = $node->filter("td")->eq(0)->text();
             $td_value = $node->filter("td")->eq(1)->text();
-            if ($td_value != 'No Appointments Available') $parsed_dates[$td_key] = date("Y-m-d", strtotime($td_value));
+
+            if ($td_value != 'No Appointments Available') {
+                $td_value = DateTime::createFromFormat("d F, Y", $td_value);
+                if ($td_value !== false) $parsed_dates[$td_key] = $td_value->format("Y-m-d");
+            }
         });
 
         $keys = array_keys($parsed_dates);

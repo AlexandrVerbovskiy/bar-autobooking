@@ -50,7 +50,7 @@ class LogsController
 
         $log_query = $log_query->orderBy($order_by, $order_type);
         $log_query = $log_query->skip($start);
-
+        
         $res = $log_query->take($limit)->get(["logs.*"]);
         return json_encode(["data" => $res, "can_show_more" => count($res) == $limit]);
     }

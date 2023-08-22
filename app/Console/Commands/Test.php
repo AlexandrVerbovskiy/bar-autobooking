@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-
 use App\Jobs\Test1Job;
 use App\Models\Account;
 use App\Models\ControllerTask;
@@ -10,6 +9,9 @@ use App\Models\Proxy;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\DomCrawler\Crawler;
 
 class Test extends Command
 {
@@ -129,7 +131,7 @@ class Test extends Command
                 $proxy = Proxy::where("active", false)->where("hidden", false)->first();
                 $this->setProxy($proxy);
                 $res = $this->curlGet("https://ais.usvisa-info.com/en-il/niv");
-                //dd($res);
+            //dd($res);
             default:
                 var_dump("what do you want");
                 break;
