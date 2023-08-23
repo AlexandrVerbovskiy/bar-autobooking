@@ -159,7 +159,12 @@ trait HelperTrait
             $message = $e->getMessage();
             //$this->saveRequestResult($start_time, $message, $url, false);
 
-            if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
+            $error_data = json_encode([
+                "type" => $type,
+                "url" => $url,
+                "send_data" => $send_data
+            ]);
+            if ($this->validateErrorMessage($message, $error_data) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
                 $proxy->count_blocked = 1;
@@ -385,7 +390,7 @@ trait HelperTrait
         return false;
     }
 
-    private function validateErrorMessage($message)
+    private function validateErrorMessage($message, $error_data="")
     {
         $account = $this->account;
         if (str_contains($message, "cURL error 5:")) {
@@ -393,7 +398,7 @@ trait HelperTrait
             return true;
         }
         if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
-            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]." Dop data: $error_data");
             return false;
         }
 
