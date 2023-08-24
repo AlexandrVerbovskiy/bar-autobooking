@@ -159,26 +159,26 @@ trait HelperTrait
             return $res;
         } catch (RequestException $e) {
             if ($e->hasResponse()) {
+                $error_data = json_encode([
+                    "type" => $type,
+                    "url" => $url,
+                    "send_data" => $send_data
+                ]);
+
+                $file_name = "public/file_" . time() . ".txt";
+
                 $response = $e->getResponse();
                 $statusCode = $response->getStatusCode();
                 $reason = $response->getReasonPhrase();
                 $errorBody = $response->getBody()->getContents();
 
                 $this->sendMessageDevBot("REQUEST ERROR! Code: $statusCode. Reason: $reason. Body: $errorBody" . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+                Storage::put($file_name, "$error_data\nCode: $statusCode.\nReason: $reason.\nBody: $errorBody");
+
             }
         } catch (\Exception $e) {
             $message = $e->getMessage();
             //$this->saveRequestResult($start_time, $message, $url, false);
-
-            $error_data = json_encode([
-                "type" => $type,
-                "url" => $url,
-                "send_data" => $send_data
-            ]);
-
-            $file_name = "public/file_" . time() . ".txt";
-            $error = $e->getTraceAsString();
-            Storage::put($file_name, $error_data . " " . $error);
 
             if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
