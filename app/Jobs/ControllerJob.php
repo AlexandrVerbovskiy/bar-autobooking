@@ -177,7 +177,7 @@ class ControllerJob implements ShouldQueue
     {
         try {
             $task_priority1 = ControllerTask::where("type", "update-paid-cookies");
-            $task = ControllerTask::where("type", "checker")->union($task_priority1)->first();
+            $task = ControllerTask::where("type", "checker")->union($task_priority1)->inRandomOrder()->first();
             if (!$task) $task = ControllerTask::first();
 
             if (!$task) return;

@@ -17,6 +17,8 @@ use GuzzleHttp\Cookie\SetCookie;
 use DateTime;
 use DateTimeZone;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use GuzzleHttp\Exception\RequestException;
 
 trait HelperTrait
 {
@@ -155,6 +157,15 @@ trait HelperTrait
             $res = $client->request($type, $url, $send_data);
             //$this->saveRequestResult($start_time, "done", $url, true);
             return $res;
+        } catch (RequestException $e) {
+            if ($e->hasResponse()) {
+                $response = $e->getResponse();
+                $statusCode = $response->getStatusCode();
+                $reason = $response->getReasonPhrase();
+                $errorBody = $response->getBody()->getContents();
+
+                $this->sendMessageDevBot("REQUEST ERROR! Code: $statusCode. Reason: $reason. Body: $errorBody" . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
+            }
         } catch (\Exception $e) {
             $message = $e->getMessage();
             //$this->saveRequestResult($start_time, $message, $url, false);
@@ -164,7 +175,12 @@ trait HelperTrait
                 "url" => $url,
                 "send_data" => $send_data
             ]);
-            if ($this->validateErrorMessage($message, $error_data) && !is_null($this->selected_proxy)) {
+
+            $file_name = "public/file_" . time() . ".txt";
+            $error = $e->getTraceAsString();
+            Storage::put($file_name, $error_data . " " . $error);
+
+            if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
                 $proxy = Proxy::where("id", $this->selected_proxy["id"])->first();
                 $proxy->hidden = true;
                 $proxy->count_blocked = 1;
@@ -390,7 +406,7 @@ trait HelperTrait
         return false;
     }
 
-    private function validateErrorMessage($message, $error_data="")
+    private function validateErrorMessage($message)
     {
         $account = $this->account;
         if (str_contains($message, "cURL error 5:")) {
@@ -398,7 +414,7 @@ trait HelperTrait
             return true;
         }
         if (str_contains($message, "cURL error 56: Proxy CONNECT aborted")) {
-            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]." Dop data: $error_data");
+            $this->sendMessageDevBot($message . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
             return false;
         }
 
