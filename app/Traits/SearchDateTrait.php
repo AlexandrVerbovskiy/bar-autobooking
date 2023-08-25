@@ -119,6 +119,7 @@ trait SearchDateTrait
         $main_link = $account->start_point_link;
         $target_city = $account->city;
         $target_date = $account->date;
+
         if (is_null($target_city)) {
             foreach ($actual_cities as $key => $actual_city) {
                 $actual_city_id = $actual_city["id"];
@@ -129,6 +130,7 @@ trait SearchDateTrait
                 $cookie = $sixthResult['cookie'];
                 if (array_key_exists('time', $sixthResult)) $actual_cities[$key]['time'] = $sixthResult['time'];
             }
+
             usort($actual_cities, function ($a, $b) {
                 return strtotime($a['day']) - strtotime($b['day']);
             });
@@ -138,6 +140,7 @@ trait SearchDateTrait
             foreach ($actual_cities as $actual_city) {
                 if ($this->getCity($actual_city["name"]) != $this->getCity($target_city)) continue;
                 $finded = $actual_city;
+
                 $res = $this->findBestDateForCity($cookie, $main_link, $token, $actual_city['id'], $target_date);
                 if (array_key_exists("error", $res) && $res["error"]) return $res;
 
@@ -487,7 +490,7 @@ trait SearchDateTrait
                 return ["error" => true, 'type' => "unpredictable", "server_blocked" => true, "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
 
             if (count($thirdResult["appointments"]) < 1)
-                return ["error" => true, 'type' => "unpredictable", /*"show_client" => true,*/ "message" => "No appointments were found for the account $account->email", "no_appointments"=>true];
+                return ["error" => true, 'type' => "unpredictable", /*"show_client" => true,*/ "message" => "No appointments were found for the account $account->email", "no_appointments" => true];
 
             $res = $this->findDateMainAlgorythm($thirdResult);
         }
@@ -505,7 +508,7 @@ trait SearchDateTrait
 
         $current_date = Carbon::now();
         $compare_date = Carbon::createFromFormat('Y-m-d', $date);
-        if($current_date->gte($compare_date)) return;
+        if ($current_date->gte($compare_date)) return;
 
         $time_available_date_changed = date('Y-m-d H:i:s');
         $statistic->prev_available_date_changed = $date;
@@ -526,7 +529,7 @@ trait SearchDateTrait
                 continue;
             }
 
-            if($account->deactivated_on_site){
+            if ($account->deactivated_on_site) {
                 $this->saveNowStartedError("Account: $account->email was not start checking because the site made it inactive", $this->getAccountMode($account), $account);
                 continue;
             }
@@ -577,7 +580,7 @@ trait SearchDateTrait
             }
 
             if (array_key_exists('type', $res) && $res['type'] == "inactive") $account->deactivated_on_site = true;
-            if(array_key_exists('no_appointments', $res) && $res["no_appointments"]) $this->changeActiveAccount($account, $this->start_time, "+12 hour");
+            if (array_key_exists('no_appointments', $res) && $res["no_appointments"]) $this->changeActiveAccount($account, $this->start_time, "+12 hour");
         } else {
             $account->count_blocked = 0;
             $statistic->count_blocked = 0;

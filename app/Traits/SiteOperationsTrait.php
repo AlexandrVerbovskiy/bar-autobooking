@@ -278,6 +278,9 @@ trait SiteOperationsTrait
     {
         $url = $this->site_link . $parent_link . '/days/' . $id . '.json?appointments[expedite]=false';
         $response = $this->curlGet($url, $cookie, $token);
+
+        if(!$response) throw new \Exception("401 unauthorized");
+
         $days = json_decode($response['body']);
         if (!$response['cookie']) return false;
         return ["cookie" => $response['cookie'], "days" => $days];
