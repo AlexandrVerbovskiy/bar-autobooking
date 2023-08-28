@@ -1,13 +1,15 @@
 <?php
+
 namespace App\Traits;
 
 use App\Jobs\SearcherJob;
 use App\Jobs\SenderMessageJob;
 use GuzzleHttp\Client;
 
-trait TelegramTrait{
-    private $chat_id_dev = "-1001716757706";
-    private $chat_id_main = '-1001530246231';
+trait TelegramTrait
+{
+    private $user_chats = ['-1001530246231', '-934217616'];
+    private $dev_chats = [ "-1001716757706"];
     private $send_message_link = "https://api.telegram.org/bot5878051876:AAFPUbc21So8OP7HFhqYagLadizacrCBSzc/sendMessage";
 
     private function sendMessageBotBase($message, $chat_id)
@@ -22,17 +24,17 @@ trait TelegramTrait{
     private function sendMessageBotBaseJob($message, $chat_id)
     {
         //$this->sendMessageBotBase($message, $chat_id);
-        SenderMessageJob::dispatch(["message"=>$message, "chat_id"=>$chat_id])->onQueue("sender-message");
+        SenderMessageJob::dispatch(["message" => $message, "chat_id" => $chat_id])->onQueue("sender-message");
     }
 
     private function sendMessageBot($message)
     {
-        $this->sendMessageBotBaseJob($message, $this->chat_id_dev);
-        $this->sendMessageBotBaseJob($message, $this->chat_id_main);
+        foreach ($this->user_chats as $chat) $this->sendMessageBotBaseJob($message, $chat);
+        foreach ($this->dev_chats as $chat) $this->sendMessageBotBaseJob($message, $chat);
     }
 
     private function sendMessageDevBot($message)
     {
-        $this->sendMessageBotBaseJob($message, $this->chat_id_dev);
+        foreach ($this->dev_chats as $chat) $this->sendMessageBotBaseJob($message, $chat);
     }
 }

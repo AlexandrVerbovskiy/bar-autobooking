@@ -132,6 +132,9 @@ class Test extends Command
                 $this->setProxy($proxy);
                 $res = $this->curlGet("https://ais.usvisa-info.com/en-il/niv");
             //dd($res);
+            case 7:
+                $this->sendMessageBotBaseJob("Test", $this->individual);
+                break;
             default:
                 var_dump("what do you want");
                 break;
