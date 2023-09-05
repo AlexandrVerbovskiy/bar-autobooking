@@ -620,6 +620,8 @@ trait SearchDateTrait
         $account = $this->account;
         if (!$account) return true;
 
+        $this->setMaxRequestTimeByAccountType($account->paid_type);
+
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {

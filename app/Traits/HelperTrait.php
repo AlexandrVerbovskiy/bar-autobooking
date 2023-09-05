@@ -29,12 +29,19 @@ trait HelperTrait
     public $count_visited = null;
     public $max_request_time = null;
 
+    public function setMaxRequestTimeByAccountType($type)
+    {
+        $time = 5;
+        if ($type == "paid") $time = 10;
+        $this->max_request_time = $time;
+    }
+
     public function bindConstants()
     {
         $this->block_time = StaticModel::where("key", "Timeout for a blocked account")->first()->value;
         $this->max_count_requests = intval(StaticModel::where("key", "Max count requests")->first()->value);
         $this->count_visited = StaticModel::where("key", "Number of visits by paid users")->first()->value;
-        $this->max_request_time = StaticModel::where("key", "Maximum waiting time for a response from the site(seconds)")->first()->value;
+        //$this->max_request_time = StaticModel::where("key", "Maximum waiting time for a response from the site(seconds)")->first()->value;
     }
 
     private function setProxyStatus($proxy, $status)
@@ -145,7 +152,7 @@ trait HelperTrait
         ]);
     }
 
-    private function guzzleWrapper($type, $url, $send_data)
+    private function guzzleWrapper($type, $url, $send_data, $repeat_if_error = true)
     {
         $client = new Client();
         $send_data = $this->addProxy($send_data);
@@ -169,6 +176,9 @@ trait HelperTrait
 
                 $response = $e->getResponse();
                 $statusCode = $response->getStatusCode();
+
+                if($repeat_if_error && $statusCode == 502) return $this->guzzleWrapper($type, $url, $send_data, false);
+
                 $reason = $response->getReasonPhrase();
                 $errorBody = $response->getBody()->getContents();
 
