@@ -32,7 +32,7 @@ trait HelperTrait
     public function setMaxRequestTimeByAccountType($type)
     {
         $time = 5;
-        if ($type == "paid") $time = 10;
+        if ($type == "paid") $time = 20;
         $this->max_request_time = $time;
     }
 
@@ -177,6 +177,7 @@ trait HelperTrait
                 $response = $e->getResponse();
                 $statusCode = $response->getStatusCode();
 
+                $this->sendMessageDevBot("REQUEST ERROR! Code: $statusCode. Body: Before 502" . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
                 if($repeat_if_error && $statusCode == 502) return $this->guzzleWrapper($type, $url, $send_data, false);
 
                 $reason = $response->getReasonPhrase();

@@ -268,6 +268,9 @@ trait SearchDateTrait
         return $res;
     }
 
+    private $max_count_booking_tries = 3;
+
+
     public
     function onFindDateForPaid($operation_res)
     {
@@ -303,13 +306,16 @@ trait SearchDateTrait
             $account->schedule_type = "reschedule";
 
             try {
-                $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                if (!$success_booked) {
+                $count_tries = 0;
+
+                do {
                     $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
-                    $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries 1", $this->getAccountMode($this->account));
-                    if (!$success_booked)
+                    $count_tries++;
+                    if(!$success_booked) $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries $count_tries", $this->getAccountMode($this->account));
+                } while (!$success_booked || $count_tries < $this->max_count_booking_tries);
+
+                if (!$success_booked)
                         throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
-                }
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
@@ -318,6 +324,7 @@ trait SearchDateTrait
                 $account->save();
                 throw $e;
             }
+
             $message = "For user \"$account->email\" with PAYED type and status BOOKING for TARGET date as \"$account->date\" was made a BOOKING for EARLIER date \"$finded_date\" at the city $finded_city and this user has been changed his status to NOTIFICATIONS";
         } else {
             $message = !is_null($date) ?
@@ -625,12 +632,6 @@ trait SearchDateTrait
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
-            /*if ($account->checkResetRequestCount()->get()) {
-                $account->count_requests = 0;
-                $account->turbo_mode_requests_per_hours_done = 0;
-                $account->time_prev_reset_request_count = date('Y-m-d H:i:s');
-                $account->save();
-            } else {*/
             $block_time = 1;
             $this->changeActiveAccount($account, $this->start_time, "+$block_time hour");
             $this->sendMessageDevBot("User $account->email spend all hour requests. User will wait for $block_time hours!");
@@ -638,7 +639,6 @@ trait SearchDateTrait
             $account->fetching_now = false;
             $account->save();
             return true;
-            //}
         }
 
         var_dump("Base: " . $account->id);
