@@ -440,6 +440,7 @@ trait SearchDateTrait
                 }
 
             } catch (\Exception $e) {
+                $this->saveErrorLog("Unpaid user before full restart: ".$e->getMessage(), $this->getAccountMode($this->account));
                 var_dump("use saved cookie point error: ", $e->getMessage());
                 $res = null;
             }
@@ -468,6 +469,7 @@ trait SearchDateTrait
                     $res = $this->updateCookiesForPaid();
                 }
             } catch (\Exception $e) {
+                $this->saveErrorLog("Paid user before full restart: ".$e->getMessage(), $this->getAccountMode($this->account));
                 var_dump("use saved link point error: ", $e->getMessage());
                 $res = null;
             }
