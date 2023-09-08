@@ -37,6 +37,7 @@ class UpdatePaidCookiesJob implements ShouldQueue
         $this->account_id = $data["account_id"];
         $this->getted_proxy = $data["proxy"] ?? null;
         $this->bindConstants();
+        $this->event_type = "paid-update";
     }
 
     /**

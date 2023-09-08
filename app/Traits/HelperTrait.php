@@ -19,6 +19,7 @@ use DateTimeZone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use GuzzleHttp\Exception\RequestException;
+use App\Exceptions\Exception502;
 
 trait HelperTrait
 {
@@ -178,23 +179,11 @@ trait HelperTrait
                 $statusCode = $response->getStatusCode();
 
                 if ($statusCode == 502) {
-                    if($this->account){
-                        $this->sendImportantMessageDevBot("Error 502. Site link: $this->site_link/en-il/niv/users/sign_in. Account email: " . $this->account->email . " .Account password: " . $this->account->password . ". Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-                        $this->sendMessageDevBot("REQUEST ERROR! Code: $statusCode. Account email: " . $this->account->email ." Body: Before 502" . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-                    }else{
-                        $this->sendImportantMessageDevBot("Error 502. Site link: $this->site_link/en-il/niv/users/sign_in. No account. Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-                        $this->sendMessageDevBot("REQUEST ERROR! Code: $statusCode. Account email: none. Body: Before 502" . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-                    }
+                    throw new Exception502("Error 502. Line 182");
                 }
-
-                if ($repeat_if_error && $statusCode == 502) return $this->guzzleWrapper($type, $url, $send_data, false);
 
                 $reason = $response->getReasonPhrase();
                 $errorBody = $response->getBody()->getContents();
-
-                $this->sendMessageDevBot("REQUEST ERROR! Code: $statusCode. Reason: $reason. Body: $errorBody" . " Proxy id: " . $this->selected_proxy["id"] . " Proxy ip: " . $this->selected_proxy["ip"]);
-                Storage::put($file_name, "$error_data\nCode: $statusCode.\nReason: $reason.\nBody: $errorBody");
-
             }
         } catch (\Exception $e) {
             $message = $e->getMessage();

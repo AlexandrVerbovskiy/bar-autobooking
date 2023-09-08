@@ -8,6 +8,7 @@ use App\Models\Statistic;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Mockery\Exception;
+use App\Exceptions\Exception502;
 
 trait SearchDateTrait
 {
@@ -15,6 +16,7 @@ trait SearchDateTrait
     use SiteOperationsTrait;
 
     public $account = null;
+    public $event_type = null;
 
     public function unpaidUsersAlgorithm($appointment_info)
     {
@@ -311,11 +313,11 @@ trait SearchDateTrait
                 do {
                     $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
                     $count_tries++;
-                    if(!$success_booked) $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries $count_tries", $this->getAccountMode($this->account));
+                    if (!$success_booked) $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries $count_tries", $this->getAccountMode($this->account));
                 } while (!$success_booked || $count_tries < $this->max_count_booking_tries);
 
                 if (!$success_booked)
-                        throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
+                    throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
             } catch (\Exception $e) {
                 $account->finded_date = $prev_date;
                 $account->finded_city = $prev_city;
@@ -438,9 +440,10 @@ trait SearchDateTrait
                         "date" => $payment_page_res['date'], "city" => $payment_page_res["city"]];
                     $res = $this->onFindDateForUnpaid($payment_page_res);
                 }
-
+            } catch (Exception502 $e) {
+                throw new Exception502($e->getMessage());
             } catch (\Exception $e) {
-                $this->saveErrorLog("Unpaid user error before full restart: ".$e->getMessage(), $this->getAccountMode($this->account));
+                $this->saveErrorLog("Unpaid user error before full restart: " . $e->getMessage(), $this->getAccountMode($this->account));
                 var_dump("use saved cookie point error: ", $e->getMessage());
                 $res = null;
             }
@@ -468,8 +471,10 @@ trait SearchDateTrait
                 } else {
                     $res = $this->updateCookiesForPaid();
                 }
+            } catch (Exception502 $e) {
+                throw new Exception502($e->getMessage());
             } catch (\Exception $e) {
-                $this->saveErrorLog("Paid user error before full restart: ".$e->getMessage(), $this->getAccountMode($this->account));
+                $this->saveErrorLog("Paid user error before full restart: " . $e->getMessage(), $this->getAccountMode($this->account));
                 var_dump("use saved link point error: ", $e->getMessage());
                 $res = null;
             }
@@ -645,11 +650,32 @@ trait SearchDateTrait
 
         var_dump("Base: " . $account->id);
 
-        $res = $this->main();
-        var_dump($res);
-        $this->logByRes($res);
-        $this->sendMessageByRes($res);
-        $this->changeUserStatusByRes($res);
-        return $res;
+        try {
+            $res = $this->main();
+            var_dump($res);
+            $this->logByRes($res);
+            $this->sendMessageByRes($res);
+            $this->changeUserStatusByRes($res);
+            return $res;
+        } catch (Exception502 $e) {
+            $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
+
+            $account_id = $this->account->id;
+            $account_email = $this->account->email;
+
+            $message = "Error 502. Account(id $account_id) $account_email. Proxy $proxy_ip.";
+            $this->saveErrorLog("$message Account was resended to contoller to restart operation with other proxy");
+            $this->sendMessageDevBot($message);
+
+            if ($this->event_type == "searcher") {
+                $this->generateControllerTask(["account_id" => $account_id, "account_start_time" => date("Y-m-d H:i:s", time())], "searcher");
+            } else if ($this->event_type == "checker") {
+                $this->generateControllerTask(["accounts" => ["id" => $account_id, "priority" => 1], "triggered_id" => null, "triggered_date" => null, "start_date" => date('Y-m-d H:i:s'), "time_available_date_changed" => $time_available_date_changed], "checker");
+            } else if ($this->event_type == "paid-update") {
+                $this->generateControllerTask(["account_id" => $account_id], "update-paid-cookies");
+            }
+
+            return null;
+        }
     }
 }

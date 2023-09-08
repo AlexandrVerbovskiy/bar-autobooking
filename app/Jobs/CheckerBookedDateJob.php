@@ -39,6 +39,7 @@ class CheckerBookedDateJob implements ShouldQueue
         $this->trigger_account_id = $data['triggered_id'];
         $this->setProxy($data["proxy"] ?? null);
         $this->bindConstants();
+        $this->event_type = "checker";
     }
 
     private function check_server()

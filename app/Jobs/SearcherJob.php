@@ -33,6 +33,7 @@ class SearcherJob implements ShouldQueue
         $this->suspicion_ban = $data["suspicion_ban"] ?? false;
         $this->getted_proxy = $data["proxy"] ?? null;
         $this->bindConstants();
+        $this->event_type = "searcher";
     }
 
     /**
