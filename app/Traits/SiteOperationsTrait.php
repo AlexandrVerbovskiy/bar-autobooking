@@ -368,6 +368,13 @@ trait SiteOperationsTrait
         ];
 
         $response = $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
+
+        if($response) {
+            var_dump("post response has: " .$this->site_link . $link);
+        }else{
+            var_dump("post no response: " . $this->site_link . $link);
+        }
+
         $body = $response->getBody()->getContents();
 
         $crawler = new Crawler($body);

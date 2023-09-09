@@ -65,6 +65,7 @@ class ControllerJob implements ShouldQueue
             $this->withoutAccountsError("Controller. Checker. No accounts so operation skipped");
             return false;
         }
+
         $most_priority_account_short = $accounts[0];
 
         $accounts_ids = [];
@@ -108,7 +109,6 @@ class ControllerJob implements ShouldQueue
                 $this->saveNowStartedError($error_message, $this->getAccountMode($most_priority_account), $most_priority_account);
             } else {
                 $this->setActiveAccount($most_priority_account);
-
                 CheckerBookedDateJob::dispatch([
                     "account_id" => $most_priority_account_short["id"],
                     "time_available_date_changed" => $time_available_date_changed,

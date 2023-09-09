@@ -556,7 +556,11 @@ trait SearchDateTrait
             $accounts[] = $account;
         }
 
-        if (count($accounts) < 1) return;
+        $count_accounts = count($accounts);
+
+        if ($count_accounts < 1) return;
+
+        $this->sendMessageBot("Book date was found for $count_accounts accounts. Date $date");
 
         $accounts_to_send = [];
         foreach ($accounts as $key => $obj_account) {

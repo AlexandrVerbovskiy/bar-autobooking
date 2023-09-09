@@ -166,6 +166,8 @@ trait HelperTrait
             //$this->saveRequestResult($start_time, "done", $url, true);
             return $res;
         } catch (RequestException $e) {
+            $this->sendMessageDevBot("error 169 line so res null. ".json_encode($send_data));
+
             if ($e->hasResponse()) {
                 $error_data = json_encode([
                     "type" => $type,
@@ -187,6 +189,8 @@ trait HelperTrait
             }
         } catch (\Exception $e) {
             $message = $e->getMessage();
+            $this->sendMessageDevBot("error 190 $message line so res null. ".json_encode($send_data));
+
             //$this->saveRequestResult($start_time, $message, $url, false);
 
             if ($this->validateErrorMessage($message) && !is_null($this->selected_proxy)) {
