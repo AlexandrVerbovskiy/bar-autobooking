@@ -9,8 +9,8 @@ use GuzzleHttp\Client;
 trait TelegramTrait
 {
     private $user_chats = ['-1001530246231', '-934217616'];
-    /*private $dev_chats = ["-1001716757706"];*/
-    private $dev_chats = [];
+    private $dev_chats = ["-1001716757706"];
+//    private $dev_chats = [];
     private $dev_notification_chats = ["-998519040"];
     private $send_message_link = "https://api.telegram.org/bot5878051876:AAFPUbc21So8OP7HFhqYagLadizacrCBSzc/sendMessage";
 
