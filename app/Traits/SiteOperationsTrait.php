@@ -111,7 +111,7 @@ trait SiteOperationsTrait
         $crawler = new Crawler($response['body']);
         $appointments = [];
 
-        if($crawler->filter("body.sessions.new.niv")->count() > 0) return ["error" => true, "error_type" => "signin_page"];
+        if ($crawler->filter("body.sessions.new.niv")->count() > 0) return ["error" => true, "error_type" => "signin_page"];
         if ($crawler->filter("body.account_no_mission_access")->count() > 0) return ["error" => true, "error_type" => "inactive"];
 
         $crawler->filter('.alert.application.card.needs_payment, .application.attend_appointment.card.success, .alert.application.card.ready_to_schedule')->each(function ($node) use (&$appointments) {
@@ -277,9 +277,10 @@ trait SiteOperationsTrait
     function freeDays($cookie, $parent_link, $id, $token)
     {
         $url = $this->site_link . $parent_link . '/days/' . $id . '.json?appointments[expedite]=false';
+        var_dump($url);
         $response = $this->curlGet($url, $cookie, $token);
 
-        if(!$response) throw new \Exception("401 unauthorized");
+        if (!$response) throw new \Exception("401 unauthorized");
 
         $days = json_decode($response['body']);
         if (!$response['cookie']) return false;
@@ -369,9 +370,9 @@ trait SiteOperationsTrait
 
         $response = $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
 
-        if($response) {
-            var_dump("post response has: " .$this->site_link . $link);
-        }else{
+        if ($response) {
+            var_dump("post response has: " . $this->site_link . $link);
+        } else {
             var_dump("post no response: " . $this->site_link . $link);
         }
 

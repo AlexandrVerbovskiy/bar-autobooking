@@ -309,12 +309,14 @@ trait SearchDateTrait
 
             try {
                 $count_tries = 0;
+                var_dump($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
+                $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
 
-                do {
+                /*do {
                     $success_booked = $this->saveNewDate($operation_res['cookie'], $operation_res['link'], $operation_res['date'], $operation_res['time'], $operation_res['city_id'], $operation_res['token'], $account->email);
                     $count_tries++;
                     if (!$success_booked) $this->saveErrorLog($this->account . " was tried to booked but it was redirected to the appointment page so there was an attempt to log in again. Field tries $count_tries", $this->getAccountMode($this->account));
-                } while (!$success_booked || $count_tries < $this->max_count_booking_tries);
+                } while (!$success_booked || $count_tries < $this->max_count_booking_tries);*/
 
                 if (!$success_booked)
                     throw new Exception("When booking, you were redirected to the appointment page, but the booking was not completed. Field tries 2");
@@ -449,36 +451,36 @@ trait SearchDateTrait
             }
         }
 
-        if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
-            try {
-                if ($account->turbo_mode_duration_hours == 0) {
-                    $firstResult = $this->signInFormInfo();
-                    if (!$firstResult)
-                        return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
-
-                    $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
-                    if (!$secondResult) {
-                        //$this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
-                        return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
-                    }
-
-                    $data = json_decode($account->saved_login_details, true);
-                    $data["schedule_type"] = $account->schedule_type;
-                    $data["appointment_time"] = $account->appointment_time;
-                    $data["cookie"] = $secondResult['cookie'];
-                    //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
-                    $res = $this->paidUsersAlgorithmFromBestTime($data);
-                } else {
-                    $res = $this->updateCookiesForPaid();
-                }
-            } catch (Exception502 $e) {
-                throw new Exception502($e->getMessage());
-            } catch (\Exception $e) {
-                $this->saveErrorLog("Paid user error before full restart: " . $e->getMessage(), $this->getAccountMode($this->account));
-                var_dump("use saved link point error: ", $e->getMessage());
-                $res = null;
-            }
-        }
+//        if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
+//            try {
+//                if ($account->turbo_mode_duration_hours == 0) {
+//                    $firstResult = $this->signInFormInfo();
+//                    if (!$firstResult)
+//                        return ["error" => true, "show_client" => true, 'type' => "unpredictable", "message" => "Problem with accessing the site (make sure the site is working). User: $account->email"];
+//
+//                    $secondResult = $this->signIn($firstResult['cookie'], $firstResult['token'], $account->email, $account->password);
+//                    if (!$secondResult) {
+//                        //$this->sendMessageUserBot("Problem with accessing the account (make sure that the login and password match). User: $account->email");
+//                        return ["error" => true, 'type' => "unpredictable", "message" => "Problem with accessing the account (make sure that the login and password match). User: $account->email"];
+//                    }
+//
+//                    $data = json_decode($account->saved_login_details, true);
+//                    $data["schedule_type"] = $account->schedule_type;
+//                    $data["appointment_time"] = $account->appointment_time;
+//                    $data["cookie"] = $secondResult['cookie'];
+//                    //$data["cookie"] = $this->cookieJarFromJson($account->cookie);
+//                    $res = $this->paidUsersAlgorithmFromBestTime($data);
+//                } else {
+//                    $res = $this->updateCookiesForPaid();
+//                }
+//            } catch (Exception502 $e) {
+//                throw new Exception502($e->getMessage());
+//            } catch (\Exception $e) {
+//                $this->saveErrorLog("Paid user error before full restart: " . $e->getMessage(), $this->getAccountMode($this->account));
+//                var_dump("use saved link point error: ", $e->getMessage());
+//                $res = null;
+//            }
+//        }
 
         if (!$res) {
             $firstResult = $this->signInFormInfo();
@@ -639,7 +641,6 @@ trait SearchDateTrait
         if (!$account) return true;
 
         $this->setMaxRequestTimeByAccountType($account->paid_type);
-
         if (!isset($this->start_time)) $this->start_time = date("Y-m-d H:i:s", time());
 
         if ($account->count_requests >= $this->max_count_requests) {
@@ -660,6 +661,7 @@ trait SearchDateTrait
             $this->logByRes($res);
             $this->sendMessageByRes($res);
             $this->changeUserStatusByRes($res);
+
             return $res;
         } catch (Exception502 $e) {
             $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";

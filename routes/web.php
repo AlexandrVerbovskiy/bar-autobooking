@@ -27,13 +27,12 @@ Route::get('/info', function (){
     return view('info');
 });
 
-//Route::get('/register', [RegistrationController::class, 'create']);
-//Route::post('/register', [RegistrationController::class, 'store']);
+Route::get('/register', [RegistrationController::class, 'create']);
+Route::post('/register', [RegistrationController::class, 'store']);
 
 Route::get('/login', [SessionsController::class, 'create']);
 Route::post('/login', [SessionsController::class, 'store']);
 Route::get('/logout', [SessionsController::class, 'destroy']);
-//Route::get('/asdfytrhklyuoutippuiyuytrytrt', [TestController::class, 'test']);
 
 
 Route::get('/accounts',  [AccountsController::class, 'all']);
