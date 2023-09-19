@@ -166,7 +166,7 @@ trait HelperTrait
             //$this->saveRequestResult($start_time, "done", $url, true);
             return $res;
         } catch (RequestException $e) {
-            $this->sendMessageDevBot("error 169 line so res null. ".json_encode($send_data));
+            $this->sendMessageDevBot("error 169 line so res null. Url: $url. Type: $type Data json: ".json_encode($send_data));
 
             if ($e->hasResponse()) {
                 $error_data = json_encode([
@@ -179,6 +179,7 @@ trait HelperTrait
 
                 $response = $e->getResponse();
                 $statusCode = $response->getStatusCode();
+                $this->sendMessageDevBot("$statusCode $response");
 
                 if ($statusCode == 502) {
                     throw new Exception502("Error 502. Line 182");

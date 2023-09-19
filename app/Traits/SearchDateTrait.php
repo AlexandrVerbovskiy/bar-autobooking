@@ -538,6 +538,8 @@ trait SearchDateTrait
             ->get();
 
         $accounts = [];
+        $account_email_list = [];
+
         foreach ($relevant_date_accounts as $account) {
             $res_checking = $this->checkAccountToBookingBeforeTrying($account, $date);
             if (!$res_checking) {
@@ -556,13 +558,15 @@ trait SearchDateTrait
             }
 
             $accounts[] = $account;
+            $account_email_list[] = $account->email;
         }
 
         $count_accounts = count($accounts);
 
         if ($count_accounts < 1) return;
 
-        $this->sendMessageBot("Book date was found for $count_accounts accounts. Date $date");
+        $emails = implode(", ", $account_email_list);
+        $this->sendMessageBot("Book date was found for $count_accounts accounts($emails). Date $date");
 
         $accounts_to_send = [];
         foreach ($accounts as $key => $obj_account) {
