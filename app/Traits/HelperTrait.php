@@ -166,31 +166,23 @@ trait HelperTrait
             //$this->saveRequestResult($start_time, "done", $url, true);
             return $res;
         } catch (RequestException $e) {
-            $this->sendMessageDevBot("error 169 line so res null. Url: $url. Type: $type Data json: ".json_encode($send_data));
+            $this->sendMessageDevBot("error 169 line. Url: $url. Type: $type Data json: ".json_encode($send_data).". Message: ".$e->getMessage());
 
             if ($e->hasResponse()) {
-                $error_data = json_encode([
-                    "type" => $type,
-                    "url" => $url,
-                    "send_data" => $send_data
-                ]);
-
-                $file_name = "public/file_" . time() . ".txt";
-
                 $response = $e->getResponse();
+                $body = $response->getBody();
                 $statusCode = $response->getStatusCode();
-                $this->sendMessageDevBot("$statusCode $response");
+                $this->sendMessageDevBot("$statusCode $body");
 
                 if ($statusCode == 502) {
                     throw new Exception502("Error 502. Line 182");
+                }else{
+                    throw new \Exception($e->getMessage());
                 }
-
-                $reason = $response->getReasonPhrase();
-                $errorBody = $response->getBody()->getContents();
             }
         } catch (\Exception $e) {
             $message = $e->getMessage();
-            $this->sendMessageDevBot("error 190 $message line so res null. ".json_encode($send_data));
+            $this->sendMessageDevBot("error 190 $message line so res null. ".json_encode($send_data).". Message: ".$e->getMessage());
 
             //$this->saveRequestResult($start_time, $message, $url, false);
 

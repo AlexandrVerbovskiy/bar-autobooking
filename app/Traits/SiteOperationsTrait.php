@@ -376,8 +376,6 @@ trait SiteOperationsTrait
             var_dump("post no response: " . $this->site_link . $link);
         }
 
-        $body = $response->getBody()->getContents();
-
         $crawler = new Crawler($body);
         $has_instruction = $crawler->filter('.instructions_body_applicant');
 
