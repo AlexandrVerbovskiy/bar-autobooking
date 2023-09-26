@@ -350,6 +350,7 @@ trait HelperTrait
     public function saveCookieAndLinkForAccount($cookie, $link)
     {
         $account = $this->account;
+        var_dump("HelperTrait 353");
         if ($account->paid_type != "unpaid" && $account->paid_type != "paid") return;
         $account->cookie = $this->convertCookieToJson($cookie);
         $account->start_point_link = $link;

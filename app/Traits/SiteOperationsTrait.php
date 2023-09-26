@@ -368,6 +368,8 @@ trait SiteOperationsTrait
             'cookies' => $cookie,
         ];
 
+        var_dump("371: ", $send_data);
+
         $response = $this->guzzleWrapper("post", $this->site_link . $link, $send_data);
 
         if ($response) {
@@ -376,11 +378,12 @@ trait SiteOperationsTrait
             var_dump("post no response: " . $this->site_link . $link);
         }
 
+        $body = (string)$response->getBody()->getContents();
         $crawler = new Crawler($body);
         $has_instruction = $crawler->filter('.instructions_body_applicant');
 
-        $fileName = "public/bookings/" . $email . ".json";
-        Storage::put($fileName, $body);
+        //$fileName = "public/bookings/" . $email . ".json";
+        //Storage::put($fileName, $response);
 
         return $has_instruction->count() > 0;
     }
