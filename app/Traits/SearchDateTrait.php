@@ -450,7 +450,7 @@ trait SearchDateTrait
             }
         }
 
-        if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
+        /*if ($account->paid_type == "paid" && !is_null($account->start_point_link) && !is_null($account->cookie) && !is_null($account->saved_login_details)) {
             try {
                 if ($account->turbo_mode_duration_hours == 0) {
                     $firstResult = $this->signInFormInfo();
@@ -480,7 +480,7 @@ trait SearchDateTrait
                 $res = null;
             }
         }
-
+*/
         if (!$res) {
             $firstResult = $this->signInFormInfo();
             if (!$firstResult)
