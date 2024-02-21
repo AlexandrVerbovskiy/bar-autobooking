@@ -4,14 +4,11 @@ namespace App\Console\Commands;
 
 use App\Jobs\Test1Job;
 use App\Models\Account;
-use App\Models\ControllerTask;
 use App\Models\Proxy;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use GuzzleHttp\Cookie\CookieJar;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\DomCrawler\Crawler;
+use GuzzleHttp\Client;
 
 class Test extends Command
 {
@@ -133,7 +130,7 @@ class Test extends Command
                 $res = $this->curlGet("https://ais.usvisa-info.com/en-il/niv");
             //dd($res);
             case 7:
-                $this->sendImportantMessageDevBot("Test");
+                $this->sendMessageDevBot("Test 77");
                 break;
             default:
                 var_dump("what do you want");
