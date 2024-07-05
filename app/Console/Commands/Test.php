@@ -125,17 +125,7 @@ class Test extends Command
                 }
                 break;
             case 6:
-                $proxy = Proxy::where("id", "2")->first();
-                $this->setProxy($proxy);
-                //$res = $this->curlGet("https://ais.usvisa-info.com/en-il/niv");
-                $res = $this->curlGet("https://meteofor.com.ua/ru/");
-
-                var_dump($res);
-                break;
-            case 7:
-                //$res = $this->curlGet("https://ais.usvisa-info.com/en-il/niv");
-                $res = $this->curlGet("https://meteofor.com.ua/ru/");
-                var_dump($res);
+                $this->sendMessageBotBase("test", '-4222047058');
                 break;
             default:
                 var_dump("what do you want");
