@@ -4,14 +4,11 @@ namespace App\Console\Commands;
 
 use App\Jobs\Test1Job;
 use App\Models\Account;
-use App\Models\ControllerTask;
 use App\Models\Proxy;
 use App\Traits\SearchDateTrait;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use GuzzleHttp\Cookie\CookieJar;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\DomCrawler\Crawler;
+use GuzzleHttp\Client;
 
 class Test extends Command
 {

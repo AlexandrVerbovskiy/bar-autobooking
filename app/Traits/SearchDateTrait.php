@@ -667,6 +667,7 @@ trait SearchDateTrait
 
             return $res;
         } catch (Exception502 $e) {
+            $time_available_date_changed = date('Y-m-d H:i:s');
             $proxy_ip = $this->selected_proxy ? $this->selected_proxy['ip'] : "server proxy";
 
             $account_id = $this->account->id;
